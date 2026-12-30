@@ -260,8 +260,8 @@ export function createHomeUI(ctx) {
     const actorSide = (isBoss || side === 2) ? 2 : 1;
     const actorNode = actorSide === 2 ? rightNode : leftNode;
     const dummyNode = actorSide === 2 ? leftNode : rightNode;
-    leftNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'airborne-lift', 'airborne-slam');
-    rightNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'airborne-lift', 'airborne-slam');
+    leftNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult', 'airborne-lift', 'airborne-slam');
+    rightNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult', 'airborne-lift', 'airborne-slam');
     actorNode.innerHTML = artHtml;
     dummyNode.innerHTML = dummyHtml;
     toggleOverlay('vfxPreviewModal', true);
@@ -272,7 +272,11 @@ export function createHomeUI(ctx) {
       : (charId === 'qinliangyu' ? 3 : ((u.e && u.e.hits && u.e.hits.length) || 5));
     const vfxMs = charId === 'sushi'
       ? 1960
-      : (charId === 'songyingxing' ? 2020 : ((charId === 'yinlihua' && skinId === 'seraph') ? 2150 : 1850));
+      : (charId === 'songyingxing'
+        ? 2020
+        : ((charId === 'yinlihua' && skinId === 'seraph')
+          ? 2150
+          : ((charId === 'newton' && skinId === 'deity') ? 1920 : 1850)));
     ctx.vfx.play(charId, actorSide, actorSide === 1 ? 2 : 1, vfxMs, true, waves, { skinId });
     // 妺喜大招试看：在双帛漩涡回卷爆开的瞬间（~1240ms）华丽切换为蓝态立绘！
     if (charId === 'moxi' && !isBoss) {
@@ -380,6 +384,13 @@ export function createHomeUI(ctx) {
         if (previewCharId !== 'xiaochuo') return;
         actorNode.classList.remove('xiaochuo-ult');
       }, 1850);
+    } else if (charId === 'newton' && skinId === 'deity' && !isBoss) {
+      actorNode.classList.add('newton-deity-ult');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'newton') return;
+        actorNode.classList.remove('newton-deity-ult');
+      }, 1920);
     }
   }
 
@@ -388,7 +399,7 @@ export function createHomeUI(ctx) {
       clearTimeout(previewFormTimer);
       previewFormTimer = null;
     }
-    const cls = ['moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'airborne-lift', 'airborne-slam'];
+    const cls = ['moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult', 'airborne-lift', 'airborne-slam'];
     document.getElementById('vpLeft')?.classList.remove(...cls);
     document.getElementById('vpRight')?.classList.remove(...cls);
     ctx.vfx.stop();

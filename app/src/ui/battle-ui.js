@@ -183,6 +183,17 @@ export function createBattleUI(ctx) {
     return gk;
   }
 
+  function syncBackdrop() {
+    if (!engine) {
+      ctx.backdrop?.reset();
+      return;
+    }
+    ctx.backdrop?.syncFromEngine(engine, {
+      1: activeSkinId(1),
+      2: activeSkinId(2),
+    });
+  }
+
   function spawnBurst(p, heavy = false, attackerSide = 0) {
     const srcSide = attackerSide || (p === 1 ? 2 : 1);
     const gk = (engine && engine.state.mode === 'vs') || srcSide === 1 ? activeGoldKey(srcSide) : '';
@@ -1588,6 +1599,9 @@ export function createBattleUI(ctx) {
     } else if (gk === 'yinlihua_seraph') {
       cls = 'strike-yinlihua-seraph';
       dur = 920;
+    } else if (gk === 'newton_deity') {
+      cls = 'strike-newton-deity';
+      dur = 700;
     } else if (heroId === 'sunquan' && engine && engine.state.sqBonus) {
       const sq = engine.state.sqBonus[p] || 0;
       if (sq >= 40) cls = 'strike-sunquan-high';
@@ -1605,6 +1619,7 @@ export function createBattleUI(ctx) {
       'strike-liubei', 'strike-sunquan', 'strike-sunquan-high', 'strike-sunquan-low',
       'strike-yinlihua', 'strike-yinlihua-seraph', 'yinlihua-seraph-cmd',
       'strike-songyingxing', 'strike-yuefei', 'strike-shexiang', 'strike-xiaochuo',
+      'strike-octavian', 'strike-hammurabi', 'strike-newton', 'strike-newton-deity', 'strike-cleopatra', 'strike-ashoka', 'strike-saladin', 'strike-hannibal', 'strike-joan',
     );
     void f.offsetWidth;
     f.classList.add(cls);
@@ -2102,7 +2117,7 @@ export function createBattleUI(ctx) {
       ctx.audio.playSfxKey('ui_chime', 0.72, 1.32);
     }
     else if (ev.type === 'falconDeploy') {
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
     }
     else if (ev.type === 'falconSwoop') {
       ctx.backdrop?.triggerFalconDive(ev.owner, ev.target);
@@ -2128,7 +2143,7 @@ export function createBattleUI(ctx) {
       }, 220, `xc-peck-${ev.target}-${Date.now() % 1000}`);
     }
     else if (ev.type === 'octavianFlag') {
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
       if ((ev.delta || 0) > 0) {
         ctx.backdrop?.pulseOctavianFlag(ev.side);
       }
@@ -2142,14 +2157,14 @@ export function createBattleUI(ctx) {
     }
     else if (ev.type === 'hammurabiDebt') {
       ctx.backdrop?.pulseHammurabiStele(ev.side);
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
     }
     else if (ev.type === 'newtonMass') {
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
       ctx.audio.playSfxKey('ui_chime', 0.85, 1.24);
     }
     else if (ev.type === 'snakeUpdate') {
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
     }
     else if (ev.type === 'snakeTransfer') {
       ctx.backdrop?.triggerSnakeTransfer(ev.owner, ev.from, ev.to);
@@ -2163,14 +2178,14 @@ export function createBattleUI(ctx) {
       shake('hard');
     }
     else if (ev.type === 'ashokaPillar') {
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
       if (ev.reason !== 'start' && (ev.pillars || 0) > 0) {
         ctx.audio.playSfxKey('war_drum', 0.88, 1.04);
       }
     }
     else if (ev.type === 'ashokaEnlighten') {
       ctx.backdrop?.triggerAshokaEnlighten(ev.side);
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
       ctx.audio.playSfxKey('gong_hit', 1.24, 1.02);
       ctx.audio.playSfxKey('ui_chime', 1.05, 1.16);
       if (el.domainBanner && el.domainSub) {
@@ -2200,7 +2215,7 @@ export function createBattleUI(ctx) {
       shake('hard');
     }
     else if (ev.type === 'elephantUpdate' || ev.type === 'elephantDeploy') {
-      ctx.backdrop?.syncFromEngine(engine);
+      syncBackdrop();
       if (ev.type === 'elephantDeploy') {
         ctx.audio.playSfxKey('war_drum', 0.92, 0.88);
       }
@@ -2648,8 +2663,10 @@ export function createBattleUI(ctx) {
     if (hasNewton) activeNames.push('万有引力场');
     if (!activeNames.length) return;
 
-    const isGold = (xs1 && activeGoldKey(1, 'xishi') === 'xishi_modern')
+    const isXishiGold = (xs1 && activeGoldKey(1, 'xishi') === 'xishi_modern')
       || (xs2 && activeGoldKey(2, 'xishi') === 'xishi_modern');
+    const isNewtonGold = (nw1 && activeGoldKey(1, 'newton') === 'newton_deity')
+      || (nw2 && activeGoldKey(2, 'newton') === 'newton_deity');
     const isMulti = !side && activeNames.length >= 2;
     const onlyHuatuo = side
       ? ((S.fieldHuatuo[side] || 0) > 0 && !(S.fieldXishi[side] || 0) && !(S.fieldNewton[side] || 0))
@@ -2657,16 +2674,20 @@ export function createBattleUI(ctx) {
     const onlyNewton = side
       ? ((S.fieldNewton[side] || 0) > 0 && !(S.fieldXishi[side] || 0) && !(S.fieldHuatuo[side] || 0))
       : (!hasXishi && !hasHuatuo && hasNewton);
+    const sideNewtonGold = side ? (activeGoldKey(side, 'newton') === 'newton_deity') : isNewtonGold;
 
     if (el.domainSub) {
       if (isMulti) {
         el.domainSub.textContent = `${activeNames.length === 3 ? '三领域叠加' : '双领域叠加'} · ${activeNames.join(' × ')}`;
       } else if (side) {
-        const domainName = onlyNewton ? '万有引力场' : (onlyHuatuo ? '青囊瘴' : '浣纱渊');
+        const domainName = onlyNewton
+          ? (sideNewtonGold ? '神明与我 · 天律圣域' : '万有引力场')
+          : (onlyHuatuo ? '青囊瘴' : '浣纱渊');
         const who = S.chars[side]?.name || (onlyNewton ? '牛顿' : (onlyHuatuo ? '华佗' : '西施'));
         el.domainSub.textContent = `${who} · ${domainName}`;
       } else if (onlyNewton) {
-        el.domainSub.textContent = (nw1 && nw2) ? '双侧 · 万有引力场' : `${S.chars[nw1 ? 1 : 2]?.name || '牛顿'} · 万有引力场`;
+        const nwLabel = isNewtonGold ? '神明与我 · 天律圣域' : '万有引力场';
+        el.domainSub.textContent = (nw1 && nw2) ? `双侧 · ${nwLabel}` : `${S.chars[nw1 ? 1 : 2]?.name || '牛顿'} · ${nwLabel}`;
       } else if (onlyHuatuo) {
         el.domainSub.textContent = (ht1 && ht2) ? '双侧 · 青囊瘴' : `${S.chars[ht1 ? 1 : 2]?.name || '华佗'} · 青囊瘴`;
       } else if (xs1 && xs2) {
@@ -2678,7 +2699,7 @@ export function createBattleUI(ctx) {
     el.domainBanner.classList.toggle('dual', isMulti);
     el.domainBanner.classList.toggle('huatuo', !isMulti && onlyHuatuo);
     el.domainBanner.classList.toggle('newton', !isMulti && onlyNewton);
-    el.domainBanner.classList.toggle('gold', isGold && (isMulti || (!onlyHuatuo && !onlyNewton)));
+    el.domainBanner.classList.toggle('gold', (!isMulti && onlyNewton && sideNewtonGold) || (isXishiGold && (isMulti || (!onlyHuatuo && !onlyNewton))));
     el.domainBanner.classList.remove('show');
     void el.domainBanner.offsetWidth;
     el.domainBanner.classList.add('show');
@@ -2775,7 +2796,7 @@ export function createBattleUI(ctx) {
       // 华佗青囊瘴已全面重做升级为 #battleBackdropCanvas 的三层视差翻滚翡翠紫毒雾，旧版类似水镜的 DOM 层保持关闭
       el.huatuoField.classList.remove('on', 'surged', 'dual-field', 'double-stack');
     }
-    ctx.backdrop?.syncFromEngine(engine);
+    syncBackdrop();
   }
 
   function syncPoiseBars() {
@@ -2809,7 +2830,7 @@ export function createBattleUI(ctx) {
     if (active && el.joanStandText) {
       el.joanStandText.textContent = '生死决胜';
     }
-    ctx.backdrop?.syncFromEngine(engine);
+    syncBackdrop();
   }
 
   function syncOrbitButterflies() {
@@ -3463,22 +3484,25 @@ export function createBattleUI(ctx) {
     const stolenSkinId = (!isFoeUlt && plan.stolenFromId) ? activeSkinId(foe, plan.stolenFromId) : 'default';
     const ultAudioSkin = plan.stolenFromId ? stolenSkinId : actorSkinId;
     const isSeraphUlt = isYinlihuaUlt && ultAudioSkin === 'seraph';
+    const isNewtonDeityUlt = isNewtonUlt && ultAudioSkin === 'deity';
 
     const hitDelay = isFoeUlt
       ? (isBossVfx ? 820 : 700)
-      : (isNewtonFullUlt ? 1640 : (isSushiUlt ? 1420 : (isWanhuUlt ? 1050 : (isNewtonUlt ? 940 : (isSongyingxingUlt ? 940 : 820)))));
+      : (isNewtonFullUlt
+        ? (isNewtonDeityUlt ? 1720 : 1640)
+        : (isSushiUlt ? 1420 : (isWanhuUlt ? 1050 : (isNewtonUlt ? 940 : (isSongyingxingUlt ? 940 : 820)))));
     const gap = multi
       ? (isFoeUlt ? 250 : (isZhaoyunUlt ? 125 : (effectiveUltId === 'liubei' ? 185 : (isSongyingxingUlt ? 260 : 240))))
       : 0;
     const tailMs = isFoeUlt
       ? (isBossVfx ? 840 : 520)
       : (isNewtonFullUlt
-        ? 680
+        ? (isNewtonDeityUlt ? 800 : 680)
         : (isSushiUlt
           ? 540
           : (isSeraphUlt
             ? Math.max(1330, 740 + estVolleys * 500)
-            : (isYinlihuaUlt ? Math.max(820, 420 + estVolleys * 480) : (isHuatuoUlt ? 1040 : (isSongyingxingUlt ? 820 : 860))))));
+            : (isYinlihuaUlt ? Math.max(820, 420 + estVolleys * 480) : (isHuatuoUlt ? 1040 : (isSongyingxingUlt ? 820 : (isNewtonDeityUlt ? 980 : 860)))))));
     const vfxDur = hitDelay + Math.max(0, hits.length - 1) * gap + tailMs;
 
     ultBusy = true;
@@ -3497,7 +3521,11 @@ export function createBattleUI(ctx) {
     void el.ult.offsetWidth;
     fl.style.animation = '';
 
-    ctx.audio.playUlt(isFoeUlt ? (isBossVfx ? S.foe.id : 'minion') : (plan.stolenFromId || actor.id), ultAudioSkin);
+    ctx.audio.playUlt(
+      isFoeUlt ? (isBossVfx ? S.foe.id : 'minion') : (plan.stolenFromId || actor.id),
+      ultAudioSkin,
+      { fullMass: isNewtonFullUlt },
+    );
     if (!isFoeUlt || isBossVfx) {
       ctx.vfx.play(actor.id, p, foe, vfxDur, false, hits.length, {
         skinId: actorSkinId,
@@ -3517,10 +3545,10 @@ export function createBattleUI(ctx) {
         ashokaEnlightened: !!plan.ashokaUltWasEnlightened,
       });
       if (isNewtonFullUlt) {
-        // 火影级满质全屏奥义：0.64 撞击白炽闪爆 + 0.71 淡出回场结算高额伤害双拍联动
+        // 火影级满质全屏奥义：0.64 撞击白炽闪爆 + 淡出回场结算高额伤害双拍联动
         scheduler.schedule(() => {
           shake('hard');
-          ctx.audio.playSfxKey('metal_explosion', 1.22, 0.88);
+          if (!isNewtonDeityUlt) ctx.audio.playSfxKey('metal_explosion', 1.22, 0.88);
         }, Math.round(vfxDur * 0.64), 'newton-supernova-boom');
       }
     }
@@ -3605,6 +3633,10 @@ export function createBattleUI(ctx) {
       scheduler.schedule(() => {
         if (engine && ultBusy) fNode.classList.add('xiaochuo-ult');
       }, 80);
+    } else if (isNewtonDeityUlt) {
+      scheduler.schedule(() => {
+        if (engine && ultBusy) fNode.classList.add('newton-deity-ult');
+      }, 70);
     }
 
     // 底部文案区展示绝招与被动
@@ -3662,7 +3694,7 @@ export function createBattleUI(ctx) {
       ultBusy = false;
       el.ult.classList.remove('show', 'foe', 'vfx-peak', 'cutin-clear');
       ctx.vfx.stop();
-      fNode.classList.remove('sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'yinlihua-seraph-cmd', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult');
+      fNode.classList.remove('sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'yinlihua-seraph-cmd', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult');
       getConstructPuppetNode(p)?.classList.remove('ult-active');
       foeNode.querySelector('.sx-gu-wrap')?.classList.remove('ult-active');
       foeNode.querySelector('.xc-falcon-wrap')?.classList.remove('ult-active');

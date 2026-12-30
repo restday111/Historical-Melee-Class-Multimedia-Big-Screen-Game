@@ -3,9 +3,10 @@
  *
  * 特性：
  *   1. 启动后延迟后台静默检测（仅桌面端可用，断网/超时零报错、零打扰）；
- *   2. 发现新版时仅点亮首页右上角「更新」微光红点并轻 Toast，不强弹打断上课；
- *   3. 打开更新卡片可查看版本号、更新说明、精准增量下载体积、加速节点与实时进度条；
- *   4. 下载中可安全取消（不破坏任何本地文件）；更新完成后一键重启即刻生效。
+ *   2. 发现新版或本地缺失资源时点亮首页右上角「更新」微光红点并轻 Toast，不强弹打断上课；
+ *   3. 防误回滚保护：本地含未发布改动或高于云端版本时自动识别为「本地领先」，绝不误覆盖或删新皮肤；
+ *   4. 清晰展示分类统计（图片 / 音效 / 题库 / 代码）、加速节点与实时进度条；
+ *   5. 下载中可安全取消（不破坏任何本地文件）；更新完成后清缓存一键重启即刻生效。
  */
 
 import { APP_VERSION } from '../core/constants.js';
@@ -30,11 +31,22 @@ function formatDate(iso) {
   }
 }
 
+function formatCategorySummary(cats) {
+  if (!cats || typeof cats !== 'object') return '';
+  const segs = [];
+  if (cats.images > 0) segs.push(`${cats.images} 张图片`);
+  if (cats.audio > 0) segs.push(`${cats.audio} 段音效`);
+  if (cats.bank > 0) segs.push(`${cats.bank} 份题库`);
+  if (cats.code > 0) segs.push(`${cats.code} 份代码`);
+  return segs.length ? `含 ${segs.join(' · ')}` : '';
+}
+
 export function createUpdateUI() {
   const api = window.portableAPI;
   const supported = !!(api && typeof api.checkUpdate === 'function' && typeof api.applyUpdate === 'function');
 
-  let state = 'idle'; // idle | checking | available | up-to-date | runtime-upgrade | downloading | installing | done | error
+  // idle | checking | available | repair-available | local-ahead | up-to-date | runtime-upgrade | downloading | installing | done | error
+  let state = 'idle';
   let lastInfo = null;
   let unsubProgress = null;
   let checkPromise = null;
@@ -70,15 +82,15 @@ export function createUpdateUI() {
 
     const curVer = (lastInfo && lastInfo.currentVersion) || APP_VERSION;
     const remVer = (lastInfo && lastInfo.remoteVersion) || '';
+    const remBuild = (lastInfo && lastInfo.build > 0) ? ` #${lastInfo.build}` : '';
     const nodeTxt = (lastInfo && lastInfo.mirrorHost) ? ` · 节点 ${lastInfo.mirrorHost}` : '';
 
     if (verEl) {
       verEl.textContent = remVer && remVer !== curVer
-        ? `当前 v${curVer}  →  最新 v${remVer}${nodeTxt}`
-        : `当前版本 v${curVer}${nodeTxt}`;
+        ? `当前 v${curVer}  →  最新 v${remVer}${remBuild}${nodeTxt}`
+        : `当前版本 v${curVer}${remBuild}${nodeTxt}`;
     }
 
-    // 重置显隐
     if (notesWrap) notesWrap.style.display = 'none';
     if (statsEl) statsEl.style.display = 'none';
     if (progWrap) progWrap.style.display = 'none';
@@ -103,7 +115,7 @@ export function createUpdateUI() {
     if (state === 'up-to-date') {
       if (badgeEl) { badgeEl.textContent = '已是最新'; badgeEl.className = 'upd-badge ok'; }
       const dt = formatDate(lastInfo && lastInfo.releasedAt);
-      msgEl.textContent = `本地全部受控文件均与云端一致（v${remVer || curVer}${dt ? ` · 发布于 ${dt}` : ''}），无需下载。`;
+      msgEl.textContent = `本地全部受控文件均与云端一致（v${remVer || curVer}${remBuild}${dt ? ` · 发布于 ${dt}` : ''}），无需下载。`;
       if (lastInfo && lastInfo.notes && notesWrap && notesEl) {
         notesWrap.style.display = '';
         notesEl.textContent = lastInfo.notes;
@@ -114,6 +126,49 @@ export function createUpdateUI() {
         btnPrimary.disabled = false;
       }
       if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '关闭'; btnSecondary.disabled = false; }
+      return;
+    }
+
+    if (state === 'local-ahead') {
+      if (badgeEl) { badgeEl.textContent = '本地领先'; badgeEl.className = 'upd-badge ok'; }
+      const extra = (lastInfo && lastInfo.localExtraCount) || 0;
+      const mod = (lastInfo && lastInfo.localModifiedCount) || 0;
+      const miss = (lastInfo && lastInfo.missingCount) || 0;
+      msgEl.textContent = `当前本地版本（v${curVer}）包含尚未发布的新改动或高于云端 v${remVer}${remBuild}，已自动开启防回滚保护，不会覆盖或删除您的新素材。`;
+      if (statsEl) {
+        statsEl.style.display = '';
+        const segs = [];
+        if (extra > 0) segs.push(`本地新增 ${extra} 个未发布文件`);
+        if (mod > 0) segs.push(`本地改动 ${mod} 个文件`);
+        if (miss > 0) segs.push(`缺失云端 ${miss} 个文件`);
+        statsEl.textContent = segs.length ? segs.join(' · ') : '已保护本地内容';
+      }
+      if (btnPrimary) {
+        btnPrimary.style.display = '';
+        btnPrimary.textContent = miss > 0 ? `仅补全缺失 (${miss} 个)` : '重新检查';
+        btnPrimary.disabled = false;
+      }
+      if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '关闭'; btnSecondary.disabled = false; }
+      return;
+    }
+
+    if (state === 'repair-available') {
+      if (badgeEl) { badgeEl.textContent = '资源待补全'; badgeEl.className = 'upd-badge warn'; }
+      const miss = (lastInfo && lastInfo.missingCount) || (lastInfo && lastInfo.downloadCount) || 0;
+      msgEl.textContent = `检测到当前版本 v${remVer || curVer} 本地缺失 ${miss} 个资源文件（如皮肤立绘或音效），一键补全即可恢复正常，不会覆盖存档。`;
+      if (statsEl) {
+        statsEl.style.display = '';
+        const catTxt = formatCategorySummary(lastInfo && lastInfo.downloadCategories);
+        const parts = [`需补全 ${miss} 个文件（${formatBytes(lastInfo && lastInfo.downloadBytes)}）`];
+        if (catTxt) parts.push(catTxt);
+        statsEl.textContent = parts.join(' · ');
+      }
+      if (btnPrimary) {
+        btnPrimary.style.display = '';
+        btnPrimary.textContent = `立即补全资源 (${formatBytes(lastInfo && lastInfo.downloadBytes)})`;
+        btnPrimary.disabled = false;
+      }
+      if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '稍后再说'; btnSecondary.disabled = false; }
       return;
     }
 
@@ -132,16 +187,18 @@ export function createUpdateUI() {
     if (state === 'available') {
       if (badgeEl) { badgeEl.textContent = '可增量更新'; badgeEl.className = 'upd-badge hot'; }
       const dt = formatDate(lastInfo && lastInfo.releasedAt);
-      msgEl.textContent = `检测到新版本 v${remVer}${dt ? `（${dt}）` : ''}，仅需下载变动文件，您的 存档 / 战绩 / 自定义题库 将 100% 保留。`;
+      msgEl.textContent = `检测到新版本 v${remVer}${remBuild}${dt ? `（${dt}）` : ''}，仅需下载变动文件，您的 存档 / 战绩 / 自定义题库 将 100% 保留。`;
       if (lastInfo && lastInfo.notes && notesWrap && notesEl) {
         notesWrap.style.display = '';
         notesEl.textContent = lastInfo.notes;
       }
       if (statsEl) {
         statsEl.style.display = '';
+        const catTxt = formatCategorySummary(lastInfo && lastInfo.downloadCategories);
         const parts = [`需下载 ${lastInfo.downloadCount} 个文件（${formatBytes(lastInfo.downloadBytes)}）`];
+        if (catTxt) parts.push(catTxt);
         if (lastInfo.deleteCount > 0) parts.push(`清理 ${lastInfo.deleteCount} 个旧文件`);
-        parts.push(`跳过 ${lastInfo.unchangedCount} 个未改动文件`);
+        parts.push(`跳过 ${lastInfo.unchangedCount} 个未改动`);
         statsEl.textContent = parts.join(' · ');
       }
       if (btnPrimary) {
@@ -160,7 +217,7 @@ export function createUpdateUI() {
         badgeEl.className = 'upd-badge checking';
       }
       msgEl.textContent = state === 'installing'
-        ? '全部文件已通过 SHA-256 完整性校验，正在原子替换更新，请勿强关窗口…'
+        ? '全部文件已通过 SHA-256 完整性校验，正在原子替换并自检落盘完整性，请勿强关窗口…'
         : '正在通过加速节点增量下载变动文件并逐一校验完整性…';
       if (progWrap) progWrap.style.display = '';
       if (progFill) progFill.style.width = `${pct}%`;
@@ -187,10 +244,11 @@ export function createUpdateUI() {
     if (state === 'done') {
       if (badgeEl) { badgeEl.textContent = '更新完成'; badgeEl.className = 'upd-badge ok'; }
       const v = (lastInfo && lastInfo.version) || remVer || curVer;
-      msgEl.textContent = `已成功升级至 v${v}！点击下方按钮立即重启游戏即可生效（存档已完整保留）。`;
+      const catTxt = formatCategorySummary(lastInfo && lastInfo.categories);
+      msgEl.textContent = `已成功升级至 v${v}${catTxt ? `（${catTxt}）` : ''}！点击下方按钮立即重启游戏即可生效（已自动清理缓存，存档完整保留）。`;
       if (progWrap) progWrap.style.display = '';
       if (progFill) progFill.style.width = '100%';
-      if (progText) progText.textContent = '100% · 全部文件校验替换完成';
+      if (progText) progText.textContent = '100% · 全部文件校验替换与落盘自检通过';
       if (progFile) progFile.textContent = '准备就绪';
       if (btnPrimary) {
         btnPrimary.style.display = '';
@@ -231,7 +289,6 @@ export function createUpdateUI() {
     }
     if (state === 'downloading' || state === 'installing') return null;
 
-    // 若后台检查已在跑，直接复用同一次结果，打开弹窗立刻刷新，不再白等或重复发网！
     if (checkPromise) {
       if (!silent) renderModal();
       const res = await checkPromise;
@@ -263,6 +320,15 @@ export function createUpdateUI() {
           if (silent) {
             toast(`发现新版本 v${res.remoteVersion}，点击右上角「更新」查看详情`);
           }
+        } else if (res.status === 'repair-available') {
+          state = 'repair-available';
+          setDotVisible(true, `检测到本地缺失 ${res.missingCount} 个资源文件，点击一键补全`);
+          if (silent) {
+            toast(`检测到本地缺失 ${res.missingCount} 个资源文件，点右上角「更新」一键补全`);
+          }
+        } else if (res.status === 'local-ahead') {
+          state = 'local-ahead';
+          setDotVisible(false, '本地包含未发布改动（已自动开启防回滚保护）');
         } else if (res.hasUpdate) {
           state = 'available';
           setDotVisible(true, `发现新版本 v${res.remoteVersion}（仅需下载 ${formatBytes(res.downloadBytes)}）`);
@@ -280,17 +346,24 @@ export function createUpdateUI() {
     })();
 
     const res = await checkPromise;
-    // 无论检查是后台发起还是手动发起，只要弹窗当前正打开，完成瞬间立刻刷出结果
     if (!silent || document.getElementById('updateModal')?.classList.contains('show')) {
       renderModal();
     }
     return res;
   }
 
-  async function startDownload() {
+  async function startDownload(modeOverride = null) {
     if (!supported || state === 'downloading' || state === 'installing') return;
+    const prevState = state;
     state = 'downloading';
-    renderModal({ percent: 0, doneFiles: 0, totalFiles: lastInfo ? lastInfo.downloadCount : 0, doneBytes: 0, totalBytes: lastInfo ? lastInfo.downloadBytes : 0, currentFile: '正在建立连接…' });
+    renderModal({
+      percent: 0,
+      doneFiles: 0,
+      totalFiles: lastInfo ? lastInfo.downloadCount : 0,
+      doneBytes: 0,
+      totalBytes: lastInfo ? lastInfo.downloadBytes : 0,
+      currentFile: '正在建立连接…',
+    });
 
     if (unsubProgress) { unsubProgress(); unsubProgress = null; }
     unsubProgress = api.onUpdateProgress((prog) => {
@@ -300,7 +373,8 @@ export function createUpdateUI() {
       renderModal(prog);
     });
 
-    const res = await api.applyUpdate();
+    const opts = modeOverride ? { mode: modeOverride } : null;
+    const res = await api.applyUpdate(opts);
     if (unsubProgress) { unsubProgress(); unsubProgress = null; }
 
     if (res && res.ok) {
@@ -309,13 +383,13 @@ export function createUpdateUI() {
         state = 'done';
         setDotVisible(false);
       } else {
-        state = 'up-to-date';
+        state = res.status || 'up-to-date';
         setDotVisible(false);
       }
       renderModal();
     } else {
       lastInfo = { ...(lastInfo || {}), error: (res && res.error) || '更新失败' };
-      state = (res && res.status === 'cancelled') ? 'available' : 'error';
+      state = (res && res.status === 'cancelled') ? prevState : 'error';
       if (res && res.status === 'cancelled') toast('已取消更新');
       renderModal();
     }
@@ -339,13 +413,17 @@ export function createUpdateUI() {
     $('setCheckUpdate')?.addEventListener('click', () => {
       toggleOverlay('settings', false);
       openModal();
-      if (state === 'up-to-date') check({ silent: false });
+      if (state === 'up-to-date' || state === 'local-ahead') check({ silent: false });
     });
     $('updCloseBtn')?.addEventListener('click', () => closeModal());
 
     $('updPrimaryBtn')?.addEventListener('click', () => {
       if (state === 'available') {
-        startDownload();
+        startDownload('upgrade');
+      } else if (state === 'repair-available') {
+        startDownload('repair');
+      } else if (state === 'local-ahead' && lastInfo && lastInfo.missingCount > 0) {
+        startDownload('repair');
       } else if (state === 'done') {
         if (api && typeof api.relaunch === 'function') api.relaunch();
       } else {
@@ -364,7 +442,6 @@ export function createUpdateUI() {
 
   function scheduleSilentCheck() {
     if (!supported) return;
-    // 首帧渲染完成 600ms 后立刻在后台静默预检，点右上角「更新」即可 0ms 秒出结果
     setTimeout(() => {
       if (state === 'idle') {
         check({ silent: true }).catch(() => {});

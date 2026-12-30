@@ -31,7 +31,24 @@ export const GOLD_SKIN_KEYS = Object.freeze(new Set([
   'mengtian_pharaoh',
   'zhaoyun_knight',
   'yinlihua_seraph',
+  'newton_deity',
 ]));
+
+/** 牛顿传说皮【奇幻异界·神明与我】10 张高定贴图就绪开关（10 张高定 WebP 已全部实装验收） */
+export const NEWTON_DEITY_SPRITES_READY = true;
+
+export const NEWTON_DEITY_SPRITE_NAMES = Object.freeze([
+  'newton_deity_field',
+  'newton_deity_apple',
+  'newton_deity_halo',
+  'newton_deity_ribbon',
+  'newton_deity_godform',
+  'newton_deity_burst',
+  'newton_deity_domain_bg',
+  'newton_deity_fusion',
+  'newton_deity_cosmic_apple',
+  'newton_deity_supernova',
+]);
 
 export function getGoldSkinKey(heroId, skinId) {
   if (!heroId || !skinId || skinId === 'default') return '';
@@ -64,7 +81,7 @@ function fighterXY(side) {
  * ========================================================================== */
 
 const _spriteCache = new Map();
-const MAX_GOLD_SPRITES = 28;
+const MAX_GOLD_SPRITES = 42;
 
 function isCompatMode() {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('compat');
@@ -100,9 +117,23 @@ function getGoldUltImg(key) {
   return (im && im.complete && im.naturalWidth > 0) ? im : null;
 }
 
+function getDeityWebp(name) {
+  if (!NEWTON_DEITY_SPRITES_READY || !name) return null;
+  const im = _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+  return (im && im.complete && im.naturalWidth > 0) ? im : null;
+}
+
 /** 预加载指定金皮所需的全部普攻 / 大招 / 追击贴图，确保首帧 0 延迟 */
 export function preloadGoldSkinSprites(goldKey) {
   if (!GOLD_SKIN_KEYS.has(goldKey)) return;
+  if (goldKey === 'newton_deity') {
+    if (NEWTON_DEITY_SPRITES_READY) {
+      for (const name of NEWTON_DEITY_SPRITE_NAMES) {
+        _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+      }
+    }
+    return;
+  }
   if (goldKey === 'yinlihua_seraph') {
     _ensureImg('atk:yinlihua_seraph_drone', atkVfxImg('yinlihua_seraph_drone'));
     _ensureImg('atk:yinlihua_seraph_beam', atkVfxImg('yinlihua_seraph_beam'));
@@ -3781,6 +3812,653 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
     return true;
   }
 
+  /* ---------- 20. 牛顿 · 神明与我（奇幻异界传说金皮：常规质量莫比乌斯双带+倒悬神明托举圣果演算 | 满质量+30 火影手游级「神明与我·创世合一」全屏异空间化神奥义！） ---------- */
+  if (goldKey === 'newton_deity') {
+    const W = 1440;
+    const H = 810;
+    const appleIm = getDeityWebp('newton_deity_apple');
+    const cosmicIm = getDeityWebp('newton_deity_cosmic_apple') || appleIm;
+    const haloIm = getDeityWebp('newton_deity_halo');
+    const ribbonIm = getDeityWebp('newton_deity_ribbon');
+    const godIm = getDeityWebp('newton_deity_godform');
+    const burstIm = getDeityWebp('newton_deity_burst');
+    const bgIm = getDeityWebp('newton_deity_domain_bg');
+    const fusionIm = getDeityWebp('newton_deity_fusion');
+    const superIm = getDeityWebp('newton_deity_supernova') || burstIm;
+
+    const isPv = !!(extra && extra.isPreview);
+    const isFullMass = !!(extra && extra.newtonFullMass);
+    const massRatio = clamp01((extra && extra.newtonMass != null ? extra.newtonMass : 15) / 30);
+
+    // 1) 神圣青金石×描金公式演算卡片（与原皮暗靛科技感彻底区分，60fps 零重度 shadowBlur）
+    const drawDeityFormula = (x, y, formula, reading, alpha, opts = {}) => {
+      if (alpha <= 0.02) return;
+      const {
+        size = 19,
+        color = '#fffbeb',
+        readColor = '#fde047',
+        align = 'left',
+        critical = false,
+        scale = 1,
+        pill = false,
+      } = opts;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = clamp01(alpha);
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+
+      if (pill) {
+        ctx.font = `italic 700 ${size}px "Georgia", "Cambria Math", "Times New Roman", serif`;
+        const w1 = ctx.measureText(formula).width;
+        ctx.font = `700 ${Math.round(size * 0.78)}px "Consolas", "Courier New", monospace`;
+        const w2 = reading ? ctx.measureText(reading).width : 0;
+        const bw = Math.max(w1, w2) + 28;
+        const bh = reading ? (size * 2.34) : (size * 1.54);
+        const bx = align === 'right' ? -bw + 12 : (align === 'center' ? -bw * 0.5 : -12);
+        const by = -size * 0.70;
+        ctx.fillStyle = critical ? 'rgba(38, 12, 30, 0.84)' : 'rgba(13, 24, 58, 0.82)';
+        ctx.strokeStyle = critical ? 'rgba(251, 191, 36, 0.90)' : 'rgba(234, 179, 8, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 6);
+        ctx.fill();
+        ctx.stroke();
+        // 精致金色四角菱点
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(bx + 3, by + 3, 3, 3);
+        ctx.fillRect(bx + bw - 6, by + 3, 3, 3);
+      }
+
+      ctx.font = `italic 700 ${size}px "Georgia", "Cambria Math", "Times New Roman", serif`;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = critical ? 'rgba(69, 10, 18, 0.92)' : 'rgba(11, 20, 48, 0.94)';
+      ctx.strokeText(formula, 0, 0);
+      ctx.fillStyle = critical ? '#fef08a' : color;
+      ctx.fillText(formula, 0, 0);
+
+      if (reading) {
+        ctx.font = `700 ${Math.round(size * 0.78)}px "Consolas", "Courier New", monospace`;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(8, 14, 34, 0.94)';
+        ctx.strokeText(reading, 0, size * 1.04);
+        ctx.fillStyle = critical ? '#fca5a5' : readColor;
+        ctx.fillText(reading, 0, size * 1.04);
+      }
+      ctx.restore();
+    };
+
+    // 2) 天律金线垂线（连接神明、红晶苹果与凡尘）
+    const drawPlumbLine = (x, y0, y1, alpha, width = 2.6) => {
+      if (alpha <= 0.02 || y1 <= y0) return;
+      ctx.save();
+      ctx.globalAlpha = clamp01(alpha);
+      const grad = ctx.createLinearGradient(x, y0, x, y1);
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0)');
+      grad.addColorStop(0.18, 'rgba(253, 224, 71, 0.88)');
+      grad.addColorStop(0.5, 'rgba(255, 251, 235, 1)');
+      grad.addColorStop(0.82, 'rgba(253, 224, 71, 0.88)');
+      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = width * 2.8;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = width * 0.75;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+      ctx.restore();
+    };
+
+    // 3) 黄金星盘测距游标尺（r → 0.00 m）
+    const drawDeityGauge = (gx, topY, botY, distM, alpha, critical) => {
+      if (alpha <= 0.02 || botY - topY < 28) return;
+      ctx.save();
+      ctx.globalAlpha = clamp01(alpha);
+      ctx.strokeStyle = critical ? 'rgba(252, 165, 165, 0.94)' : 'rgba(253, 224, 71, 0.88)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(gx, topY); ctx.lineTo(gx, botY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(gx - 11, topY); ctx.lineTo(gx + 11, topY);
+      ctx.moveTo(gx - 11, botY); ctx.lineTo(gx + 11, botY);
+      ctx.stroke();
+      const midY = (topY + botY) * 0.5;
+      ctx.font = '700 16px "Consolas", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const txt = `r = ${distM.toFixed(2)} m`;
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(10, 18, 44, 0.94)';
+      ctx.strokeText(txt, gx + 14, midY);
+      ctx.fillStyle = critical ? '#fecaca' : '#fef08a';
+      ctx.fillText(txt, gx + 14, midY);
+      ctx.restore();
+    };
+
+    // 4) 预制作精雅程序兜底渲染器（待 10 张高清贴图到位后自动无缝替换为贴图！）
+    const drawFallbackHalo = (cx, cy, r, rot, alpha) => {
+      if (alpha <= 0.02 || r <= 4) return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.globalAlpha = clamp01(alpha);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const longR = i % 2 === 0 ? r : r * 0.84;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.fillStyle = i % 2 === 0 ? '#fef9c3' : '#eab308';
+        ctx.beginPath();
+        ctx.moveTo(0, -longR);
+        ctx.lineTo(r * 0.045, -r * 0.58);
+        ctx.lineTo(0, -r * 0.48);
+        ctx.lineTo(-r * 0.045, -r * 0.58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+
+    const drawFallbackRubyApple = (cx, cy, sz, alpha, cosmic = false) => {
+      if (alpha <= 0.02) return;
+      const r = sz * 0.42;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.globalAlpha = clamp01(alpha);
+      const aura = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * (cosmic ? 1.85 : 1.50));
+      aura.addColorStop(0, 'rgba(255, 248, 214, 0.85)');
+      aura.addColorStop(0.45, cosmic ? 'rgba(245, 158, 11, 0.42)' : 'rgba(239, 68, 68, 0.34)');
+      aura.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(0, 0, r * (cosmic ? 1.85 : 1.50), 0, Math.PI * 2); ctx.fill();
+
+      // 多面体红宝石晶切苹果轮廓
+      const g = ctx.createRadialGradient(-r * 0.22, -r * 0.25, r * 0.08, 0, 0, r * 1.1);
+      g.addColorStop(0, '#fffbeb');
+      g.addColorStop(0.28, '#fbbf24');
+      g.addColorStop(0.62, '#dc2626');
+      g.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.72);
+      ctx.bezierCurveTo(r * 0.62, -r * 1.05, r * 1.12, -r * 0.25, r * 0.76, r * 0.62);
+      ctx.bezierCurveTo(r * 0.42, r * 1.02, r * 0.12, r * 0.88, 0, r * 0.78);
+      ctx.bezierCurveTo(-r * 0.12, r * 0.88, -r * 0.42, r * 1.02, -r * 0.76, r * 0.62);
+      ctx.bezierCurveTo(-r * 1.12, -r * 0.25, -r * 0.62, -r * 1.05, 0, -r * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = Math.max(1.8, r * 0.045);
+      ctx.stroke();
+
+      // 内部宝石切面折射几何线
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.55)';
+      ctx.lineWidth = Math.max(1.1, r * 0.025);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.68); ctx.lineTo(r * 0.36, -r * 0.05); ctx.lineTo(0, r * 0.72); ctx.lineTo(-r * 0.36, -r * 0.05); ctx.closePath();
+      ctx.moveTo(-r * 0.72, -r * 0.10); ctx.lineTo(r * 0.72, -r * 0.10);
+      ctx.stroke();
+      // 金茎与金叶
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = Math.max(2, r * 0.06);
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.72); ctx.quadraticCurveTo(r * 0.08, -r * 1.06, r * 0.24, -r * 1.16); ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawFallbackMobius = (cx, cy, rx, ry, rot, alpha) => {
+      if (alpha <= 0.02) return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.globalAlpha = clamp01(alpha);
+      // 外层深蓝星河底带 + 内层象牙白金丝带构成无限莫比乌斯环
+      const traceLoop = (scaleY) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 64; i++) {
+          const t = (i / 64) * Math.PI * 2;
+          const denom = 1 + Math.sin(t) * Math.sin(t);
+          const x = (rx * Math.cos(t)) / denom;
+          const y = (ry * Math.sin(t) * Math.cos(t) * 1.85 * scaleY) / denom;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      };
+      traceLoop(1);
+      ctx.strokeStyle = 'rgba(29, 53, 114, 0.85)';
+      ctx.lineWidth = Math.max(12, ry * 0.28);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(251, 244, 226, 0.90)';
+      ctx.lineWidth = Math.max(7, ry * 0.16);
+      ctx.stroke();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawFallbackGodform = (cx, cy, sz, inverted, alpha) => {
+      if (alpha <= 0.02) return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (inverted) ctx.scale(1, -1);
+      ctx.globalAlpha = clamp01(alpha);
+      const r = sz * 0.45;
+      const ng = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r * 1.15);
+      ng.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+      ng.addColorStop(0.32, 'rgba(59, 130, 246, 0.56)');
+      ng.addColorStop(0.70, 'rgba(23, 37, 84, 0.48)');
+      ng.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = ng;
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2); ctx.fill();
+      // 星海浑天烈阳核心
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.46, r * 0.16, 0.42, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.46, r * 0.16, -0.42, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    };
+
+    // ===== 分支 A：满质量 (+30) —— 火影手游级全屏异空间奥义【神明与我 · 创世合一】=====
+    // 0.00-0.12 圣域展开 | 0.08-0.46 牛顿与星穹神明沿金线交融化神特写 | 0.42-0.67 创世巨果倾天砸落 | 0.64-1.00 白金超新星淡出回场结算！
+    if (isFullMass && !isPv) {
+      const sceneIn = easeOutCubic(clamp01(p / 0.10));
+      const sceneOut = p > 0.69 ? clamp01((0.86 - p) / 0.17) : 1;
+      const sceneAl = sceneIn * sceneOut;
+      const tailFade = p > 0.88 ? clamp01((1 - p) / 0.12) : 1;
+
+      let camJx = 0;
+      let camJy = 0;
+      if (p >= 0.42 && p <= 0.78) {
+        const amp = p >= 0.64 ? (1 - clamp01((p - 0.64) / 0.14)) * 20 : easeInQuad((p - 0.42) / 0.22) * 10;
+        camJx = Math.sin(p * 300) * amp;
+        camJy = Math.cos(p * 350) * amp * 0.75;
+      }
+
+      // 第 1 幕：全屏异空间【创世莫比乌斯星穹神殿】
+      if (sceneAl > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = sceneAl;
+        const sky = ctx.createRadialGradient(W * 0.5, H * 0.46, 40, W * 0.5, H * 0.5, 920);
+        sky.addColorStop(0, '#1e3268');
+        sky.addColorStop(0.55, '#0d1738');
+        sky.addColorStop(1, '#040814');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        if (bgIm) {
+          const zoom = 1.0 + clamp01(p / 0.72) * 0.14;
+          const bw = W * zoom;
+          const bh = H * zoom;
+          ctx.drawImage(bgIm, (W - bw) * 0.5 + camJx * 0.55, (H - bh) * 0.5 + camJy * 0.55, bw, bh);
+        } else {
+          // 预制作神殿星穹光幕兜底
+          drawFallbackMobius(W * 0.5 + camJx * 0.3, H * 0.50, 560, 175, Math.sin(p * 2.4) * 0.04, 0.42);
+        }
+
+        // 上下电影级描金奥义黑边
+        const barH = 38 * sceneAl;
+        ctx.fillStyle = 'rgba(4, 7, 18, 0.94)';
+        ctx.fillRect(0, 0, W, barH);
+        ctx.fillRect(0, H - barH, W, barH);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, barH); ctx.lineTo(W, barH);
+        ctx.moveTo(0, H - barH); ctx.lineTo(W, H - barH);
+        ctx.stroke();
+
+        // 贯穿全屏中央的天律金线 + 圣殿纵深光柱
+        drawPlumbLine(W * 0.5 + camJx * 0.4, barH, H - barH, sceneAl * (0.68 + Math.sin(p * 14) * 0.16), 3.4);
+
+        // 圣殿金蓝引力流线
+        const wellP = clamp01((p - 0.10) / 0.55);
+        ctx.lineWidth = 2.0;
+        for (let i = 0; i < 32; i++) {
+          const lx = 48 + ((i * 43) % (W - 96)) + camJx * 0.4;
+          const lu = ((p * (2.2 + wellP * 2.4) + i * 0.091) % 1);
+          const ly = barH + lu * (H - barH * 2);
+          const la = Math.sin(lu * Math.PI) * (0.24 + wellP * 0.54) * sceneAl;
+          ctx.strokeStyle = i % 2 === 0 ? `rgba(254, 240, 138, ${la.toFixed(3)})` : `rgba(147, 197, 253, ${la.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly - 84);
+          ctx.lineTo(lx, ly + 40);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 第 2 幕（0.06 -> 0.50）：叙事核心 —— 牛顿与倒悬星穹神明沿天律金线交汇融合，化作神明！
+      if (p >= 0.06 && p <= 0.52) {
+        // 2A. 莫比乌斯双圣带自左右舒展交织成无穷符号 ∞
+        const rbU = clamp01((p - 0.06) / 0.40);
+        const rbAl = Math.sin(clamp01((p - 0.06) / 0.44) * Math.PI) * sceneAl;
+        if (ribbonIm) {
+          drawSpriteFit(ctx, ribbonIm, W * 0.5 + camJx * 0.4, H * 0.46, 980 + rbU * 140, {
+            rot: (-0.12 + rbU * 0.18) * dir, alpha: rbAl * 0.90,
+          });
+          drawSpriteFit(ctx, ribbonIm, W * 0.5 + camJx * 0.4, H * 0.54, 920 + rbU * 120, {
+            flipX: true, flipY: true, rot: (0.14 - rbU * 0.18) * dir, alpha: rbAl * 0.78,
+          });
+        } else {
+          drawFallbackMobius(W * 0.5 + camJx * 0.4, H * 0.50, 420 + rbU * 110, 150 + rbU * 30, rbU * 0.12 * dir, rbAl * 0.92);
+        }
+
+        // 2B. 融合前奏 (0.06 -> 0.30)：上方白金神辉与下方倒悬星穹神明沿天律金线向中心急速靠拢！
+        if (p < 0.32) {
+          const conv = easeInOutQuad(clamp01((p - 0.06) / 0.22));
+          const ca = (p < 0.11 ? (p - 0.06) / 0.05 : (p > 0.26 ? clamp01((0.32 - p) / 0.06) : 1)) * sceneAl;
+          const lowerY = 675 - conv * 265;
+          const upperY = 145 + conv * 255;
+          // 下方倒悬星穹神明托阳上涌
+          if (godIm) {
+            drawSpriteFit(ctx, godIm, W * 0.5, lowerY, 440 + conv * 90, { flipY: true, alpha: ca * 0.94 });
+          } else {
+            drawFallbackGodform(W * 0.5, lowerY, 340 + conv * 80, true, ca * 0.92);
+          }
+          // 上方白金圣环下沉交汇
+          if (haloIm) {
+            drawSpriteFit(ctx, haloIm, W * 0.5, upperY, 380 + conv * 140, { rot: conv * 1.4 * dir, alpha: ca * 0.92 });
+          } else {
+            drawFallbackHalo(W * 0.5, upperY, 170 + conv * 75, conv * 1.4 * dir, ca * 0.90);
+          }
+        }
+
+        // 2C. 融合刹那白金十字神圣闪耀 (0.25 -> 0.35)
+        if (p >= 0.25 && p <= 0.36) {
+          const ft = clamp01((p - 0.25) / 0.11);
+          const fa = Math.sin(ft * Math.PI) * 0.88;
+          ctx.save();
+          ctx.globalAlpha = fa;
+          const cg = ctx.createRadialGradient(W * 0.5, H * 0.48, 12, W * 0.5, H * 0.48, 520);
+          cg.addColorStop(0, '#ffffff');
+          cg.addColorStop(0.35, 'rgba(254, 240, 138, 0.85)');
+          cg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = cg;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // 2D. 化神降临特写圣相 (0.27 -> 0.52)：牛顿与神明彻底合一！背后巨型日轮星盘全开！
+        if (p >= 0.27 && p <= 0.52) {
+          const fu = clamp01((p - 0.27) / 0.25);
+          const fa = (fu < 0.16 ? fu / 0.16 : (fu > 0.72 ? (1 - fu) / 0.28 : 1)) * sceneAl;
+          const zoom = 0.92 + easeOutCubic(fu) * 0.14;
+          if (haloIm) {
+            drawSpriteFit(ctx, haloIm, W * 0.5 + camJx * 0.3, H * 0.45, 760 * zoom, {
+              rot: fu * 0.9 * dir, alpha: fa * 0.96,
+            });
+          } else {
+            drawFallbackHalo(W * 0.5 + camJx * 0.3, H * 0.45, 340 * zoom, fu * 0.9 * dir, fa * 0.94);
+          }
+          if (fusionIm) {
+            drawSpriteFit(ctx, fusionIm, W * 0.5 + camJx * 0.2, H * 0.49, 640 * zoom, {
+              flipX: dir < 0, alpha: fa * 0.99,
+            });
+          } else {
+            // 预制作阶段优雅呈现：中心融合圣晶核 + 神明光翼符号
+            drawFallbackGodform(W * 0.5, H * 0.49, 460 * zoom, false, fa * 0.88);
+            drawFallbackRubyApple(W * 0.5, H * 0.49, 190 * zoom, fa * 0.96, true);
+          }
+          // 融合神谕标题字幕（优雅克制，居底不遮圣像）
+          drawDeityFormula(
+            W * 0.5, 706,
+            'DEUS ET EGO · 神明与我合一',
+            'UNIVERSAL LAW ASCENSION',
+            fa * 0.95, { size: 22, align: 'center', color: '#fffbeb', readColor: '#fde047', pill: true },
+          );
+        }
+      }
+
+      // 第 3 幕（0.42 -> 0.69）：化神裁决 —— 遮天「创世红晶巨果」背负双层旋转日轮星盘从天国穹顶轰然压顶！
+      if (p >= 0.42 && p <= 0.70) {
+        const u = clamp01((p - 0.43) / 0.23);
+        const grow = easeInQuad(u);
+        const aAl = (p < 0.47 ? clamp01((p - 0.42) / 0.05) : (p > 0.64 ? clamp01((0.70 - p) / 0.06) : 1));
+        const sz = 230 + easeOutCubic(u) * 320 + grow * 510;
+        const ay = -110 + easeInQuad(u) * 635 + camJy;
+        const ax = W * 0.5 + camJx;
+
+        // 底部青金圣域压迫暗影
+        ctx.save();
+        ctx.fillStyle = `rgba(6, 10, 28, ${(0.34 + grow * 0.58) * aAl})`;
+        ctx.beginPath();
+        ctx.ellipse(ax, 668, 195 + grow * 560, 44 + grow * 102, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 双层反旋日轮星盘神环
+        const hSz = sz * 1.48;
+        if (haloIm) {
+          drawSpriteFit(ctx, haloIm, ax, ay + 10, hSz, { rot: u * 3.2 * dir, alpha: aAl * 0.94 });
+          drawSpriteFit(ctx, haloIm, ax, ay + 10, hSz * 0.84, { rot: -u * 4.6 * dir, alpha: aAl * 0.50, blend: 'screen' });
+        } else {
+          drawFallbackHalo(ax, ay + 10, hSz * 0.48, u * 3.2 * dir, aAl * 0.90);
+        }
+
+        drawDeityGauge(ax + sz * 0.34 + 26, Math.max(80, ay + sz * 0.32), 655, Math.max(0.00, 9.80 * (1 - grow)), aAl * (1 - clamp01((u - 0.82) / 0.18)), u > 0.52);
+
+        if (cosmicIm) {
+          drawSpriteFit(ctx, cosmicIm, ax, ay, sz, { flipX: dir < 0, rot: (0.05 - u * 0.08) * dir, alpha: aAl * 0.99 });
+        } else {
+          drawFallbackRubyApple(ax, ay, sz, aAl * 0.99, true);
+        }
+      }
+
+      // 第 3.5 幕（0.10 -> 0.70）：两侧 6 组神圣鎏金物理学-宇宙法则公式始终置于最前层，绝不被巨果边缘遮挡！
+      if (p >= 0.10 && p <= 0.72) {
+        const fu = clamp01((p - 0.12) / 0.54);
+        const fFade = (p < 0.18 ? clamp01((p - 0.10) / 0.08) : (p > 0.64 ? clamp01((0.72 - p) / 0.08) : 1));
+        const distM = Math.max(0.00, 9.80 * Math.pow(1 - fu, 2.2));
+        const fPow = 4 + Math.min(6, Math.floor(fu * 6.5));
+        const fMant = (1.62 + ((fu * 41.3) % 8.1)).toFixed(2);
+        const velVal = Math.round(42 + easeInQuad(fu) * 299750);
+        const ekMant = (2.45 + ((fu * 49.7) % 7.3)).toFixed(2);
+        const crit = fu > 0.64;
+        const plungePill = p >= 0.43;
+
+        drawDeityFormula(62 + camJx * 0.5, 152 + fu * 36 + camJy * 0.5, 'F = G · (M·m) / r²', `F = ${fMant}×10^${fPow} N${crit ? ' [DIVINE]' : ''}`, fFade * 0.96, { size: 22, critical: crit, pill: plungePill });
+        drawDeityFormula(54 + camJx * 0.4, 344 + fu * 30 + camJy * 0.4, 'd²r / dt² = −GM / r²', `Φ = −GM/r → −∞`, fFade * 0.90, { size: 19, color: '#fef3c7', readColor: '#93c5fd', critical: crit, pill: plungePill });
+        drawDeityFormula(68 + camJx * 0.3, 536 + fu * 24 + camJy * 0.3, '∇²Φ = 4πGρ', `M = Ω · LEX CAELESTIS`, fFade * 0.88, { size: 18, color: '#e0e7ff', readColor: '#fde047', pill: plungePill });
+
+        drawDeityFormula(W - 62 + camJx * 0.5, 156 + fu * 36 + camJy * 0.5, 'Eₖ = ½ m·v²', `Eₖ = ${ekMant}×10^${5 + Math.floor(fu * 5)} J`, fFade * 0.96, { size: 22, align: 'right', critical: crit, pill: plungePill });
+        drawDeityFormula(W - 54 + camJx * 0.4, 348 + fu * 30 + camJy * 0.4, 'v(t) = v₀ + ∫ a(t) dt', `v = ${velVal.toLocaleString()} m/s`, fFade * 0.90, { size: 19, align: 'right', color: '#fef3c7', readColor: '#fde047', critical: crit, pill: plungePill });
+        drawDeityFormula(W - 68 + camJx * 0.3, 540 + fu * 24 + camJy * 0.3, '∮ g · dA = −4πGM', `r → ${distM.toFixed(2)} m`, fFade * 0.90, { size: 18, align: 'right', color: '#fde68a', readColor: crit ? '#fca5a5' : '#93c5fd', critical: crit, pill: plungePill });
+      }
+
+      // 第 4 幕（0.64 -> 1.00）：创世白金红晶超新星全屏大爆 -> 异空间淡出无缝切回真实战场结算高额伤害！
+      if (p >= 0.64) {
+        const bt = clamp01((p - 0.64) / 0.36);
+        if (bt < 0.38) {
+          const fl = bt < 0.12 ? (bt / 0.12) * 0.72 : (1 - (bt - 0.12) / 0.26) * 0.72;
+          ctx.fillStyle = `rgba(255, 250, 232, ${clamp01(fl).toFixed(3)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (superIm) {
+          const bw = 1040 + easeOutCubic(bt) * 580;
+          const bAl = (bt < 0.10 ? bt / 0.10 : (1 - bt) / 0.90) * tailFade;
+          drawSpriteFit(ctx, superIm, W * 0.5 + camJx * 0.3, H * 0.48 + camJy * 0.3, bw, { alpha: bAl * 0.98 });
+          drawSpriteFit(ctx, superIm, W * 0.5 + camJx * 0.3, H * 0.48 + camJy * 0.3, bw * 1.06, { alpha: bAl * 0.36, blend: 'screen' });
+        } else {
+          const bAl = (bt < 0.12 ? bt / 0.12 : (1 - bt) / 0.88) * tailFade;
+          drawFallbackHalo(W * 0.5, H * 0.49, 260 + easeOutCubic(bt) * 520, bt * 0.8, bAl * 0.85);
+        }
+        if (bt > 0.16) {
+          const impT = clamp01((bt - 0.16) / 0.84);
+          waveFn(ctx, dst.x, dst.y + 10, 62 + easeOutCubic(impT) * 380, (1 - impT) * tailFade * 0.72, '#fde047');
+        }
+        // 四溅创世白金星芒与红宝石晶屑
+        for (let i = 0; i < 24; i++) {
+          const s = i * 6.13;
+          const ang = (i / 24) * Math.PI * 2 + 0.18;
+          const d = 48 + easeOutCubic(bt) * (320 + hash(s) * 260);
+          const px = W * 0.5 + Math.cos(ang) * d;
+          const py = H * 0.5 + Math.sin(ang) * d * 0.62;
+          const pa = (1 - bt) * tailFade;
+          if (i % 2 === 0) drawFourPointStar(ctx, px, py, 10 + hash(s + 1) * 8, bt * 5 + s, '#fef08a', pa);
+          else drawPetal(ctx, px, py, 9 + hash(s + 1) * 5, ang + bt * 4, '#ef4444', '#fde68a', pa);
+        }
+        if (bt >= 0.08 && bt <= 0.74) {
+          const ofAl = (bt < 0.20 ? (bt - 0.08) / 0.12 : (0.74 - bt) / 0.54);
+          drawDeityFormula(
+            W * 0.5, 620,
+            'n₁ · sin θ₁ = n₂ · sin θ₂',
+            'LUX ET LEX · 神明与我合一',
+            ofAl * 0.96, { size: 22, align: 'center', color: '#fffbeb', readColor: '#fde047', pill: true },
+          );
+        }
+      }
+      return true;
+    }
+
+    // ===== 分支 B：常规质量 & 首页预览 —— 【莫比乌斯天律 · 圣果降世】=====
+    const fade = p > 0.88 ? clamp01((1 - p) / 0.12) : clamp01(p / 0.05);
+
+    // 第 1 幕（0.00 -> 0.52）：天律金线贯顶 + 莫比乌斯双圣带自敌方天顶展开交织
+    if (p < 0.68) {
+      const rbAl = (p < 0.14 ? p / 0.14 : (p > 0.52 ? clamp01((0.68 - p) / 0.16) : 1)) * fade;
+      const topLineY = isPv ? 120 : 62;
+      drawPlumbLine(dst.x, topLineY, dst.y + 108, rbAl * 0.88, 2.6);
+      if (ribbonIm) {
+        drawSpriteFit(ctx, ribbonIm, dst.x, isPv ? 255 : 225, (isPv ? 470 : 590) * (0.86 + p * 0.26), {
+          flipX: flip, rot: (-0.08 + p * 0.14) * dir, alpha: rbAl * 0.92,
+        });
+      } else {
+        drawFallbackMobius(dst.x, isPv ? 255 : 225, isPv ? 210 : 275, isPv ? 64 : 82, (-0.06 + p * 0.12) * dir, rbAl * 0.86);
+      }
+    }
+
+    // 第 1.5 幕（0.00 -> 0.20）：红晶圣果从牛顿掌心沿金线飞抵天顶
+    if (p < 0.22) {
+      const u = easeOutCubic(clamp01(p / 0.20));
+      const sx = src.x + 48 * dir;
+      const sy = src.y - 38;
+      const ty = isPv ? 250 : 196;
+      const ax = sx + (dst.x - sx) * u;
+      const ay = sy + (ty - sy) * u - Math.sin(u * Math.PI) * (isPv ? 105 : 150);
+      const sz = 78 + u * 96;
+      const aAl = fade * (p > 0.20 ? clamp01((0.22 - p) / 0.02) : 1);
+      if (appleIm) drawSpriteFit(ctx, appleIm, ax, ay, sz, { rot: u * 0.6 * dir, alpha: aAl });
+      else drawFallbackRubyApple(ax, ay, sz, aAl, false);
+      drawDeityFormula(
+        ax + 58 * dir, ay - 22,
+        'y(t) = v₀t − ½gt²',
+        `h = ${(1.8 + Math.sin(u * Math.PI * 0.65) * 8.0).toFixed(2)} m`,
+        fade * (1 - clamp01((p - 0.16) / 0.06)) * 0.90,
+        { size: 16, align: dir > 0 ? 'left' : 'right', color: '#fef3c7', readColor: '#fde047' },
+      );
+    }
+
+    // 第 2 幕（0.18 -> 0.68）：脚下倒悬星穹神明托举牵引 + 苍穹日轮红晶圣果加速砸落 + 鎏金数学公式流！
+    if (p >= 0.18 && p <= 0.70) {
+      const u = clamp01((p - 0.18) / 0.44);
+      const loom = easeInQuad(u);
+      const maxApple = isPv ? 345 : (385 + massRatio * 150);
+      const aAl = p > 0.60 ? clamp01((0.70 - p) / 0.10) : 1;
+
+      // 敌方脚下深邃星海法阵 + 倒悬星穹神明镜像虚影呼应！
+      const gAl = (u < 0.22 ? u / 0.22 : aAl) * fade;
+      ctx.save();
+      const sGrad = ctx.createRadialGradient(dst.x, dst.y + 62, 22, dst.x, dst.y + 62, 185 + loom * 220);
+      sGrad.addColorStop(0, `rgba(18, 32, 78, ${(0.56 * gAl).toFixed(3)})`);
+      sGrad.addColorStop(0.65, `rgba(10, 18, 46, ${(0.34 * gAl).toFixed(3)})`);
+      sGrad.addColorStop(1, 'rgba(10, 18, 46, 0)');
+      ctx.fillStyle = sGrad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+
+      if (godIm) {
+        drawSpriteFit(ctx, godIm, dst.x, dst.y + 92 - loom * 18, isPv ? 260 : 320, {
+          flipY: true, alpha: gAl * 0.80, blend: 'screen',
+        });
+      } else {
+        drawFallbackGodform(dst.x, dst.y + 84, isPv ? 200 : 250, true, gAl * 0.74);
+      }
+
+      const topY = isPv ? 246 : 194;
+      const dropU = easeInQuad(clamp01((u - 0.26) / 0.74));
+      const ay = topY + (dst.y + 12 - topY) * dropU;
+      const sz = 172 + easeOutCubic(u) * (maxApple - 172);
+
+      // 日轮星盘神环同步下坠旋转
+      if (haloIm) {
+        drawSpriteFit(ctx, haloIm, dst.x, ay, sz * 1.44, { rot: u * 2.4 * dir, alpha: fade * aAl * 0.90 });
+      } else {
+        drawFallbackHalo(dst.x, ay, sz * 0.66, u * 2.4 * dir, fade * aAl * 0.86);
+      }
+
+      // 创世红晶苹果砸落
+      if (appleIm) {
+        drawSpriteFit(ctx, appleIm, dst.x, ay, sz, { rot: (0.08 - u * 0.14) * dir, alpha: fade * aAl * 0.99 });
+      } else {
+        drawFallbackRubyApple(dst.x, ay, sz, fade * aAl * 0.99, false);
+      }
+
+      // 实时鎏金数学公式群（严格避让 #qbox）
+      const distM = Math.max(0.05, 9.80 * (1 - dropU));
+      const forceN = Math.round(1200 / Math.max(0.04, distM * distM));
+      const speedMs = (9.81 * (0.6 + u * 34.0)).toFixed(1);
+      const ekKj = (0.5 * (12 + massRatio * 30) * Math.pow(Number(speedMs), 2) / 1000).toFixed(1);
+      const crit = u > 0.66;
+      const sideSign = dst.x > W * 0.5 ? -1 : 1;
+      const fBaseX = dst.x + sideSign * (sz * 0.48 + (isPv ? 18 : 30));
+      const fAlign = sideSign < 0 ? 'right' : 'left';
+      const fAnchorY = isPv ? Math.max(230, Math.min(440, ay)) : Math.max(388, Math.min(480, ay + 120));
+
+      drawDeityFormula(fBaseX, fAnchorY - 6, 'F = G·Mm / r²', `F = ${forceN.toLocaleString()} N`, fade * aAl * 0.96, { size: isPv ? 17 : 20, align: fAlign, critical: crit, pill: true });
+      drawDeityFormula(fBaseX + sideSign * 14, fAnchorY + 56, 'v = g·t', `v = ${speedMs} m/s`, fade * aAl * 0.94, { size: isPv ? 15 : 18, align: fAlign, color: '#fef3c7', readColor: '#fde047', critical: crit, pill: true });
+      drawDeityFormula(fBaseX + sideSign * 6, fAnchorY + 114, 'Eₖ = ½mv²', `Eₖ = ${ekKj} kJ`, fade * aAl * 0.90, { size: isPv ? 15 : 17, align: fAlign, color: '#e0e7ff', readColor: '#93c5fd', pill: true });
+
+      const gaugeX = dst.x - sideSign * (sz * 0.34 + (isPv ? 6 : 14));
+      const gMin = isPv ? 290 : 230;
+      const gMax = isPv ? 1085 : (W - 150);
+      drawDeityGauge(Math.max(gMin, Math.min(gMax, gaugeX)), ay + sz * 0.30, dst.y + 82, distM, fade * aAl * (1 - clamp01((dropU - 0.82) / 0.18)), crit);
+    }
+
+    // 第 3 幕（0.58 -> 1.00）：圣殿日轮红晶爆裂 + 折射神律铭文！
+    if (p >= 0.58) {
+      const bt = clamp01((p - 0.58) / 0.42);
+      const bAl = (bt < 0.15 ? bt / 0.15 : (1 - bt) / 0.85) * fade;
+      if (burstIm) {
+        const bw = (isPv ? 380 : 320) + easeOutCubic(bt) * (isPv ? 320 : 440);
+        drawSpriteFit(ctx, burstIm, dst.x, dst.y + 6, bw, { rot: bt * 0.72 * dir, alpha: bAl, blend: 'screen' });
+      } else {
+        drawFallbackHalo(dst.x, dst.y + 6, 130 + easeOutCubic(bt) * 230, bt * 1.1 * dir, bAl * 0.92);
+      }
+      waveFn(ctx, dst.x, dst.y + 18, 54 + easeOutCubic(bt) * 340, (1 - bt) * fade, '#fde047');
+      waveFn(ctx, dst.x, dst.y + 18, 38 + easeOutCubic(bt) * 245, (1 - bt) * fade * 0.88, '#f87171');
+      for (let i = 0; i < 16; i++) {
+        const s = i * 5.71;
+        const ang = (i / 16) * Math.PI * 2 + 0.2;
+        const d = 32 + easeOutCubic(bt) * (195 + hash(s) * 90);
+        const px = dst.x + Math.cos(ang) * d;
+        const py = dst.y + 10 + Math.sin(ang) * d * 0.72;
+        if (i % 2 === 0) drawFourPointStar(ctx, px, py, 9 + hash(s + 1) * 5, bt * 5 + s, '#fef08a', (1 - bt) * fade);
+        else drawPetal(ctx, px, py, 8 + hash(s + 1) * 4, ang + bt * 3, '#ef4444', '#fde68a', (1 - bt) * fade);
+      }
+      if (bt >= 0.08 && bt <= 0.74) {
+        const rfAl = (bt < 0.22 ? (bt - 0.08) / 0.14 : (0.74 - bt) / 0.52) * fade;
+        drawDeityFormula(
+          dst.x, isPv ? 226 : 584,
+          'n₁·sin θ₁ = n₂·sin θ₂',
+          'LUX DIVINA · 天律归位',
+          rfAl * 0.94, { size: isPv ? 17 : 19, align: 'center', color: '#fffbeb', readColor: '#fde047', pill: true },
+        );
+      }
+    }
+    return true;
+  }
+
   return false;
 }
 
@@ -4422,6 +5100,103 @@ export class GoldStageFxEngine {
       return true;
     }
 
+    if (goldKey === 'newton_deity') {
+      // 牛顿·神明与我普攻【金线垂律·圣晶落界】：敌方天顶展开象牙金莫比乌斯丝带 -> 垂落天律金线 -> 创世红晶圣果急坠贯顶 -> 圣殿日轮晶爆！
+      const appleIm = getDeityWebp('newton_deity_apple');
+      const ribbonIm = getDeityWebp('newton_deity_ribbon');
+      const burstIm = getDeityWebp('newton_deity_burst');
+      this._push(560, (ctx, p) => {
+        const fade = p > 0.86 ? clamp01((1 - p) / 0.14) : clamp01(p / 0.08);
+        // 1) 上空莫比乌斯圣带展开 + 天律金线垂落
+        if (p < 0.72) {
+          const rAl = (p > 0.54 ? clamp01((0.72 - p) / 0.18) : 1) * fade;
+          if (ribbonIm) {
+            drawSpriteFit(ctx, ribbonIm, dst.x, dst.y - 162, 340 + p * 60, { flipX: flip, alpha: rAl * 0.90 });
+          } else {
+            ctx.save();
+            ctx.globalAlpha = rAl * 0.82;
+            ctx.strokeStyle = 'rgba(251, 244, 226, 0.92)';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.ellipse(dst.x, dst.y - 162, 118, 28, -0.08 * dir, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.save();
+          ctx.globalAlpha = rAl * 0.92;
+          const lg = ctx.createLinearGradient(dst.x, dst.y - 260, dst.x, dst.y + 42);
+          lg.addColorStop(0, 'rgba(254, 240, 138, 0)');
+          lg.addColorStop(0.3, '#fde047');
+          lg.addColorStop(0.7, '#ffffff');
+          lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.strokeStyle = lg;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(dst.x, dst.y - 260); ctx.lineTo(dst.x, dst.y + 42); ctx.stroke();
+          ctx.restore();
+        }
+        // 2) 创世红晶苹果沿天律金线自由落体急坠砸顶
+        if (p < 0.62) {
+          const dropU = easeInQuad(clamp01(p / 0.44));
+          const ay = dst.y - 235 + dropU * 245;
+          const aAl = (p > 0.46 ? clamp01((0.62 - p) / 0.16) : 1) * fade;
+          if (appleIm) {
+            drawSpriteFit(ctx, appleIm, dst.x, ay, 152 + dropU * 26, { rot: (-0.12 + dropU * 0.24) * dir, alpha: aAl });
+          } else {
+            ctx.save();
+            ctx.translate(dst.x, ay);
+            ctx.globalAlpha = aAl;
+            const g = ctx.createRadialGradient(-8, -10, 4, 0, 0, 42);
+            g.addColorStop(0, '#fffbeb');
+            g.addColorStop(0.35, '#fbbf24');
+            g.addColorStop(0.72, '#dc2626');
+            g.addColorStop(1, '#7f1d1d');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(0, 0, 34 + dropU * 8, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2.4; ctx.stroke();
+            ctx.restore();
+          }
+          // 伴随下坠闪过的精致黄金公式微标
+          ctx.save();
+          ctx.globalAlpha = aAl * 0.88;
+          ctx.font = 'italic 700 15px "Georgia", serif';
+          ctx.textAlign = dir > 0 ? 'right' : 'left';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(11, 20, 48, 0.92)';
+          const fTxt = 'F = G·Mm / r²';
+          const fx = dst.x - dir * 74;
+          ctx.strokeText(fTxt, fx, ay - 6);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText(fTxt, fx, ay - 6);
+          ctx.restore();
+        }
+        // 3) 触敌瞬间圣殿日轮红晶爆裂
+        if (p >= 0.40) {
+          const bt = clamp01((p - 0.40) / 0.60);
+          const ba = (1 - bt) * fade;
+          if (burstIm) {
+            drawSpriteFit(ctx, burstIm, dst.x, dst.y, 190 + easeOutCubic(bt) * 210, { rot: bt * 0.8 * dir, alpha: ba, blend: 'screen' });
+          } else {
+            ctx.save();
+            ctx.globalAlpha = ba * 0.88;
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(dst.x, dst.y, 30 + easeOutCubic(bt) * 115, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+          for (let i = 0; i < 10; i++) {
+            const ang = (i / 10) * Math.PI * 2 + 0.3;
+            const d = easeOutCubic(bt) * 145;
+            if (i % 2 === 0) drawFourPointStar(ctx, dst.x + Math.cos(ang) * d, dst.y + Math.sin(ang) * d, 10, bt * 5 + i, '#fef08a', ba);
+            else drawPetal(ctx, dst.x + Math.cos(ang) * d, dst.y + Math.sin(ang) * d, 8, ang + bt * 3, '#ef4444', '#fde68a', ba);
+          }
+        }
+      });
+      return true;
+    }
+
     return false;
   }
 
@@ -4514,6 +5289,10 @@ export class GoldStageFxEngine {
           case 'yinlihua_seraph':
             if (i % 2 === 0) drawPrismCrystal(ctx, px, py, 9 + (isCrit ? 4 : 0), ang + p * 4, a);
             else drawFourPointStar(ctx, px, py, 8 + (isCrit ? 3 : 0), p * 5, i % 3 ? '#67e8f9' : '#fef08a', a);
+            break;
+          case 'newton_deity':
+            if (i % 2 === 0) drawFourPointStar(ctx, px, py, 10 + (isCrit ? 4 : 0), p * 5 + i, i % 4 ? '#fef08a' : '#fffbeb', a);
+            else drawPetal(ctx, px, py, 8 + (isCrit ? 3 : 0), ang + p * 4, '#ef4444', '#fde68a', a);
             break;
         }
       }

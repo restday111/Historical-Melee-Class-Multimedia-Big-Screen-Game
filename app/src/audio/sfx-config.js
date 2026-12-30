@@ -81,6 +81,9 @@ export const SFX_URLS = Object.freeze({
   ylh_seraph_beam: '../音效/新音效/yinlihua_seraph_beam.wav',
   ylh_seraph_pillar: '../音效/新音效/yinlihua_seraph_pillar.wav',
   ylh_seraph_ult:  '../音效/新音效/yinlihua_seraph_ult.wav',
+  nw_deity_atk:      '../音效/新音效/newton_deity_atk.wav',
+  nw_deity_ult:      '../音效/新音效/newton_deity_ult.wav',
+  nw_deity_ult_full: '../音效/新音效/newton_deity_ult_full.wav',
 });
 
 /** 实测前导静音与主锤起音裁剪偏移（秒），确保每条音效 0ms 瞬发且自然收尾 */
@@ -159,6 +162,9 @@ export const SFX_TRIM = Object.freeze({
   ylh_seraph_beam: 0.00,
   ylh_seraph_pillar: 0.00,
   ylh_seraph_ult: 0.00,
+  nw_deity_atk: 0.00,
+  nw_deity_ult: 0.00,
+  nw_deity_ult_full: 0.00,
 });
 
 /**
@@ -806,6 +812,8 @@ export const GOLD_ATK_LAYERS = Object.freeze({
   zhaoyun_knight:     [['zy_knight_atk', 0, 1.46, 1.00, 0]],
   // 阴丽华·星翼机蝶：光翼推进升空 + 机蝶全息航迹晶鸣 + 六边形炮口锁定音
   yinlihua_seraph:    [['ylh_seraph_atk', 0, 1.46, 1.00, 0]],
+  // 牛顿·神明与我：宏伟教堂管风琴与唱诗班属五度起手 → 辉煌大调全音栓+巴黎圣母院级青铜主钟+定音鼓重落
+  newton_deity:       [['nw_deity_atk', 0, 1.48, 1.00, 0]],
 });
 
 /**
@@ -918,5 +926,13 @@ export const GOLD_ULT_LAYERS = Object.freeze({
   // 阴丽华·星翼机蝶：光翼超载升空竖琴扫弦 → 三机蝶立体锁定清鸣 → 四连粒子激光交叉点射与棱镜星爆钟鸣
   yinlihua_seraph: [
     ['ylh_seraph_ult', 0, 1.50, 1.00, 0],
+  ],
+  // 牛顿·神明与我（常规质量 & 试看）：哥特大教堂32尺管风琴全音栓 + 48人教堂混声唱诗班四步圣咏 → 皮卡第大调双青铜主钟震落
+  newton_deity: [
+    ['nw_deity_ult', 0, 1.52, 1.00, 0],
+  ],
+  // 牛顿·神明与我（满质量+30 全屏奥义）：修道院低声圣咏展开 → 神谕钟融合合唱冲顶 + 定音鼓滚奏 → 65ms抽真空静默 → 创世满栓管风琴与大合唱超新星轰鸣
+  newton_deity_full: [
+    ['nw_deity_ult_full', 0, 1.56, 1.00, 0],
   ],
 });

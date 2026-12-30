@@ -151,6 +151,8 @@ export class AudioEngine {
       if (goldKey === 'yinlihua_seraph') {
         this._loadKey('ylh_seraph_beam');
         this._loadKey('ylh_seraph_pillar');
+      } else if (goldKey === 'newton_deity') {
+        this._loadKey('nw_deity_ult_full');
       }
     }
   }
@@ -349,12 +351,15 @@ export class AudioEngine {
     this.hit();
   }
 
-  playUlt(rawCharId, skinId = 'default') {
+  playUlt(rawCharId, skinId = 'default', opts = null) {
     if (this._muted) return;
     const id = normalizeCharId(rawCharId);
-    this._duckBgm(2300);
     const goldKey = (skinId && skinId !== 'default') ? `${id}_${skinId}` : '';
-    const layers = (goldKey && GOLD_ULT_LAYERS[goldKey]) || ULT_REAL_LAYERS[id];
+    const useFullGold = !!(goldKey === 'newton_deity' && opts && opts.fullMass && GOLD_ULT_LAYERS.newton_deity_full);
+    this._duckBgm(useFullGold ? 3150 : 2450);
+    const layers = (useFullGold ? GOLD_ULT_LAYERS.newton_deity_full : null)
+      || (goldKey && GOLD_ULT_LAYERS[goldKey])
+      || ULT_REAL_LAYERS[id];
     if (layers && layers.length) {
       this._scheduleLayers(layers, false);
       return;

@@ -8,6 +8,8 @@
  *   - 严格零重度 shadowBlur，所有贴图懒加载缓存，无活性元素时自动休眠零 CPU 占用。
  */
 
+import { NEWTON_DEITY_SPRITES_READY } from './gold-skin-vfx.js';
+
 function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeInQuad(t) { return t * t; }
@@ -40,6 +42,10 @@ const SPRITE_PATHS = {
   newton_apple: '../图片/特效/大招/newton_apple.webp',
   newton_cosmic_apple: '../图片/特效/大招/newton_cosmic_apple.webp',
   newton_singularity_aura: '../图片/特效/大招/newton_singularity_aura.webp',
+  newton_deity_field: '../图片/特效/大招/newton_deity_field.webp',
+  newton_deity_apple: '../图片/特效/大招/newton_deity_apple.webp',
+  newton_deity_halo: '../图片/特效/大招/newton_deity_halo.webp',
+  newton_deity_godform: '../图片/特效/大招/newton_deity_godform.webp',
   cleopatra_coil_snake: '../图片/特效/大招/cleopatra_coil_snake.webp',
   cleopatra_curse_ring: '../图片/特效/大招/cleopatra_curse_ring.webp',
   cleopatra_bite: '../图片/特效/大招/cleopatra_bite.webp',
@@ -102,6 +108,7 @@ export class BattleBackdropEngine {
   }
 
   _getImg(key) {
+    if (key && key.startsWith('newton_deity_') && !NEWTON_DEITY_SPRITES_READY) return null;
     let im = this._sprites.get(key);
     if (!im && SPRITE_PATHS[key]) {
       im = new Image();
@@ -153,17 +160,24 @@ export class BattleBackdropEngine {
     this._rafId = requestAnimationFrame(this._loop);
   }
 
-  syncFromEngine(engine) {
+  syncFromEngine(engine, skins = null) {
     if (!engine || !engine.state || engine.state.phase === 'boot' || engine.state.phase === 'over') {
       if (this._state) this.reset();
       return;
     }
     const S = engine.state;
+    const sk1 = (skins && skins[1]) || (this._state && this._state.skins && this._state.skins[1]) || 'default';
+    const sk2 = (skins && skins[2]) || (this._state && this._state.skins && this._state.skins[2]) || 'default';
+    const nwDeity1 = S.chars[1]?.id === 'newton' && sk1 === 'deity' && S.hp[1] > 0;
+    const nwDeity2 = S.chars[2]?.id === 'newton' && sk2 === 'deity' && S.hp[2] > 0;
     const snap = {
+      skins: { 1: sk1, 2: sk2 },
       hp: { 1: S.hp[1], 2: S.hp[2] },
       id: { 1: S.chars[1]?.id || '', 2: S.chars[2]?.id || '' },
       huatuoOn: ((S.fieldHuatuo[1] || 0) > 0 && S.hp[1] > 0) || ((S.fieldHuatuo[2] || 0) > 0 && S.hp[2] > 0),
       newtonOn: ((S.fieldNewton[1] || 0) > 0 && S.hp[1] > 0) || ((S.fieldNewton[2] || 0) > 0 && S.hp[2] > 0),
+      newtonDeity: { 1: nwDeity1, 2: nwDeity2 },
+      newtonDeityOn: ((S.fieldNewton[1] || 0) > 0 && nwDeity1) || ((S.fieldNewton[2] || 0) > 0 && nwDeity2),
       octavian: {
         1: S.chars[1]?.id === 'octavian' && S.hp[1] > 0 ? (S.eagleFlag[1] || 0) : -1,
         2: S.chars[2]?.id === 'octavian' && S.hp[2] > 0 ? (S.eagleFlag[2] || 0) : -1,
@@ -215,7 +229,12 @@ export class BattleBackdropEngine {
     };
 
     if (snap.huatuoOn) this.preloadKeys(['huatuo_mist_bank', 'huatuo_mist_burst']);
-    if (snap.newtonOn) this.preloadKeys(['newton_gravity_field', 'newton_apple', 'newton_cosmic_apple', 'newton_singularity_aura']);
+    if (snap.newtonOn) {
+      this.preloadKeys(['newton_gravity_field', 'newton_apple', 'newton_cosmic_apple', 'newton_singularity_aura']);
+      if (snap.newtonDeityOn && NEWTON_DEITY_SPRITES_READY) {
+        this.preloadKeys(['newton_deity_field', 'newton_deity_apple', 'newton_deity_halo', 'newton_deity_godform']);
+      }
+    }
     if (snap.octavian[1] >= 0 || snap.octavian[2] >= 0) {
       this.preloadKeys(['octavian_encircle_wall', 'octavian_legion_silhouette', 'octavian_flag', 'octavian_arch']);
     }
@@ -639,33 +658,77 @@ export class BattleBackdropEngine {
       }
     }
 
-    // C. 牛顿：古典星图引力漏斗（严格保持水平透视，绝不 2D 歪斜旋转！）
+    // C. 牛顿：原皮为古典蓝金星图引力漏斗；【神明与我】传说皮升级为象牙白金×星海青金莫比乌斯圣域法阵！
     if (this._newtonAlpha > 0.01) {
-      const gfIm = this._getImg('newton_gravity_field');
       const al = this._newtonAlpha;
       const pulse = 1 + Math.sin(this._time * 1.5) * 0.022;
-      if (gfIm) {
-        const gw = 1120 * pulse;
-        const gh = gw * (gfIm.height / (gfIm.width || 1)) * 0.76;
-        this._drawImg(ctx, gfIm, W * 0.5, 558, gw, gh, {
-          alpha: al * 0.74,
-          blend: 'screen',
-        });
+      if (st.newtonDeityOn) {
+        const dfIm = this._getImg('newton_deity_field');
+        if (dfIm) {
+          const gw = 1160 * pulse;
+          const gh = gw * (dfIm.height / (dfIm.width || 1)) * 0.78;
+          this._drawImg(ctx, dfIm, W * 0.5, 560, gw, gh, {
+            alpha: al * 0.84,
+            blend: 'screen',
+          });
+        } else {
+          // 预制作神圣莫比乌斯圣域地面优雅兜底（水平透视双环 + 鎏金星盘）
+          ctx.save();
+          ctx.translate(W * 0.5, 586);
+          ctx.scale(1, 0.28);
+          const fg = ctx.createRadialGradient(0, 0, 40, 0, 0, 560);
+          fg.addColorStop(0, `rgba(254, 240, 138, ${(al * 0.26).toFixed(3)})`);
+          fg.addColorStop(0.50, `rgba(37, 99, 235, ${(al * 0.22).toFixed(3)})`);
+          fg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(0, 0, 560, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(253, 224, 71, ${(al * 0.62).toFixed(3)})`;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(0, 0, 470 * pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 251, 235, ${(al * 0.45).toFixed(3)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, 0, 345 * pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+        // 沿 8 字莫比乌斯星轨缓缓巡游上升的鎏金与圣白微粒
+        ctx.save();
+        for (let i = 0; i < 26; i++) {
+          const t = this._time * 0.55 + i * 0.242;
+          const denom = 1 + Math.sin(t) * Math.sin(t);
+          const px = W * 0.5 + (510 * Math.cos(t)) / denom;
+          const py = 572 + (175 * Math.sin(t) * Math.cos(t)) / denom - ((this._time * 24 + i * 19) % 135);
+          const pa = Math.sin(((i * 0.19 + this._time * 0.4) % 1) * Math.PI) * al * 0.85;
+          ctx.fillStyle = i % 3 === 0 ? `rgba(255, 251, 235, ${pa.toFixed(3)})` : (i % 3 === 1 ? `rgba(253, 224, 71, ${pa.toFixed(3)})` : `rgba(147, 197, 253, ${pa.toFixed(3)})`);
+          ctx.beginPath();
+          ctx.arc(px, py, i % 4 === 0 ? 3.4 : 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        const gfIm = this._getImg('newton_gravity_field');
+        if (gfIm) {
+          const gw = 1120 * pulse;
+          const gh = gw * (gfIm.height / (gfIm.width || 1)) * 0.76;
+          this._drawImg(ctx, gfIm, W * 0.5, 558, gw, gh, {
+            alpha: al * 0.74,
+            blend: 'screen',
+          });
+        }
+        ctx.save();
+        for (let i = 0; i < 22; i++) {
+          const u = ((this._time * 0.24 + i * 0.137) % 1);
+          const ang = i * 1.88 + this._time * 0.42;
+          const rad = (1 - u) * 510 + 55;
+          const px = W * 0.5 + Math.cos(ang) * rad;
+          const py = 556 + Math.sin(ang) * rad * 0.30 - (1 - u) * 125;
+          const pa = Math.sin(u * Math.PI) * al * 0.76;
+          ctx.fillStyle = i % 3 === 0 ? `rgba(253, 224, 71, ${pa.toFixed(3)})` : `rgba(125, 211, 252, ${pa.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, i % 4 === 0 ? 3.2 : 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.save();
-      for (let i = 0; i < 22; i++) {
-        const u = ((this._time * 0.24 + i * 0.137) % 1);
-        const ang = i * 1.88 + this._time * 0.42;
-        const rad = (1 - u) * 510 + 55;
-        const px = W * 0.5 + Math.cos(ang) * rad;
-        const py = 556 + Math.sin(ang) * rad * 0.30 - (1 - u) * 125;
-        const pa = Math.sin(u * Math.PI) * al * 0.76;
-        ctx.fillStyle = i % 3 === 0 ? `rgba(253, 224, 71, ${pa.toFixed(3)})` : `rgba(125, 211, 252, ${pa.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, i % 4 === 0 ? 3.2 : 2.0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
     }
 
     // D. 华佗重做：三层低空视差翻滚翡翠紫毒雾 + 荧光草药孢子
@@ -856,19 +919,170 @@ export class BattleBackdropEngine {
       }
     }
 
-    // 3. 牛顿：引力苹果移至严格避开 #qbox 的安全侧翼 (y=432)；满质量 (+30) 升级奇点巨果 + 双向旋转浑天仪黑洞光环 + 星尘倒吸 + 公式微轨 + 敌方脚下引力压迫暗影！
+    // 3. 牛顿：引力苹果移至严格避开 #qbox 的安全侧翼 (y=432)；【神明与我】传说皮升级为天律金线垂悬红晶圣果 + 满质日轮星盘神环 & 倒悬神明虚影！
     for (const side of [1, 2]) {
       const mass = st.newtonMass[side];
       if (mass < 0) continue;
       const maxM = st.newtonMaxMass[side] || 30;
       const ratio = clamp01(mass / maxM);
       const isFull = mass >= maxM;
+      const isDeity = !!(st.newtonDeity && st.newtonDeity[side]);
+      const dir = side === 1 ? 1 : -1;
+      const ax = FIGHTER_POS[side].x + dir * 162;
+      const ay = 434 + Math.sin(this._time * (isFull ? 3.0 : 2.2) + side) * (isFull ? 6 : 8);
+
+      if (isDeity) {
+        const dApIm = this._getImg('newton_deity_apple');
+        const dHaloIm = this._getImg('newton_deity_halo');
+        const dGodIm = this._getImg('newton_deity_godform');
+        const scale = isFull ? 1.28 : (0.68 + ratio * 0.44);
+        const aw = 104 * scale;
+        const ah = dApIm ? (aw * (dApIm.height / (dApIm.width || 1))) : aw;
+        const pulse = 1 + Math.sin(this._time * 4.4) * 0.05;
+
+        // 垂直天律金线（串联苍穹与创世红晶圣果，满质时向下延伸连接倒悬星穹神明！）
+        ctx.save();
+        const lineTop = 342;
+        const lineBot = isFull ? 590 : (ay + ah * 0.45);
+        const lg = ctx.createLinearGradient(ax, lineTop, ax, lineBot);
+        lg.addColorStop(0, 'rgba(254, 240, 138, 0)');
+        lg.addColorStop(0.28, 'rgba(253, 224, 71, 0.85)');
+        lg.addColorStop(0.62, 'rgba(255, 251, 235, 0.96)');
+        lg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = isFull ? 3.0 : 2.0;
+        ctx.beginPath(); ctx.moveTo(ax, lineTop); ctx.lineTo(ax, lineBot); ctx.stroke();
+        ctx.restore();
+
+        if (isFull) {
+          const foe = side === 1 ? 2 : 1;
+          const fp = FIGHTER_POS[foe];
+          // 敌方脚下展开青金鎏金神律锁定星盘阵（与原皮暗紫压迫区彻底区分）
+          ctx.save();
+          const lockGrad = ctx.createRadialGradient(fp.x, fp.y + 112, 14, fp.x, fp.y + 112, 152);
+          lockGrad.addColorStop(0, 'rgba(250, 204, 21, 0.36)');
+          lockGrad.addColorStop(0.45, 'rgba(30, 58, 138, 0.42)');
+          lockGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.fillStyle = lockGrad;
+          ctx.beginPath(); ctx.ellipse(fp.x, fp.y + 112, 152, 44, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(254, 240, 138, ${(0.58 + Math.sin(this._time * 4.8) * 0.18).toFixed(3)})`;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.ellipse(fp.x, fp.y + 112, 122 * pulse, 30 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.ellipse(fp.x, fp.y + 112, 92 * pulse, 22 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          // 苹果正下方隐隐呼吸的倒悬星穹神明虚影（直接呼应立绘构图！）
+          const godBob = Math.sin(this._time * 2.6 + side) * 4;
+          if (dGodIm) {
+            const gw = 128;
+            const gh = gw * (dGodIm.height / (dGodIm.width || 1));
+            this._drawImg(ctx, dGodIm, ax, ay + ah * 0.72 + 26 + godBob, gw, gh, {
+              flipY: true, alpha: 0.62 + Math.sin(this._time * 3.2) * 0.14, blend: 'screen',
+            });
+          } else {
+            ctx.save();
+            const gg = ctx.createRadialGradient(ax, ay + 92 + godBob, 4, ax, ay + 92 + godBob, 56);
+            gg.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+            gg.addColorStop(0.45, 'rgba(59, 130, 246, 0.42)');
+            gg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+            ctx.fillStyle = gg;
+            ctx.beginPath(); ctx.arc(ax, ay + 92 + godBob, 56, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+
+          // 日轮星盘神环双层反旋护持红晶圣果
+          const hSz = aw * 1.96 * pulse;
+          if (dHaloIm) {
+            this._drawImg(ctx, dHaloIm, ax, ay, hSz, hSz, { rot: this._time * 0.72 * dir, alpha: 0.94 });
+            this._drawImg(ctx, dHaloIm, ax, ay, hSz * 0.76, hSz * 0.76, { rot: -this._time * 1.25 * dir, alpha: 0.44, blend: 'screen' });
+          } else {
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(this._time * 0.72 * dir);
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(0, 0, hSz * 0.36, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 12; k++) {
+              ctx.rotate(Math.PI / 6);
+              ctx.fillStyle = k % 2 ? '#fde047' : '#fffbeb';
+              ctx.beginPath();
+              ctx.moveTo(0, -hSz * 0.48);
+              ctx.lineTo(4, -hSz * 0.30);
+              ctx.lineTo(-4, -hSz * 0.30);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          // 14 颗白金-星蓝圣尘螺旋汇聚
+          ctx.save();
+          for (let i = 0; i < 14; i++) {
+            const u = ((this._time * 0.78 + i * 0.143) % 1);
+            const ang = i * 1.7 + this._time * 2.0 + u * 2.6 * dir;
+            const dist = (1 - easeInQuad(u)) * 124 + 18;
+            const px = ax + Math.cos(ang) * dist;
+            const py = ay + Math.sin(ang) * dist * 0.86;
+            const pa = Math.sin(u * Math.PI) * 0.92;
+            ctx.fillStyle = i % 3 === 0 ? `rgba(255, 251, 235, ${pa.toFixed(3)})` : (i % 3 === 1 ? `rgba(253, 224, 71, ${pa.toFixed(3)})` : `rgba(147, 197, 253, ${pa.toFixed(3)})`);
+            ctx.beginPath(); ctx.arc(px, py, i % 3 === 0 ? 3.2 : 2.1, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        if (dApIm) {
+          this._drawImg(ctx, dApIm, ax, ay, aw, ah, { rot: Math.sin(this._time * 2.0) * 0.06, alpha: 0.99 });
+        } else {
+          // 预制作红宝石晶切苹果占位渲染
+          ctx.save();
+          ctx.translate(ax, ay);
+          const r = aw * 0.36;
+          const ag = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 3, 0, 0, r * 1.15);
+          ag.addColorStop(0, '#fffbeb');
+          ag.addColorStop(0.32, '#fbbf24');
+          ag.addColorStop(0.68, '#dc2626');
+          ag.addColorStop(1, '#7f1d1d');
+          ctx.fillStyle = ag;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.restore();
+        }
+
+        if (isFull) {
+          ctx.save();
+          ctx.font = 'italic 700 13px "Georgia", "Times New Roman", serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const fLines = [
+            { txt: 'F = GMm/r² → ∞', x: ax, y: ay - ah * 0.62 - 12, col: '#fef08a' },
+            { txt: 'DEUS ET EGO', x: ax + dir * 20, y: ay + ah * 0.50 + 36, col: '#e0f2fe' },
+          ];
+          for (const fl of fLines) {
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(11, 20, 48, 0.90)';
+            ctx.strokeText(fl.txt, fl.x, fl.y);
+            ctx.fillStyle = fl.col;
+            ctx.fillText(fl.txt, fl.x, fl.y);
+          }
+          ctx.restore();
+        }
+
+        this._drawCrestBadge(
+          ctx, ax, ay + ah * 0.50 + 13,
+          isFull ? `神律满质 +${mass}` : `天律 +${mass}`,
+          isFull ? '#fffbeb' : '#fef08a',
+          isFull ? 'rgba(30, 41, 92, 0.96)' : 'rgba(15, 28, 66, 0.90)',
+          isFull ? '#fde047' : '#eab308',
+        );
+        continue;
+      }
+
       const apIm = (isFull && this._getImg('newton_cosmic_apple')) || this._getImg('newton_apple');
       if (!apIm) continue;
       const auraIm = isFull ? this._getImg('newton_singularity_aura') : null;
-      const dir = side === 1 ? 1 : -1;
-      const ax = FIGHTER_POS[side].x + dir * 162;
-      const ay = 434 + Math.sin(this._time * (isFull ? 3.2 : 2.3) + side) * (isFull ? 6 : 8);
       const scale = isFull ? 1.32 : (0.64 + ratio * 0.48);
       const aw = 104 * scale;
       const ah = aw * (apIm.height / (apIm.width || 1));

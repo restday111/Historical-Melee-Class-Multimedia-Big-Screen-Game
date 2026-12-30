@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld('portableAPI', Object.freeze({
   openFolder: (which) => ipcRenderer.invoke('app:open-folder', which),
   info: () => ipcRenderer.invoke('app:info'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
-  applyUpdate: () => ipcRenderer.invoke('update:apply'),
+  applyUpdate: (opts) => ipcRenderer.invoke('update:apply', opts || null),
   cancelUpdate: () => ipcRenderer.invoke('update:cancel'),
   relaunch: () => ipcRenderer.invoke('app:relaunch'),
   onUpdateProgress: (handler) => {

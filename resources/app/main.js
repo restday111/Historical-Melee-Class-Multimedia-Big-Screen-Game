@@ -322,12 +322,14 @@ function registerAppProtocol() {
       }
       const ext = path.extname(full).toLowerCase();
       const mime = MIME[ext] || 'application/octet-stream';
-      const cacheCtl = CACHEABLE_MEDIA.has(ext) ? 'public, max-age=86400' : 'no-cache';
+      const st = await fs.promises.stat(full);
+      const etag = `W/"${st.size}-${Math.round(st.mtimeMs)}"`;
+      // 本地磁盘资源采用 ETag + no-cache 条件验证：常态秒回 304，热更新替换图片/音频后重启 100% 立刻生效绝不吃旧缓存
+      const cacheCtl = 'no-cache';
 
       // 支持 HTTP Range 分片读取，确保大体积 BGM MP3 流式秒播与精准 seek
       const rangeHeader = request.headers.get('range');
       if (rangeHeader && STREAMABLE_AUDIO.has(ext)) {
-        const st = await fs.promises.stat(full);
         const total = st.size;
         const m = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
         if (m) {
@@ -358,6 +360,7 @@ function registerAppProtocol() {
                 'Content-Range': `bytes ${start}-${start + body.length - 1}/${total}`,
                 'Accept-Ranges': 'bytes',
                 'Cache-Control': cacheCtl,
+                ETag: etag,
               },
             });
           } finally {
@@ -366,11 +369,19 @@ function registerAppProtocol() {
         }
       }
 
+      if (request.headers.get('if-none-match') === etag) {
+        return new Response(null, {
+          status: 304,
+          headers: { 'Cache-Control': cacheCtl, ETag: etag },
+        });
+      }
+
       const data = await fs.promises.readFile(full);
       const headers = {
         'Content-Type': mime,
         'Content-Length': String(data.length),
         'Cache-Control': cacheCtl,
+        ETag: etag,
       };
       if (STREAMABLE_AUDIO.has(ext)) headers['Accept-Ranges'] = 'bytes';
       return new Response(request.method === 'HEAD' ? null : data, {
@@ -798,20 +809,28 @@ ipcMain.handle('update:check', async () => {
   return updater.checkForUpdate();
 });
 
-ipcMain.handle('update:apply', async () => {
+ipcMain.handle('update:apply', async (e, opts) => {
   if (SMOKE_TEST) return { ok: false, error: 'smoke-test disabled' };
-  return updater.applyUpdate((progress) => {
+  const safeOpts = (opts && typeof opts === 'object' && typeof opts.mode === 'string')
+    ? { mode: opts.mode }
+    : null;
+  const res = await updater.applyUpdate((progress) => {
     if (win && !win.isDestroyed()) {
       try { win.webContents.send('update:progress', progress); } catch {}
     }
-  });
+  }, safeOpts);
+  if (res && res.ok && res.needsRestart) {
+    try { await session.defaultSession.clearCache(); } catch {}
+  }
+  return res;
 });
 
 ipcMain.handle('update:cancel', () => updater.cancelUpdate());
 
-ipcMain.handle('app:relaunch', () => {
+ipcMain.handle('app:relaunch', async () => {
   if (SMOKE_TEST) return false;
   log('用户触发更新后重启应用');
+  try { await session.defaultSession.clearCache(); } catch {}
   app.relaunch();
   app.exit(0);
   return true;

@@ -1177,6 +1177,7 @@ export const HERO_SKINS = Object.freeze({
   newton: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '天启神学', series: '历史典藏', art: { stageScale: 1.16, cardScale: 1.12, cardY: 0 } },
+    { id: 'deity', name: '神明与我', series: '奇幻异界', tier: 'gold', art: { stageScale: 1.18, cardScale: 1.08, cardY: 16 } },
   ],
 });
 
