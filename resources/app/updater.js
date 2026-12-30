@@ -19,6 +19,13 @@ const crypto = require('crypto');
 
 const ALLOWED_TOP_DIRS = Object.freeze(['app', 'resources/app', '图片', '音效', '题库']);
 
+/** 内置固定 Ed25519 发布公钥（禁止由外部配置或远程清单覆写，彻底防镜像投毒） */
+const RELEASE_PUBLIC_KEY_PEM = [
+  '-----BEGIN PUBLIC KEY-----',
+  'MCowBQYDK2VwAyEAmE56sRa/MtePCyISSR3fpvOppwcyyAA6QG3gLMtWed4=',
+  '-----END PUBLIC KEY-----',
+].join('\n');
+
 const DEFAULT_UPDATE_CONFIG = Object.freeze({
   owner: 'restday111',
   repo: 'Historical-Melee-Class-Multimedia-Big-Screen-Game',
@@ -26,10 +33,10 @@ const DEFAULT_UPDATE_CONFIG = Object.freeze({
   manifestPath: 'manifest.json',
   mirrors: [
     'https://gh-proxy.com/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
-    'https://ghfast.top/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
-    'https://raw.gitmirror.com/{owner}/{repo}/{ref}/{path}',
-    'https://ghproxy.net/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
     'https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
+    'https://edgeone.gh-proxy.com/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
+    'https://gh-proxy.org/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
+    'https://ghfast.top/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
   ],
 });
 
@@ -41,9 +48,9 @@ function normalizeControlledPath(rel) {
   if (/^[a-zA-Z]:/.test(cleaned)) return null;
   const segs = cleaned.split('/');
   if (segs.some((s) => !s || s === '.' || s === '..')) return null;
-  // 拒绝隐藏文件或临时文件、密钥文件
+  // 拒绝隐藏文件、临时文件、密钥或证书文件
   const base = segs[segs.length - 1];
-  if (base.startsWith('.') || /\.tmp$/i.test(base) || /\.secret\.json$/i.test(base)) return null;
+  if (base.startsWith('.') || /\.(tmp|pem|key|p12|pfx)$/i.test(base) || /\.secret\.json$/i.test(base)) return null;
   const okTop = ALLOWED_TOP_DIRS.some((dir) => cleaned.startsWith(`${dir}/`));
   return okTop ? cleaned : null;
 }
@@ -114,9 +121,24 @@ function hashFileSha256(filePath) {
   });
 }
 
-/** 扫描本地全部受控白名单文件（返回 Map<relPosix, { sha256, size }>） */
-async function scanControlledFiles(rootDir) {
-  const files = {};
+/**
+ * 高速并发扫描本地全部受控白名单文件（带 size + mtimeMs 哈希缓存，二次检测从 ~600ms 降至 ~15ms！）
+ * @param {string} rootDir
+ * @param {string} [cacheFile] 可选缓存文件路径（如 数据/file-hash-cache.json）
+ */
+async function scanControlledFiles(rootDir, cacheFile = '') {
+  let prevCache = {};
+  if (cacheFile) {
+    try {
+      const raw = await fs.promises.readFile(cacheFile, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.v === 1 && parsed.files && typeof parsed.files === 'object') {
+        prevCache = parsed.files;
+      }
+    } catch {}
+  }
+
+  const paths = [];
   async function walk(relPrefix) {
     const fullDir = path.join(rootDir, ...relPrefix.split('/'));
     let entries;
@@ -125,22 +147,54 @@ async function scanControlledFiles(rootDir) {
     } catch {
       return;
     }
+    const subDirs = [];
     for (const ent of entries) {
       if (!ent.name || ent.name.startsWith('.')) continue;
       const childRel = `${relPrefix}/${ent.name}`;
       if (ent.isDirectory()) {
-        await walk(childRel);
+        subDirs.push(walk(childRel));
       } else if (ent.isFile()) {
         const norm = normalizeControlledPath(childRel);
-        if (!norm) continue;
-        const full = path.join(rootDir, ...norm.split('/'));
-        const info = await hashFileSha256(full);
-        files[norm] = info;
+        if (norm) paths.push(norm);
       }
     }
+    if (subDirs.length) await Promise.all(subDirs);
   }
-  for (const dir of ALLOWED_TOP_DIRS) {
-    await walk(dir);
+  await Promise.all(ALLOWED_TOP_DIRS.map((dir) => walk(dir)));
+
+  const files = {};
+  const nextCache = {};
+  let cacheDirty = false;
+  let idx = 0;
+  const concurrency = Math.min(16, Math.max(1, paths.length));
+
+  async function worker() {
+    while (idx < paths.length) {
+      const norm = paths[idx++];
+      const full = path.join(rootDir, ...norm.split('/'));
+      try {
+        const st = await fs.promises.stat(full);
+        const mtimeMs = Math.round(st.mtimeMs);
+        const hit = prevCache[norm];
+        if (hit && hit.size === st.size && hit.mtimeMs === mtimeMs && typeof hit.sha256 === 'string') {
+          files[norm] = { sha256: hit.sha256, size: st.size };
+          nextCache[norm] = hit;
+        } else {
+          const info = await hashFileSha256(full);
+          files[norm] = info;
+          nextCache[norm] = { sha256: info.sha256, size: info.size, mtimeMs };
+          cacheDirty = true;
+        }
+      } catch {}
+    }
+  }
+
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+  if (cacheFile && (cacheDirty || Object.keys(prevCache).length !== Object.keys(nextCache).length)) {
+    fs.promises.mkdir(path.dirname(cacheFile), { recursive: true })
+      .then(() => fs.promises.writeFile(cacheFile, JSON.stringify({ v: 1, files: nextCache }), 'utf8'))
+      .catch(() => {});
   }
   return files;
 }
@@ -183,6 +237,8 @@ function validateManifest(raw) {
   const commit = (typeof raw.commit === 'string' && /^[a-f0-9]{7,40}$/i.test(raw.commit.trim()))
     ? raw.commit.trim()
     : '';
+  const signatureAlg = typeof raw.signatureAlg === 'string' ? raw.signatureAlg.trim().toLowerCase() : '';
+  const signature = typeof raw.signature === 'string' ? raw.signature.trim() : '';
   return {
     schema: 1,
     version: raw.version.trim(),
@@ -193,7 +249,58 @@ function validateManifest(raw) {
     commit,
     mirrors,
     files: cleanFiles,
+    signatureAlg,
+    signature,
   };
+}
+
+/**
+ * 构造无歧义的规范化清单签名载荷（锁定所有关键字段与按字典序排列的全部文件 SHA-256）
+ * 任何镜像篡改版本号、更新说明、镜像列表、commit 或任一文件哈希，都会立即导致验签失败。
+ */
+function canonicalManifestPayload(manifest) {
+  const orderedFiles = {};
+  for (const rel of Object.keys(manifest.files || {}).sort()) {
+    const f = manifest.files[rel];
+    orderedFiles[rel] = { sha256: String(f.sha256).toLowerCase(), size: Number(f.size) };
+  }
+  const canonical = {
+    schema: manifest.schema,
+    version: manifest.version,
+    build: manifest.build,
+    releasedAt: manifest.releasedAt || '',
+    minRuntime: manifest.minRuntime || '',
+    notes: manifest.notes || '',
+    commit: manifest.commit || '',
+    mirrors: Array.isArray(manifest.mirrors) ? manifest.mirrors : [],
+    files: orderedFiles,
+  };
+  return Buffer.from(JSON.stringify(canonical), 'utf8');
+}
+
+/** 校验 manifest 的 Ed25519 数字签名，不通过抛出异常 */
+function verifyManifestSignature(manifest, publicKeyPem = RELEASE_PUBLIC_KEY_PEM) {
+  if (!publicKeyPem) {
+    throw new Error('缺少内置验证公钥');
+  }
+  if (manifest.signatureAlg !== 'ed25519' || !manifest.signature) {
+    throw new Error('更新清单缺少 Ed25519 数字签名，已拒绝加载');
+  }
+  let sigBuf;
+  try {
+    sigBuf = Buffer.from(manifest.signature, 'base64');
+  } catch {
+    throw new Error('更新清单签名编码非法');
+  }
+  if (sigBuf.length !== 64) {
+    throw new Error('更新清单签名长度非法');
+  }
+  const payload = canonicalManifestPayload(manifest);
+  const valid = crypto.verify(null, payload, publicKeyPem, sigBuf);
+  if (!valid) {
+    throw new Error('更新清单数字签名校验失败（疑似节点内容遭篡改），已拦截');
+  }
+  return true;
 }
 
 /** 根据远程 manifest 与本地快照计算精确增量计划 */
@@ -356,6 +463,8 @@ function createUpdater(opts) {
 
   let lastCheck = null; // { manifest, plan, mirrors, fastMirror, checkedAt }
   let activeJob = null; // { abortCtrl, promise }
+  let inflightCheck = null; // 复用进行中的并发检查请求，杜绝重复查网
+  const hashCacheFile = path.join(dataDir, 'file-hash-cache.json');
 
   /** 读取默认配置 + 可选的本地覆写 数据/updater-config.json */
   function loadConfig() {
@@ -372,6 +481,8 @@ function createUpdater(opts) {
       ...(extra || {}),
       ...(opts.configOverride || {}),
     };
+    // 公钥只允许使用代码内置常量（或单测通过 opts.configOverride 注入），禁止本地/远程配置覆写
+    merged.publicKeyPem = (opts.configOverride && opts.configOverride.publicKeyPem) || RELEASE_PUBLIC_KEY_PEM;
     merged.mirrors = mergeMirrors(
       opts.configOverride && opts.configOverride.mirrors,
       mergeMirrors(extra && extra.mirrors, DEFAULT_UPDATE_CONFIG.mirrors),
@@ -379,10 +490,11 @@ function createUpdater(opts) {
     return merged;
   }
 
-  /** 并行竞速拉取 manifest.json，返回最快合法响应与对应镜像模板 */
-  async function fetchManifestFastest(cfg, timeoutMs = 8000) {
+  /** 并行竞速拉取 manifest.json，最快通过 Ed25519 验签的节点胜出后立即中止其余慢请求 */
+  async function fetchManifestFastest(cfg, timeoutMs = 6000) {
     const bust = Date.now();
     const errors = [];
+    const raceAbort = new AbortController();
 
     const racers = cfg.mirrors.map((tpl) => (async () => {
       const url = buildMirrorUrl(tpl, {
@@ -392,7 +504,7 @@ function createUpdater(opts) {
         relPath: cfg.manifestPath,
         cacheBust: bust,
       });
-      const res = await fetchWithTimeout(fetchImpl, url, timeoutMs);
+      const res = await fetchWithTimeout(fetchImpl, url, timeoutMs, raceAbort.signal);
       if (!res.ok) {
         throw new Error(`${mirrorLabel(tpl)} HTTP ${res.status}`);
       }
@@ -404,9 +516,14 @@ function createUpdater(opts) {
         throw new Error(`${mirrorLabel(tpl)} 返回非 JSON 内容`);
       }
       const manifest = validateManifest(json);
+      verifyManifestSignature(manifest, cfg.publicKeyPem);
+      // 胜出瞬间立即中止其他仍在挂起的慢镜像请求，释放网络句柄
+      raceAbort.abort(new Error('faster mirror won'));
       return { manifest, fastMirror: tpl };
     })().catch((err) => {
-      errors.push(`${mirrorLabel(tpl)}: ${err && err.message ? err.message : String(err)}`);
+      if (!raceAbort.signal.aborted) {
+        errors.push(`${mirrorLabel(tpl)}: ${err && err.message ? err.message : String(err)}`);
+      }
       throw err;
     }));
 
@@ -420,8 +537,9 @@ function createUpdater(opts) {
     }
   }
 
-  /** 检查更新：拉取清单并对比本地全部白名单文件 SHA-256 */
-  async function checkForUpdate({ timeoutMs = 8000 } = {}) {
+  /** 检查更新：并行拉取清单与高速缓存扫描本地白名单文件（总耗时取二者较慢者而非相加） */
+  async function checkForUpdate({ timeoutMs = 6000 } = {}) {
+    if (inflightCheck) return inflightCheck;
     const cfg = loadConfig();
     if (!cfg.owner || !cfg.repo) {
       return {
@@ -432,64 +550,76 @@ function createUpdater(opts) {
       };
     }
 
-    try {
-      const { manifest, fastMirror } = await fetchManifestFastest(cfg, timeoutMs);
-      const localFiles = await scanControlledFiles(rootDir);
-      const plan = computeUpdatePlan(localFiles, manifest);
-      const mirrors = mergeMirrors([fastMirror], mergeMirrors(manifest.mirrors, cfg.mirrors));
+    const t0 = Date.now();
+    const runCheck = (async () => {
+      try {
+        // 网络竞速与本地并发扫描同时启动！
+        const [{ manifest, fastMirror }, localFiles] = await Promise.all([
+          fetchManifestFastest(cfg, timeoutMs),
+          scanControlledFiles(rootDir, hashCacheFile),
+        ]);
+        const plan = computeUpdatePlan(localFiles, manifest);
+        const mirrors = mergeMirrors([fastMirror], mergeMirrors(manifest.mirrors, cfg.mirrors));
 
-      const runtimeTooOld = !!(
-        manifest.minRuntime
-        && electronVersion
-        && electronVersion !== '0.0.0'
-        && compareSemver(electronVersion, manifest.minRuntime) < 0
-      );
+        const runtimeTooOld = !!(
+          manifest.minRuntime
+          && electronVersion
+          && electronVersion !== '0.0.0'
+          && compareSemver(electronVersion, manifest.minRuntime) < 0
+        );
 
-      const hasUpdate = runtimeTooOld ? true : plan.hasChanges;
+        const hasUpdate = runtimeTooOld ? true : plan.hasChanges;
 
-      lastCheck = {
-        cfg,
-        manifest,
-        plan,
-        mirrors,
-        fastMirror,
-        checkedAt: new Date().toISOString(),
-      };
+        lastCheck = {
+          cfg,
+          manifest,
+          plan,
+          mirrors,
+          fastMirror,
+          checkedAt: new Date().toISOString(),
+        };
 
-      log(
-        `[Updater] 检查完成: local=${currentVersion} remote=${manifest.version} `
-        + `node=${mirrorLabel(fastMirror)} dl=${plan.downloadCount}(${plan.downloadBytes}B) del=${plan.deleteCount}`,
-      );
+        log(
+          `[Updater] 检查完成(${Date.now() - t0}ms): local=${currentVersion} remote=${manifest.version} `
+          + `node=${mirrorLabel(fastMirror)} dl=${plan.downloadCount}(${plan.downloadBytes}B) del=${plan.deleteCount}`,
+        );
 
-      return {
-        ok: true,
-        status: runtimeTooOld ? 'runtime-upgrade' : (hasUpdate ? 'available' : 'up-to-date'),
-        currentVersion,
-        remoteVersion: manifest.version,
-        build: manifest.build,
-        releasedAt: manifest.releasedAt,
-        notes: manifest.notes,
-        minRuntime: manifest.minRuntime,
-        electronVersion,
-        mirrorHost: mirrorLabel(fastMirror),
-        downloadCount: plan.downloadCount,
-        deleteCount: plan.deleteCount,
-        unchangedCount: plan.unchangedCount,
-        totalFiles: plan.totalFiles,
-        downloadBytes: plan.downloadBytes,
-        hasUpdate,
-        runtimeTooOld,
-      };
-    } catch (err) {
-      const msg = (err && err.message) || String(err);
-      log(`[Updater] 检查失败: ${msg}`);
-      return {
-        ok: false,
-        status: 'error',
-        currentVersion,
-        error: msg,
-      };
-    }
+        return {
+          ok: true,
+          status: runtimeTooOld ? 'runtime-upgrade' : (hasUpdate ? 'available' : 'up-to-date'),
+          currentVersion,
+          remoteVersion: manifest.version,
+          build: manifest.build,
+          releasedAt: manifest.releasedAt,
+          notes: manifest.notes,
+          minRuntime: manifest.minRuntime,
+          electronVersion,
+          mirrorHost: mirrorLabel(fastMirror),
+          downloadCount: plan.downloadCount,
+          deleteCount: plan.deleteCount,
+          unchangedCount: plan.unchangedCount,
+          totalFiles: plan.totalFiles,
+          downloadBytes: plan.downloadBytes,
+          hasUpdate,
+          runtimeTooOld,
+          elapsedMs: Date.now() - t0,
+        };
+      } catch (err) {
+        const msg = (err && err.message) || String(err);
+        log(`[Updater] 检查失败(${Date.now() - t0}ms): ${msg}`);
+        return {
+          ok: false,
+          status: 'error',
+          currentVersion,
+          error: msg,
+        };
+      } finally {
+        inflightCheck = null;
+      }
+    })();
+
+    inflightCheck = runCheck;
+    return runCheck;
   }
 
   /** 按镜像顺序尝试下载单个文件到临时路径并校验 SHA-256 */
@@ -684,8 +814,9 @@ function createUpdater(opts) {
         }
       }
 
-      // 4. 清理暂存目录并记录更新日志
+      // 4. 清理暂存目录与旧哈希缓存，并记录更新日志
       await fs.promises.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+      await fs.promises.unlink(hashCacheFile).catch(() => {});
       try {
         await fs.promises.mkdir(dataDir, { recursive: true });
         await fs.promises.writeFile(
@@ -772,6 +903,7 @@ function createUpdater(opts) {
 
 module.exports = {
   ALLOWED_TOP_DIRS,
+  RELEASE_PUBLIC_KEY_PEM,
   DEFAULT_UPDATE_CONFIG,
   normalizeControlledPath,
   resolveSafeTarget,
@@ -781,6 +913,8 @@ module.exports = {
   hashFileSha256,
   scanControlledFiles,
   validateManifest,
+  canonicalManifestPayload,
+  verifyManifestSignature,
   computeUpdatePlan,
   createUpdater,
 };

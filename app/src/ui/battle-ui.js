@@ -3452,6 +3452,8 @@ export function createBattleUI(ctx) {
     const isSongyingxingUlt = effectiveUltId === 'songyingxing' && !isFoeUlt;
     const isShexiangUlt = effectiveUltId === 'shexiang' && !isFoeUlt;
     const isXiaochuoUlt = effectiveUltId === 'xiaochuo' && !isFoeUlt;
+    const isNewtonUlt = effectiveUltId === 'newton' && !isFoeUlt;
+    const isNewtonFullUlt = isNewtonUlt && !!plan.newtonFullMass;
     const preBf = isYinlihuaUlt ? (S.butterfly[p] || 0) : 0;
     const addBf = (u && u.e && u.e.yinlihuaUlt && u.e.yinlihuaUlt.add) || 3;
     const estVolleys = isYinlihuaUlt ? Math.max(0, preBf + addBf - 3) : 0;
@@ -3464,17 +3466,19 @@ export function createBattleUI(ctx) {
 
     const hitDelay = isFoeUlt
       ? (isBossVfx ? 820 : 700)
-      : (isSushiUlt ? 1420 : (isWanhuUlt ? 1050 : (isSongyingxingUlt ? 940 : 820)));
+      : (isNewtonFullUlt ? 1640 : (isSushiUlt ? 1420 : (isWanhuUlt ? 1050 : (isNewtonUlt ? 940 : (isSongyingxingUlt ? 940 : 820)))));
     const gap = multi
       ? (isFoeUlt ? 250 : (isZhaoyunUlt ? 125 : (effectiveUltId === 'liubei' ? 185 : (isSongyingxingUlt ? 260 : 240))))
       : 0;
     const tailMs = isFoeUlt
       ? (isBossVfx ? 840 : 520)
-      : (isSushiUlt
-        ? 540
-        : (isSeraphUlt
-          ? Math.max(1330, 740 + estVolleys * 500)
-          : (isYinlihuaUlt ? Math.max(820, 420 + estVolleys * 480) : (isHuatuoUlt ? 1040 : (isSongyingxingUlt ? 820 : 860)))));
+      : (isNewtonFullUlt
+        ? 680
+        : (isSushiUlt
+          ? 540
+          : (isSeraphUlt
+            ? Math.max(1330, 740 + estVolleys * 500)
+            : (isYinlihuaUlt ? Math.max(820, 420 + estVolleys * 480) : (isHuatuoUlt ? 1040 : (isSongyingxingUlt ? 820 : 860))))));
     const vfxDur = hitDelay + Math.max(0, hits.length - 1) * gap + tailMs;
 
     ultBusy = true;
@@ -3486,6 +3490,7 @@ export function createBattleUI(ctx) {
 
     el.ult.classList.add('show');
     el.ult.classList.toggle('foe', !!isFoeUlt);
+    el.ult.classList.toggle('cutin-clear', !!isNewtonFullUlt);
     el.ult.classList.remove('vfx-peak');
     const fl = el.ult.querySelector('.ult-flash');
     fl.style.animation = 'none';
@@ -3511,16 +3516,17 @@ export function createBattleUI(ctx) {
         ashokaPillars: plan.ashokaUltPillars || 2,
         ashokaEnlightened: !!plan.ashokaUltWasEnlightened,
       });
-      if (actor.id === 'newton' && plan.newtonFullMass) {
+      if (isNewtonFullUlt) {
+        // 火影级满质全屏奥义：0.64 撞击白炽闪爆 + 0.71 淡出回场结算高额伤害双拍联动
         scheduler.schedule(() => {
           shake('hard');
-          ctx.audio.playSfxKey('metal_explosion', 1.18, 0.86);
-        }, Math.round(vfxDur * 0.60), 'newton-supernova-boom');
+          ctx.audio.playSfxKey('metal_explosion', 1.22, 0.88);
+        }, Math.round(vfxDur * 0.64), 'newton-supernova-boom');
       }
     }
     scheduler.schedule(() => {
       if (el.ult.classList.contains('show')) el.ult.classList.add('vfx-peak');
-    }, 380);
+    }, isNewtonFullUlt ? 220 : 380);
     shake('hard');
     if (!isFoeUlt) haptic(34, ctx.cfg.vibrate);
 
@@ -3654,7 +3660,7 @@ export function createBattleUI(ctx) {
       }
       dmgLock = false;
       ultBusy = false;
-      el.ult.classList.remove('show', 'foe', 'vfx-peak');
+      el.ult.classList.remove('show', 'foe', 'vfx-peak', 'cutin-clear');
       ctx.vfx.stop();
       fNode.classList.remove('sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'yinlihua-seraph-cmd', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult');
       getConstructPuppetNode(p)?.classList.remove('ult-active');

@@ -80,7 +80,7 @@ export class UltVfxEngine {
       } else if (nid === 'hammurabi') {
         ['hammurabi_seal', 'hammurabi_stele', 'hammurabi_chain'].forEach((k) => this._ensureWebpSprite(k));
       } else if (nid === 'newton') {
-        ['newton_apple', 'newton_prism_burst', 'newton_prism_supernova'].forEach((k) => this._ensureWebpSprite(k));
+        ['newton_apple', 'newton_cosmic_apple', 'newton_singularity_aura', 'newton_ult_domain_bg', 'newton_prism_burst', 'newton_prism_supernova'].forEach((k) => this._ensureWebpSprite(k));
       } else if (nid === 'cleopatra') {
         ['cleopatra_coil_snake', 'cleopatra_curse_ring', 'cleopatra_bite', 'cleopatra_staff'].forEach((k) => this._ensureWebpSprite(k));
       } else if (nid === 'ashoka') {
@@ -3618,172 +3618,455 @@ export class UltVfxEngine {
       return;
     }
 
-    // 51. 牛顿：万有引力（彻底重写！无第2拍漏斗：抛苹果 -> 巨物阴影越压越大笼罩敌人 -> 自由落体轰砸！满质量直接升级宇宙级全屏特效！）
+    // 51. 牛顿：万有引力（动态物理公式实时演算 + 满重力火影手游级「全屏异空间星穹奥义」切场轰砸淡出结算！）
     if (id === 'newton') {
-      const fade = p > 0.88 ? clamp01((1 - p) / 0.12) : clamp01(p / 0.05);
       const apIm = this._getWebpSprite('newton_apple');
+      const cosmicIm = this._getWebpSprite('newton_cosmic_apple') || apIm;
+      const auraIm = this._getWebpSprite('newton_singularity_aura');
+      const bgIm = this._getWebpSprite('newton_ult_domain_bg');
       const prIm = this._getWebpSprite('newton_prism_burst');
       const superIm = this._getWebpSprite('newton_prism_supernova');
       const isPv = !!(this._extra && this._extra.isPreview);
       const isFullMass = !!((this._extra && this._extra.newtonFullMass));
       const massRatio = clamp01((this._extra && this._extra.newtonMass != null ? this._extra.newtonMass : 15) / 30);
 
-      // ===== 分支 A：满质量 (+30) —— 宇宙级全屏遮天日食巨物压境 + 全屏三棱镜超新星爆发！ =====
-      if (isFullMass && !isPv) {
-        // 1) 全屏日食暗幕随巨物逼近极速压黑，四周星辰引力线疯狂向中心坍缩
-        if (p < 0.72) {
-          const loom = easeInQuad(clamp01((p - 0.08) / 0.52));
-          const darkAl = (p > 0.62 ? clamp01((0.72 - p) / 0.10) : loom) * 0.88 * fade;
-          const eGrad = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.max(40, 480 - loom * 420), W * 0.5, H * 0.45, 960);
-          eGrad.addColorStop(0, `rgba(6, 10, 24, ${(darkAl * 0.62).toFixed(3)})`);
-          eGrad.addColorStop(1, `rgba(2, 4, 14, ${darkAl.toFixed(3)})`);
-          ctx.fillStyle = eGrad;
-          ctx.fillRect(0, 0, W, H);
+      // 实时物理公式流绘制器（60fps 零重度 shadowBlur，随苹果运动实时重算距离/引力/速度/动能/微积分）
+      const drawFormulaTag = (x, y, formula, reading, alpha, opts = {}) => {
+        if (alpha <= 0.02) return;
+        const {
+          size = 19,
+          color = '#e0f2fe',
+          readColor = '#fde047',
+          align = 'left',
+          critical = false,
+          scale = 1,
+        } = opts;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = clamp01(alpha);
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
 
-          // 全屏引力压缩高速流光丝线向下拉扯
+        // 可选半透明暗靛科技底板（常规模式下彻底隔绝底层题板/背景干扰，字字清晰）
+        if (opts.pill) {
+          ctx.font = `italic 700 ${size}px "Georgia", "Cambria Math", "Times New Roman", serif`;
+          const w1 = ctx.measureText(formula).width;
+          ctx.font = `700 ${Math.round(size * 0.78)}px "Consolas", "Courier New", monospace`;
+          const w2 = reading ? ctx.measureText(reading).width : 0;
+          const bw = Math.max(w1, w2) + 24;
+          const bh = reading ? (size * 2.28) : (size * 1.48);
+          const bx = align === 'right' ? -bw + 10 : (align === 'center' ? -bw * 0.5 : -10);
+          const by = -size * 0.68;
+          ctx.fillStyle = critical ? 'rgba(42, 8, 22, 0.80)' : 'rgba(6, 12, 34, 0.78)';
+          ctx.strokeStyle = critical ? 'rgba(251, 113, 133, 0.62)' : 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 7);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 主公式（古典数学衬线斜体 + 深邃描边，清晰锐利）
+        ctx.font = `italic 700 ${size}px "Georgia", "Cambria Math", "Times New Roman", serif`;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = critical ? 'rgba(69, 10, 10, 0.92)' : 'rgba(6, 12, 34, 0.92)';
+        ctx.strokeText(formula, 0, 0);
+        ctx.fillStyle = critical ? '#fef08a' : color;
+        ctx.fillText(formula, 0, 0);
+
+        // 实时跳动数字演算读数（等宽数字字体，绝不抖动错位）
+        if (reading) {
+          ctx.font = `700 ${Math.round(size * 0.78)}px "Consolas", "Courier New", monospace`;
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(4, 8, 22, 0.92)';
+          ctx.strokeText(reading, 0, size * 1.02);
+          ctx.fillStyle = critical ? '#fb7185' : readColor;
+          ctx.fillText(reading, 0, size * 1.02);
+        }
+        ctx.restore();
+      };
+
+      // 苹果与目标之间的竖直测距游标尺（r 实时归零）
+      const drawDistanceGauge = (gx, topY, botY, distM, alpha, critical) => {
+        if (alpha <= 0.02 || botY - topY < 26) return;
+        ctx.save();
+        ctx.globalAlpha = clamp01(alpha);
+        ctx.strokeStyle = critical ? 'rgba(251, 113, 133, 0.92)' : 'rgba(125, 211, 252, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(gx, topY);
+        ctx.lineTo(gx, botY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 上下端游标横杠
+        ctx.beginPath();
+        ctx.moveTo(gx - 11, topY); ctx.lineTo(gx + 11, topY);
+        ctx.moveTo(gx - 11, botY); ctx.lineTo(gx + 11, botY);
+        ctx.stroke();
+
+        const midY = (topY + botY) * 0.5;
+        ctx.font = '700 16px "Consolas", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const txt = `r = ${distM.toFixed(2)} m`;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(4, 8, 22, 0.94)';
+        ctx.strokeText(txt, gx + 14, midY);
+        ctx.fillStyle = critical ? '#fda4af' : '#bae6fd';
+        ctx.fillText(txt, gx + 14, midY);
+        ctx.restore();
+      };
+
+      // ===== 分支 A：满重力 (+30) —— 火影手游级「全屏异空间星穹奥义」切场 -> 公式演算暴走 -> 行星奇点巨果砸下 -> 闪爆淡出结算！ =====
+      if (isFullMass && !isPv) {
+        // 奥义转场包络：0.00->0.10 切入全屏星穹 | 0.10->0.70 完全接管全屏 | 0.70->0.86 华丽淡出回战场！
+        const sceneIn = easeOutCubic(clamp01(p / 0.10));
+        const sceneOut = p > 0.70 ? clamp01((0.86 - p) / 0.16) : 1;
+        const sceneAl = sceneIn * sceneOut;
+        const tailFade = p > 0.88 ? clamp01((1 - p) / 0.12) : 1;
+
+        // 巨果逼近与撞击期的电影级高频微震（增强行星压顶冲击力）
+        let camJx = 0;
+        let camJy = 0;
+        if (p >= 0.36 && p <= 0.78) {
+          const shakeAmp = p >= 0.62 ? (1 - clamp01((p - 0.62) / 0.16)) * 18 : easeInQuad((p - 0.36) / 0.26) * 9;
+          camJx = Math.sin(p * 290) * shakeAmp;
+          camJy = Math.cos(p * 340) * shakeAmp * 0.75;
+        }
+
+        // 第 1 幕：全屏异空间「绝对引力星穹」宇宙场景（随时间缓慢镜头推进 zoom-in）
+        if (sceneAl > 0.01) {
           ctx.save();
+          ctx.globalAlpha = sceneAl;
+          ctx.fillStyle = '#03040c';
+          ctx.fillRect(0, 0, W, H);
+          if (bgIm) {
+            const zoom = 1.0 + clamp01(p / 0.74) * 0.13;
+            const bw = W * zoom;
+            const bh = H * zoom;
+            ctx.drawImage(bgIm, (W - bw) * 0.5 + camJx * 0.6, (H - bh) * 0.5 + camJy * 0.6, bw, bh);
+          }
+
+          // 上下电影级奥义黑边压迫感（0.08 -> 0.70）
+          const barH = 38 * sceneAl;
+          ctx.fillStyle = 'rgba(2, 3, 10, 0.92)';
+          ctx.fillRect(0, 0, W, barH);
+          ctx.fillRect(0, H - barH, W, barH);
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, barH); ctx.lineTo(W, barH);
+          ctx.moveTo(0, H - barH); ctx.lineTo(W, H - barH);
+          ctx.stroke();
+
+          // 底部引力井冲天坐标光柱 + 全屏高速引力下拽流线
+          const wellP = clamp01((p - 0.08) / 0.56);
+          const colGrad = ctx.createLinearGradient(W * 0.5 - 240, 0, W * 0.5 + 240, 0);
+          colGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          colGrad.addColorStop(0.35, `rgba(99, 102, 241, ${(0.18 + wellP * 0.24).toFixed(3)})`);
+          colGrad.addColorStop(0.5, `rgba(186, 230, 253, ${(0.26 + wellP * 0.34).toFixed(3)})`);
+          colGrad.addColorStop(0.65, `rgba(99, 102, 241, ${(0.18 + wellP * 0.24).toFixed(3)})`);
+          colGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = colGrad;
+          ctx.fillRect(W * 0.5 - 240 + camJx, barH, 480, H - barH * 2);
+
+          // 竖直速度线（行星级重力狂飙）
           ctx.lineWidth = 2.2;
-          for (let i = 0; i < 28; i++) {
-            const lx = 36 + ((i * 53) % (W - 72));
-            const u = ((p * 2.8 + i * 0.11) % 1);
-            const ly = u * H;
-            const la = Math.sin(u * Math.PI) * loom * 0.62 * fade;
+          for (let i = 0; i < 34; i++) {
+            const lx = 50 + ((i * 41) % (W - 100)) + camJx * 0.5;
+            const lu = ((p * (2.6 + wellP * 2.2) + i * 0.097) % 1);
+            const ly = barH + lu * (H - barH * 2);
+            const la = Math.sin(lu * Math.PI) * (0.28 + wellP * 0.58) * sceneAl;
             ctx.strokeStyle = i % 3 === 0 ? `rgba(253, 224, 71, ${la.toFixed(3)})` : `rgba(125, 211, 252, ${la.toFixed(3)})`;
             ctx.beginPath();
-            ctx.moveTo(lx, ly - 75);
-            ctx.lineTo(lx, ly + 45);
+            ctx.moveTo(lx, ly - 88);
+            ctx.lineTo(lx, ly + 42);
             ctx.stroke();
           }
           ctx.restore();
         }
 
-        // 2) 第 1 拍（0.00->0.18）抛起苹果 -> 第 2 拍（0.18->0.62）全屏遮天蔽日超巨型天体苹果压境砸下！
-        if (apIm && p <= 0.68) {
-          if (p < 0.18) {
-            const u = easeOutCubic(p / 0.18);
-            const ax = src.x + (W * 0.5 - src.x) * u;
-            const ay = src.y - 30 - Math.sin(u * Math.PI * 0.72) * 340;
-            const sz = 92 + u * 168;
-            this._drawSprite(ctx, apIm, ax, ay, sz, sz, { rot: u * 0.5 * dir, alpha: fade });
-          } else {
-            const u = clamp01((p - 0.18) / 0.44);
-            const grow = easeInQuad(u);
-            // 脚下全屏投射日食巨影
-            ctx.save();
-            ctx.fillStyle = `rgba(2, 4, 12, ${(0.28 + grow * 0.64).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.ellipse(W * 0.5, 585, 220 + grow * 620, 48 + grow * 115, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+        // 第 2 幕（0.08 -> 0.72）：全屏宇宙牛顿公式演算矩阵实时狂飙！
+        if (p >= 0.08 && p <= 0.74) {
+          const fu = clamp01((p - 0.10) / 0.54);
+          const fFade = (p < 0.16 ? clamp01((p - 0.08) / 0.08) : (p > 0.64 ? clamp01((0.74 - p) / 0.10) : 1));
+          const distM = Math.max(0.01, 9.80 * Math.pow(1 - fu, 2.15));
+          const forcePow = 4 + Math.min(5, Math.floor(fu * 5.8));
+          const forceMant = (1.35 + ((fu * 37.3) % 8.4)).toFixed(2);
+          const velVal = Math.round(34 + easeInQuad(fu) * 299758);
+          const ekMant = (2.10 + ((fu * 51.7) % 7.6)).toFixed(2);
+          const gVal = (9.81 * Math.pow(10, fu * 5)).toExponential(2).replace('e+', '×10^');
+          const crit = fu > 0.62;
 
-            // 超巨型遮天苹果（260px -> 980px 铺满整个天空轰然砸下！）
-            const sz = 260 + grow * 720;
-            const ay = 110 - grow * 10 + easeInQuad(clamp01((u - 0.45) / 0.55)) * 315;
-            const aAl = p > 0.60 ? clamp01((0.68 - p) / 0.08) : 1;
-            this._drawSprite(ctx, apIm, W * 0.5, ay, sz, sz, {
-              rot: (0.2 - u * 0.25) * dir,
-              alpha: fade * aAl * 0.98,
-            });
-          }
+          // 左侧三组核心力学与引力公式（随镜头推进向内汇聚微移）
+          const shiftX = easeInQuad(fu) * 58;
+          drawFormulaTag(
+            138 + shiftX + camJx, 168 + fu * 54 + camJy,
+            'F = G · (M·m) / r²',
+            crit ? `F = ${forceMant}×10^${forcePow} N  [CRITICAL]` : `F = ${forceMant}×10^${forcePow} N`,
+            fFade * 0.96, { size: 25, critical: crit, scale: 1 + fu * 0.12 },
+          );
+          drawFormulaTag(
+            106 + shiftX * 0.7 + camJx, 342 + fu * 44 + camJy,
+            'd²r / dt² = −GM / r²',
+            `g = ${gVal} m/s²`,
+            fFade * 0.90, { size: 21, color: '#bae6fd', readColor: '#38bdf8', critical: crit },
+          );
+          drawFormulaTag(
+            154 + shiftX * 0.5 + camJx, 514 + fu * 36 + camJy,
+            '∫ F dt = Δp',
+            `Δp = ${(4.8 + fu * 94.2).toFixed(1)}×10^6 kg·m/s`,
+            fFade * 0.86, { size: 20, color: '#e9d5ff', readColor: '#f5d0fe' },
+          );
+
+          // 右侧三组运动、能量与光学公式（镜像呼应）
+          drawFormulaTag(
+            W - 138 - shiftX + camJx, 174 + fu * 54 + camJy,
+            'Eₖ = ½ m·v²',
+            `Eₖ = ${ekMant}×10^${5 + Math.floor(fu * 4)} J`,
+            fFade * 0.96, { size: 25, align: 'right', critical: crit, scale: 1 + fu * 0.12 },
+          );
+          drawFormulaTag(
+            W - 108 - shiftX * 0.7 + camJx, 346 + fu * 44 + camJy,
+            'v(t) = v₀ + ∫ a(t) dt',
+            `v = ${velVal.toLocaleString()} m/s`,
+            fFade * 0.90, { size: 21, align: 'right', color: '#bae6fd', readColor: '#fde047', critical: crit },
+          );
+          drawFormulaTag(
+            W - 152 - shiftX * 0.5 + camJx, 518 + fu * 36 + camJy,
+            'ΣF = m · a  (M = MAX)',
+            `r → ${distM.toFixed(2)} m`,
+            fFade * 0.88, { size: 20, align: 'right', color: '#fde68a', readColor: crit ? '#fb7185' : '#7dd3fc', critical: crit },
+          );
         }
 
-        // 3) 第 3 拍（0.58->1.00）全屏闪白 + 铺满全屏 1440×810 的宇宙级三棱镜超新星爆发！
-        if (p >= 0.58) {
-          const bt = clamp01((p - 0.58) / 0.42);
-          if (bt < 0.22) {
-            ctx.fillStyle = `rgba(255, 255, 255, ${((1 - bt / 0.22) * 0.85).toFixed(3)})`;
+        // 第 3 幕（0.18 -> 0.68）：遮天行星级「奇点圣果」背负旋转浑天仪破云俯冲轰砸！
+        if (cosmicIm && p >= 0.16 && p <= 0.70) {
+          const u = clamp01((p - 0.18) / 0.46);
+          const grow = easeInQuad(u);
+          const aAl = p < 0.22 ? clamp01((p - 0.16) / 0.06) : (p > 0.63 ? clamp01((0.70 - p) / 0.07) : 1);
+
+          // 巨果尺寸从 220px 恐怖膨胀到 1040px，从星穹高空垂直俯冲压穿全屏！
+          const sz = 220 + easeOutCubic(u) * 320 + grow * 520;
+          const aspect = cosmicIm.height / (cosmicIm.width || 1);
+          const ay = -110 + easeInQuad(u) * 635 + camJy;
+          const ax = W * 0.5 + camJx;
+
+          // 1) 底部引力井内越来越漆黑巨大的行星吞噬暗影
+          ctx.save();
+          ctx.fillStyle = `rgba(2, 2, 10, ${(0.32 + grow * 0.62) * aAl})`;
+          ctx.beginPath();
+          ctx.ellipse(ax, 668, 190 + grow * 580, 42 + grow * 105, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 2) 巨果背后同步下坠并疯狂旋转的黄金浑天仪黑洞奇点光环
+          if (auraIm) {
+            const auraSz = sz * 1.48;
+            this._drawSprite(ctx, auraIm, ax, ay + 12, auraSz, auraSz, {
+              rot: u * 3.8 * dir,
+              alpha: aAl * 0.92,
+            });
+            this._drawSprite(ctx, auraIm, ax, ay + 12, auraSz * 0.86, auraSz * 0.86, {
+              rot: -u * 5.2 * dir,
+              alpha: aAl * 0.48,
+              blend: 'screen',
+            });
+          }
+
+          // 3) 伴随巨果底部同步压缩的动态测距游标尺
+          const gaugeTop = ay + sz * 0.34;
+          const gaugeBot = 655;
+          drawDistanceGauge(ax + sz * 0.34 + 26, Math.max(80, gaugeTop), gaugeBot, Math.max(0.01, 9.80 * (1 - grow)), aAl * (1 - clamp01((u - 0.82) / 0.18)), u > 0.55);
+
+          // 4) 行星奇点巨果本体轰然压顶！
+          this._drawSprite(ctx, cosmicIm, ax, ay, sz, sz * aspect, {
+            flipX: dir < 0,
+            rot: (0.06 - u * 0.10) * dir,
+            alpha: aAl * 0.99,
+          });
+        }
+
+        // 第 4 & 5 幕（0.62 -> 1.00）：全屏超新星白炽引爆 + 棱镜折射公式炸现 -> 宇宙淡出回真实战场结算超高额伤害！
+        if (p >= 0.62) {
+          const bt = clamp01((p - 0.62) / 0.38);
+          // 撞击瞬间全屏强光白炽闪爆（衔接宇宙星穹淡出切回真实战场！）
+          if (bt < 0.40) {
+            const flashAl = bt < 0.14
+              ? (bt / 0.14) * 0.96
+              : (1 - (bt - 0.14) / 0.26) * 0.96;
+            ctx.fillStyle = `rgba(255, 252, 240, ${clamp01(flashAl).toFixed(3)})`;
             ctx.fillRect(0, 0, W, H);
           }
+
           const boomIm = superIm || prIm;
           if (boomIm) {
-            const bw = 920 + easeOutCubic(bt) * 680;
+            const bw = 960 + easeOutCubic(bt) * 760;
             const bh = bw * (boomIm.height / (boomIm.width || 1));
-            const bAl = (bt < 0.14 ? bt / 0.14 : (1 - bt) / 0.86) * fade;
-            this._drawSprite(ctx, boomIm, W * 0.5, H * 0.49, bw, bh, {
+            const bAl = (bt < 0.12 ? bt / 0.12 : (1 - bt) / 0.88) * tailFade;
+            this._drawSprite(ctx, boomIm, W * 0.5 + camJx * 0.4, H * 0.49 + camJy * 0.4, bw, bh, {
               alpha: bAl,
               blend: 'screen',
             });
           }
-          this._drawShockwave(ctx, W * 0.5, H * 0.52, 90 + easeOutCubic(bt) * 680, (1 - bt) * fade, '#7dd3fc', 'rgba(253, 224, 71, 0.95)');
+
+          // 双重棱镜星爆冲击波在真实战场上荡开
+          this._drawShockwave(ctx, W * 0.5, H * 0.50, 110 + easeOutCubic(bt) * 740, (1 - bt) * tailFade, '#7dd3fc', 'rgba(253, 224, 71, 0.96)');
+          this._drawShockwave(ctx, dst.x, dst.y + 10, 60 + easeOutCubic(bt) * 420, (1 - bt) * tailFade * 0.9, '#f0abfc', 'rgba(125, 211, 252, 0.95)');
+
+          // 撞击后光学三棱镜折射公式在下方开阔星域闪现（避开淡出后露出的 #qbox 题板）
+          if (bt >= 0.08 && bt <= 0.72) {
+            const ofAl = (bt < 0.20 ? (bt - 0.08) / 0.12 : (0.72 - bt) / 0.52);
+            drawFormulaTag(
+              W * 0.5, 592,
+              'n₁ · sin θ₁ = n₂ · sin θ₂',
+              'SPECTRUM COLLAPSE · ΔE = MAX',
+              ofAl * 0.94, { size: 22, align: 'center', color: '#ffffff', readColor: '#fde047', pill: true },
+            );
+          }
         }
         return;
       }
 
-      // ===== 分支 B：常规质量（含预览窗）—— 抛苹果 -> 巨物阴影越压越大笼罩敌身 -> 重力轰砸爆发！ =====
-      // 1) 第 1 拍（0.00 -> 0.22）：苹果从牛顿掌心沿优雅高抛物线飞向敌方正上空
+      // ===== 分支 B：常规质量（含首页预览窗）—— 抛苹果 -> 巨物暗影越压越大 + 伴随苹果同运动的动态公式实时演算 -> 轰砸爆发！ =====
+      const fade = p > 0.88 ? clamp01((1 - p) / 0.12) : clamp01(p / 0.05);
+
+      // 1) 第 1 拍（0.00 -> 0.20）：苹果从牛顿掌心沿抛物线飞向敌方正上空，同时起算抛体轨迹公式
       if (apIm && p < 0.22) {
-        const u = easeOutCubic(p / 0.22);
+        const u = easeOutCubic(clamp01(p / 0.20));
         const sx = src.x + 52 * dir;
         const sy = src.y - 36;
         const tx = dst.x;
-        const ty = isPv ? 250 : 195;
+        const ty = isPv ? 250 : 192;
         const ax = sx + (tx - sx) * u;
-        const ay = sy + (ty - sy) * u - Math.sin(u * Math.PI) * (isPv ? 120 : 165);
-        const sz = 78 + u * 96;
+        const ay = sy + (ty - sy) * u - Math.sin(u * Math.PI) * (isPv ? 115 : 160);
+        const sz = 78 + u * 98;
         this._drawSprite(ctx, apIm, ax, ay, sz, sz, {
           rot: u * 0.85 * dir,
-          alpha: fade,
+          alpha: fade * (p > 0.20 ? clamp01((0.22 - p) / 0.02) : 1),
         });
+        drawFormulaTag(
+          ax + 64 * dir, ay - 22,
+          'y(t) = v₀t − ½gt²',
+          `h = ${(1.8 + Math.sin(u * Math.PI * 0.65) * 8.0).toFixed(2)} m`,
+          fade * (1 - clamp01((p - 0.16) / 0.06)) * 0.90,
+          { size: 16, align: dir > 0 ? 'left' : 'right', color: '#bae6fd', readColor: '#fde047' },
+        );
       }
 
-      // 2) 第 2 拍（0.22 -> 0.64）：敌人被巨物阴影彻底笼罩且苹果越来越大、加速砸顶！
-      if (p >= 0.22 && p <= 0.70) {
-        const u = clamp01((p - 0.22) / 0.40);
+      // 2) 第 2 拍（0.20 -> 0.66）：敌方被巨物暗影越压越暗，苹果加速膨胀砸落，伴随紧贴苹果同运动的实时动态物理公式流！
+      if (p >= 0.20 && p <= 0.70) {
+        const u = clamp01((p - 0.20) / 0.42);
         const loom = easeInQuad(u);
-        const maxApple = isPv ? 355 : (395 + massRatio * 145);
+        const maxApple = isPv ? 355 : (395 + massRatio * 155);
 
-        // 敌方头顶天光骤暗 + 脚下越来越大、越来越漆黑的巨物投影暗影！
+        // 敌方头顶天光骤暗 + 脚下越压越漆黑的巨物投影
         const shadowAl = (p > 0.62 ? clamp01((0.70 - p) / 0.08) : (0.18 + loom * 0.68)) * fade;
-        const sGrad = ctx.createRadialGradient(dst.x, dst.y + 40, 24, dst.x, dst.y + 40, 170 + loom * 260);
+        const sGrad = ctx.createRadialGradient(dst.x, dst.y + 40, 24, dst.x, dst.y + 40, 175 + loom * 265);
         sGrad.addColorStop(0, `rgba(2, 4, 12, ${shadowAl.toFixed(3)})`);
         sGrad.addColorStop(0.65, `rgba(4, 8, 22, ${(shadowAl * 0.65).toFixed(3)})`);
         sGrad.addColorStop(1, 'rgba(4, 8, 22, 0)');
         ctx.fillStyle = sGrad;
         ctx.fillRect(0, 0, W, H);
 
-        // 脚底清晰椭圆巨物压顶黑影（越压越大！）
         ctx.save();
         ctx.fillStyle = `rgba(0, 0, 0, ${(shadowAl * 0.92).toFixed(3)})`;
         ctx.beginPath();
-        ctx.ellipse(dst.x, dst.y + 92, 68 + loom * 215, 22 + loom * 52, 0, 0, Math.PI * 2);
+        ctx.ellipse(dst.x, dst.y + 92, 68 + loom * 220, 22 + loom * 54, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
         // 垂直重力空气流线向下压迫
         ctx.save();
         ctx.lineWidth = 2;
-        for (let i = 0; i < 12; i++) {
-          const lx = dst.x + (i - 5.5) * 44;
-          const lu = ((u * 2.4 + i * 0.17) % 1);
-          const ly = (isPv ? 185 : 90) + lu * (dst.y + 60 - (isPv ? 185 : 90));
-          ctx.strokeStyle = `rgba(186, 230, 253, ${(Math.sin(lu * Math.PI) * loom * 0.52 * fade).toFixed(3)})`;
+        for (let i = 0; i < 14; i++) {
+          const lx = dst.x + (i - 6.5) * 40;
+          const lu = ((u * 2.6 + i * 0.17) % 1);
+          const ly = (isPv ? 185 : 88) + lu * (dst.y + 62 - (isPv ? 185 : 88));
+          ctx.strokeStyle = `rgba(186, 230, 253, ${(Math.sin(lu * Math.PI) * loom * 0.56 * fade).toFixed(3)})`;
           ctx.beginPath();
-          ctx.moveTo(lx, ly - 52);
-          ctx.lineTo(lx, ly + 22);
+          ctx.moveTo(lx, ly - 54);
+          ctx.lineTo(lx, ly + 24);
           ctx.stroke();
         }
         ctx.restore();
 
-        // 巨型苹果急速膨胀（174px -> 480~540px）并沿重力加速度垂直轰砸！
+        const topY = isPv ? 246 : 192;
+        const dropU = easeInQuad(clamp01((u - 0.28) / 0.72));
+        const ay = topY + (dst.y + 12 - topY) * dropU;
+        const sz = 176 + easeOutCubic(u) * (maxApple - 176);
+        const aAl = p > 0.60 ? clamp01((0.70 - p) / 0.10) : 1;
+
+        // 苹果背后旋转淡淡星轨环（让常规砸落也具天体质感）
+        if (auraIm) {
+          this._drawSprite(ctx, auraIm, dst.x, ay, sz * 1.32, sz * 1.32, {
+            rot: u * 2.6 * dir,
+            alpha: fade * aAl * (0.28 + loom * 0.42),
+            blend: 'screen',
+          });
+        }
+
+        // 巨型苹果轰砸本体
         if (apIm) {
-          const topY = isPv ? 248 : 195;
-          const dropU = easeInQuad(clamp01((u - 0.32) / 0.68));
-          const ay = topY + (dst.y + 12 - topY) * dropU;
-          const sz = 174 + easeOutCubic(u) * (maxApple - 174);
-          const aAl = p > 0.60 ? clamp01((0.70 - p) / 0.10) : 1;
           this._drawSprite(ctx, apIm, dst.x, ay, sz, sz, {
             rot: (0.12 - u * 0.20) * dir,
             alpha: fade * aAl * 0.98,
           });
         }
+
+        // 伴随苹果同运动的实时数字化公式演算群（严格避开 #qbox 题板，落在 y=368..555 开阔星域！）
+        const distM = Math.max(0.05, 9.80 * (1 - dropU));
+        const forceN = Math.round(1200 / Math.max(0.04, distM * distM));
+        const speedMs = (9.81 * (0.6 + u * 34.0)).toFixed(1);
+        const ekKj = (0.5 * (12 + massRatio * 30) * Math.pow(Number(speedMs), 2) / 1000).toFixed(1);
+        const crit = u > 0.68;
+        const sideSign = dst.x > W * 0.5 ? -1 : 1; // 自动朝舞台中央空旷侧排布，绝不裁出屏幕边缘！
+        const fBaseX = dst.x + sideSign * (sz * 0.46 + (isPv ? 18 : 30));
+        const fAlign = sideSign < 0 ? 'right' : 'left';
+        const fAnchorY = isPv
+          ? Math.max(230, Math.min(440, ay))
+          : Math.max(388, Math.min(480, ay + 120));
+
+        drawFormulaTag(
+          fBaseX, fAnchorY - 6,
+          'F = G·Mm / r²',
+          `F = ${forceN.toLocaleString()} N`,
+          fade * aAl * 0.96, { size: isPv ? 17 : 20, align: fAlign, critical: crit, pill: true },
+        );
+        drawFormulaTag(
+          fBaseX + sideSign * 14, fAnchorY + 56,
+          'v = g·t',
+          `v = ${speedMs} m/s`,
+          fade * aAl * 0.94, { size: isPv ? 15 : 18, align: fAlign, color: '#bae6fd', readColor: '#fde047', critical: crit, pill: true },
+        );
+        drawFormulaTag(
+          fBaseX + sideSign * 6, fAnchorY + 114,
+          'Eₖ = ½mv²',
+          `Eₖ = ${ekKj} kJ`,
+          fade * aAl * 0.90, { size: isPv ? 15 : 17, align: fAlign, color: '#e9d5ff', readColor: '#7dd3fc', pill: true },
+        );
+
+        // 另一侧实时压缩的竖直测距游标尺（连接苹果底缘与目标脚底）
+        const gaugeX = dst.x - sideSign * (sz * 0.34 + 14);
+        drawDistanceGauge(
+          Math.max(230, Math.min(W - 150, gaugeX)),
+          ay + sz * 0.30,
+          dst.y + 82,
+          distM,
+          fade * aAl * (1 - clamp01((dropU - 0.82) / 0.18)),
+          crit,
+        );
       }
 
-      // 3) 第 3 拍（0.58 -> 1.00）：砸落瞬闪 + 三棱镜七彩光谱星芒爆发！
+      // 3) 第 3 拍（0.58 -> 1.00）：砸落瞬闪 + 三棱镜七彩光谱星芒爆发 + 折射公式闪现！
       if (p >= 0.58) {
         const bt = clamp01((p - 0.58) / 0.42);
         const burstIm = isPv ? (superIm || prIm) : prIm;
         if (burstIm) {
-          const bw = (isPv ? 340 : 280) + easeOutCubic(bt) * (isPv ? 340 : 420);
+          const bw = (isPv ? 350 : 295) + easeOutCubic(bt) * (isPv ? 340 : 440);
           const bh = bw * (burstIm.height / (burstIm.width || 1));
           const bAl = (bt < 0.15 ? bt / 0.15 : (1 - bt) / 0.85) * fade;
           this._drawSprite(ctx, burstIm, dst.x, dst.y + 6, bw, bh, {
@@ -3792,7 +4075,17 @@ export class UltVfxEngine {
             blend: 'screen',
           });
         }
-        this._drawShockwave(ctx, dst.x, dst.y + 22, 54 + easeOutCubic(bt) * 320, (1 - bt) * fade, '#7dd3fc', 'rgba(253, 224, 71, 0.92)');
+        this._drawShockwave(ctx, dst.x, dst.y + 22, 54 + easeOutCubic(bt) * 330, (1 - bt) * fade, '#7dd3fc', 'rgba(253, 224, 71, 0.94)');
+
+        if (bt >= 0.08 && bt <= 0.72) {
+          const rfAl = (bt < 0.22 ? (bt - 0.08) / 0.14 : (0.72 - bt) / 0.50) * fade;
+          drawFormulaTag(
+            dst.x, Math.max(isPv ? 220 : 185, dst.y - 165),
+            'n₁·sin θ₁ = n₂·sin θ₂',
+            'Δp = ∫ F dt',
+            rfAl * 0.92, { size: isPv ? 17 : 19, align: 'center', color: '#ffffff', readColor: '#fde047' },
+          );
+        }
       }
       return;
     }

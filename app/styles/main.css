@@ -3586,6 +3586,7 @@ html.compat .fighter.charged img.art { animation: none; }
   transition: opacity 0.3s ease, transform 0.3s var(--ease);
 }
 #ult.vfx-peak .ult-band { opacity: 0.16; transform: translateY(-50%) scale(1.04); }
+#ult.cutin-clear.vfx-peak .ult-band { opacity: 0; transform: translateY(-50%) scale(1.12); transition: opacity 0.18s ease, transform 0.22s ease; }
 #ult.foe .ult-band { border-color: rgba(244, 63, 94, 0.6); }
 .ult-band .t1 {
   font-size: 13px;

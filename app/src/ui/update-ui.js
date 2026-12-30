@@ -37,6 +37,7 @@ export function createUpdateUI() {
   let state = 'idle'; // idle | checking | available | up-to-date | runtime-upgrade | downloading | installing | done | error
   let lastInfo = null;
   let unsubProgress = null;
+  let checkPromise = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -230,41 +231,59 @@ export function createUpdateUI() {
     }
     if (state === 'downloading' || state === 'installing') return null;
 
-    state = 'checking';
-    if (!silent) renderModal();
-
-    const res = await api.checkUpdate();
-    if (!res || !res.ok) {
-      lastInfo = res || { currentVersion: APP_VERSION, error: '无法连接更新服务器' };
-      state = 'error';
+    // 若后台检查已在跑，直接复用同一次结果，打开弹窗立刻刷新，不再白等或重复发网！
+    if (checkPromise) {
+      if (!silent) renderModal();
+      const res = await checkPromise;
       if (!silent) renderModal();
       return res;
     }
 
-    if (res.skipped) {
-      state = 'idle';
-      return res;
-    }
-
-    lastInfo = res;
-    if (res.status === 'runtime-upgrade') {
-      state = 'runtime-upgrade';
-      setDotVisible(true, `发现大版本 v${res.remoteVersion}，需要更新完整包`);
-      if (silent) {
-        toast(`发现新版本 v${res.remoteVersion}，点击右上角「更新」查看详情`);
-      }
-    } else if (res.hasUpdate) {
-      state = 'available';
-      setDotVisible(true, `发现新版本 v${res.remoteVersion}（仅需下载 ${formatBytes(res.downloadBytes)}）`);
-      if (silent) {
-        toast(`发现新版本 v${res.remoteVersion}（约 ${formatBytes(res.downloadBytes)}），点右上角「更新」一键升级`);
-      }
-    } else {
-      state = 'up-to-date';
-      setDotVisible(false);
-    }
-
+    state = 'checking';
     if (!silent) renderModal();
+
+    checkPromise = (async () => {
+      try {
+        const res = await api.checkUpdate();
+        if (!res || !res.ok) {
+          lastInfo = res || { currentVersion: APP_VERSION, error: '无法连接更新服务器' };
+          state = 'error';
+          return res;
+        }
+
+        if (res.skipped) {
+          state = 'idle';
+          return res;
+        }
+
+        lastInfo = res;
+        if (res.status === 'runtime-upgrade') {
+          state = 'runtime-upgrade';
+          setDotVisible(true, `发现大版本 v${res.remoteVersion}，需要更新完整包`);
+          if (silent) {
+            toast(`发现新版本 v${res.remoteVersion}，点击右上角「更新」查看详情`);
+          }
+        } else if (res.hasUpdate) {
+          state = 'available';
+          setDotVisible(true, `发现新版本 v${res.remoteVersion}（仅需下载 ${formatBytes(res.downloadBytes)}）`);
+          if (silent) {
+            toast(`发现新版本 v${res.remoteVersion}（约 ${formatBytes(res.downloadBytes)}），点右上角「更新」一键升级`);
+          }
+        } else {
+          state = 'up-to-date';
+          setDotVisible(false);
+        }
+        return res;
+      } finally {
+        checkPromise = null;
+      }
+    })();
+
+    const res = await checkPromise;
+    // 无论检查是后台发起还是手动发起，只要弹窗当前正打开，完成瞬间立刻刷出结果
+    if (!silent || document.getElementById('updateModal')?.classList.contains('show')) {
+      renderModal();
+    }
     return res;
   }
 
@@ -345,12 +364,12 @@ export function createUpdateUI() {
 
   function scheduleSilentCheck() {
     if (!supported) return;
-    // 延迟 2.5 秒后台静默检查，绝不阻塞首页首帧与音效加载
+    // 首帧渲染完成 600ms 后立刻在后台静默预检，点右上角「更新」即可 0ms 秒出结果
     setTimeout(() => {
       if (state === 'idle') {
         check({ silent: true }).catch(() => {});
       }
-    }, 2500);
+    }, 600);
   }
 
   return {

@@ -38,6 +38,8 @@ const SPRITE_PATHS = {
   hammurabi_chain: '../图片/特效/大招/hammurabi_chain.webp',
   newton_gravity_field: '../图片/特效/大招/newton_gravity_field.webp',
   newton_apple: '../图片/特效/大招/newton_apple.webp',
+  newton_cosmic_apple: '../图片/特效/大招/newton_cosmic_apple.webp',
+  newton_singularity_aura: '../图片/特效/大招/newton_singularity_aura.webp',
   cleopatra_coil_snake: '../图片/特效/大招/cleopatra_coil_snake.webp',
   cleopatra_curse_ring: '../图片/特效/大招/cleopatra_curse_ring.webp',
   cleopatra_bite: '../图片/特效/大招/cleopatra_bite.webp',
@@ -213,7 +215,7 @@ export class BattleBackdropEngine {
     };
 
     if (snap.huatuoOn) this.preloadKeys(['huatuo_mist_bank', 'huatuo_mist_burst']);
-    if (snap.newtonOn) this.preloadKeys(['newton_gravity_field', 'newton_apple']);
+    if (snap.newtonOn) this.preloadKeys(['newton_gravity_field', 'newton_apple', 'newton_cosmic_apple', 'newton_singularity_aura']);
     if (snap.octavian[1] >= 0 || snap.octavian[2] >= 0) {
       this.preloadKeys(['octavian_encircle_wall', 'octavian_legion_silhouette', 'octavian_flag', 'octavian_arch']);
     }
@@ -854,50 +856,114 @@ export class BattleBackdropEngine {
       }
     }
 
-    // 3. 牛顿：引力苹果移至严格避开 #qbox 的安全侧翼 (y=432)，无丑胶囊，满质量 (+30) 泛耀眼临界光环！
+    // 3. 牛顿：引力苹果移至严格避开 #qbox 的安全侧翼 (y=432)；满质量 (+30) 升级奇点巨果 + 双向旋转浑天仪黑洞光环 + 星尘倒吸 + 公式微轨 + 敌方脚下引力压迫暗影！
     for (const side of [1, 2]) {
       const mass = st.newtonMass[side];
       if (mass < 0) continue;
-      const apIm = this._getImg('newton_apple');
-      if (!apIm) continue;
       const maxM = st.newtonMaxMass[side] || 30;
       const ratio = clamp01(mass / maxM);
       const isFull = mass >= maxM;
+      const apIm = (isFull && this._getImg('newton_cosmic_apple')) || this._getImg('newton_apple');
+      if (!apIm) continue;
+      const auraIm = isFull ? this._getImg('newton_singularity_aura') : null;
       const dir = side === 1 ? 1 : -1;
-      const ax = FIGHTER_POS[side].x + dir * 158;
-      const ay = 432 + Math.sin(this._time * 2.3 + side) * 8;
-      const scale = 0.64 + ratio * 0.54;
-      const aw = 98 * scale;
+      const ax = FIGHTER_POS[side].x + dir * 162;
+      const ay = 434 + Math.sin(this._time * (isFull ? 3.2 : 2.3) + side) * (isFull ? 6 : 8);
+      const scale = isFull ? 1.32 : (0.64 + ratio * 0.48);
+      const aw = 104 * scale;
       const ah = aw * (apIm.height / (apIm.width || 1));
 
-      // 满质量临界光环提醒（七彩光学临界圈 + 蓄能刻度点）
+      // 满质量 (+30) 专属压迫异象：
       if (isFull) {
-        const pulse = 1 + Math.sin(this._time * 5.2) * 0.08;
+        const foe = side === 1 ? 2 : 1;
+        const fp = FIGHTER_POS[foe];
+        const pulse = 1 + Math.sin(this._time * 4.8) * 0.055;
+
+        // 3A. 敌方脚下提前浮现深紫引力压迫暗影 + 旋转重力锁定坐标圈，给对手强烈心理威慑！
         ctx.save();
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
-        ctx.lineWidth = 2.4;
+        const lockGrad = ctx.createRadialGradient(fp.x, fp.y + 112, 14, fp.x, fp.y + 112, 148);
+        lockGrad.addColorStop(0, 'rgba(88, 28, 135, 0.56)');
+        lockGrad.addColorStop(0.55, 'rgba(30, 27, 75, 0.34)');
+        lockGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = lockGrad;
         ctx.beginPath();
-        ctx.arc(ax, ay, aw * 0.62 * pulse, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
-        ctx.lineWidth = 1.6;
+        ctx.ellipse(fp.x, fp.y + 112, 148, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(0.42 + Math.sin(this._time * 5.2) * 0.16).toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([10, 7]);
         ctx.beginPath();
-        ctx.arc(ax, ay, aw * 0.74 / pulse, 0, Math.PI * 2);
+        ctx.ellipse(fp.x, fp.y + 112, 118 * pulse, 28 * pulse, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 3B. 满质奇点苹果背后叠加高频炫目旋转的「黄金浑天仪 + 紫金黑洞奇点光环」贴图！
+        if (auraIm) {
+          const aSz = aw * 1.92 * pulse;
+          this._drawImg(ctx, auraIm, ax, ay + 4, aSz, aSz, {
+            rot: this._time * 0.85 * dir,
+            alpha: 0.94,
+          });
+          // 二层柔和反旋棱镜星晕增强立体感
+          this._drawImg(ctx, auraIm, ax, ay + 4, aSz * 0.78, aSz * 0.78, {
+            rot: -this._time * 1.45 * dir,
+            alpha: 0.44,
+            blend: 'screen',
+          });
+        }
+
+        // 3C. 星尘引力吸积粒子：14 颗金蓝光点呈螺旋持续向苹果核心倒吸！
+        ctx.save();
+        for (let i = 0; i < 14; i++) {
+          const u = ((this._time * 0.82 + i * 0.143) % 1);
+          const ang = i * 1.7 + this._time * 2.1 + u * 2.8 * dir;
+          const dist = (1 - easeInQuad(u)) * 128 + 18;
+          const px = ax + Math.cos(ang) * dist;
+          const py = ay + Math.sin(ang) * dist * 0.86;
+          const pa = Math.sin(u * Math.PI) * 0.92;
+          ctx.fillStyle = i % 3 === 0 ? `rgba(253, 224, 71, ${pa.toFixed(3)})` : `rgba(125, 211, 252, ${pa.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, i % 3 === 0 ? 3.2 : 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 
       this._drawImg(ctx, apIm, ax, ay, aw, ah, {
-        rot: Math.sin(this._time * 1.5) * 0.12,
-        alpha: 0.96,
+        rot: Math.sin(this._time * (isFull ? 2.4 : 1.5)) * (isFull ? 0.08 : 0.12),
+        alpha: 0.98,
       });
+
+      // 满质量时在苹果四周浮现实时跳动的精致牛顿奇点微缩公式轨
+      if (isFull) {
+        ctx.save();
+        ctx.font = 'italic 700 13px "Georgia", "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const fWave = Math.sin(this._time * 3.4);
+        const fVal = (9.81 + Math.abs(fWave) * 0.18).toFixed(2);
+        const fLines = [
+          { txt: 'F = GMm/r² → ∞', x: ax, y: ay - ah * 0.62 - 12, col: '#fef08a' },
+          { txt: `g = ${fVal}×10⁵`, x: ax + dir * 24, y: ay + ah * 0.50 + 36, col: '#7dd3fc' },
+        ];
+        for (const fl of fLines) {
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(10, 6, 28, 0.88)';
+          ctx.strokeText(fl.txt, fl.x, fl.y);
+          ctx.fillStyle = fl.col;
+          ctx.fillText(fl.txt, fl.x, fl.y);
+        }
+        ctx.restore();
+      }
 
       // 极克制微缩星轨质量铭标（无圆角大药丸）
       this._drawCrestBadge(
-        ctx, ax, ay + ah * 0.54 + 14,
-        isFull ? `满质 +${mass}` : `+${mass}`,
+        ctx, ax, ay + ah * 0.50 + 13,
+        isFull ? `奇点满质 +${mass}` : `M +${mass}`,
         isFull ? '#fef08a' : '#bae6fd',
-        isFull ? 'rgba(88, 28, 135, 0.90)' : 'rgba(12, 34, 62, 0.88)',
+        isFull ? 'rgba(76, 29, 149, 0.94)' : 'rgba(12, 34, 62, 0.88)',
         isFull ? '#facc15' : '#38bdf8',
       );
     }
