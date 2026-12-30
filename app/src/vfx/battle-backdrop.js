@@ -191,8 +191,8 @@ export class BattleBackdropEngine {
         2: S.chars[2]?.id === 'newton' && S.hp[2] > 0 ? (S.appleMass[2] || 0) : -1,
       },
       newtonMaxMass: {
-        1: S.chars[1]?.pas?.newton?.maxMass || 30,
-        2: S.chars[2]?.pas?.newton?.maxMass || 30,
+        1: S.chars[1]?.pas?.newton?.maxMass || 50,
+        2: S.chars[2]?.pas?.newton?.maxMass || 50,
       },
       cleopatra: {
         1: S.chars[1]?.id === 'cleopatra' && S.hp[1] > 0 && S.hp[2] > 0

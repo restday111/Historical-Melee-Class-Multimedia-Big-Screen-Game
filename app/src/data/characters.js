@@ -857,15 +857,15 @@ export const ALL_HEROES = [
     art: { stageScale: 1.06, cardScale: 1.06, cardY: 2, porPos: 'center 34%' },
     ult: {
       n: '万有引力', l: '万物相吸，星轨同律，落地有声！',
-      d: '投下巨型引力苹果造成 28 点基础伤害，附加全部已蓄苹果质量伤害，随后重置质量。',
+      d: '投下引力苹果造成 22 点基础伤害并附加全部已蓄质量（满质量 +50 时总伤 72 且无视护盾与坚韧），随后重置质量。',
       e: {
         hits: [{ k: 1.0 }],
-        newtonUlt: { base: 28, stolenFallback: 34 },
+        newtonUlt: { base: 22, fullPierce: true, stolenFallback: 34 },
       },
     },
     pas: {
-      n: '万有引力场', d: '入场展开引力场，将双方大招所需能量永久降至 2 点，苹果初始质量 +10；场上任意一方释放大招后，苹果质量 +10（上限 +30）。',
-      newton: { ultCostTo: 2, startMass: 10, massPerUlt: 10, maxMass: 30 },
+      n: '万有引力场', d: '入场展开引力场，双方大招所需能量 -1，敌方大招伤害 -30%；敌方每次释放大招后，苹果质量 +25（上限 +50）。',
+      newton: { ultCostReduce: 1, enemyUltDmgReduce: 0.30, startMass: 0, massPerUlt: 25, maxMass: 50 },
     },
   },
   {
@@ -882,8 +882,8 @@ export const ALL_HEROES = [
       },
     },
     pas: {
-      n: '金蛇戏珠', d: '入场在敌身召出倒计时 3 题的圣蛇，归零时咬伤宿主 30 点（咬中自身伤害减半）；每题答对者若被缠身则将圣蛇甩给对手，随后倒计时 -1。',
-      cleopatra: { countdown: 3, biteDmg: 30, selfMul: 0.5 },
+      n: '金蛇戏珠', d: '入场在敌身召出倒计时 3 题的圣蛇，归零时咬伤宿主 30 点（咬中自身降至 12 点）；每题答对者若被缠身则将圣蛇甩给对手，随后倒计时 -1。',
+      cleopatra: { countdown: 3, biteDmg: 30, selfMul: 0.4 },
     },
   },
   {
@@ -911,10 +911,10 @@ export const ALL_HEROES = [
     art: { stageScale: 1.06, cardScale: 1.06, cardY: 2, porPos: 'center 38%' },
     ult: {
       n: '新月圣战', l: '新月如霜，弯刀破阵，风沙席卷！',
-      d: '三段弯刀连斩共造成 24 点伤害，并直接削减敌方 2 格架势（溢出带入下一轮）。',
+      d: '三段弯刀连斩共造成 27 点伤害，并直接削减敌方 2 格架势（溢出带入下一轮）。',
       e: {
         hits: [{ k: 0.34 }, { k: 0.33 }, { k: 0.33 }],
-        saladinUlt: { base: 24, poiseBreak: 2 },
+        saladinUlt: { base: 27, poiseBreak: 2 },
       },
     },
     pas: {

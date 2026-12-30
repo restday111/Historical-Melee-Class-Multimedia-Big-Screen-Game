@@ -226,10 +226,12 @@ export class BattleEngine {
     let base = s.mode === 'endless' ? ENDLESS_RULES.ultAt : (s.cfg.ultAt || 3);
     const newtonActive = s.mode === 'vs'
       && ((s.fieldNewton[1] > 0 && s.hp[1] > 0) || (s.fieldNewton[2] > 0 && s.hp[2] > 0));
-    if (newtonActive) {
-      base = Math.min(base, 2);
-    }
     let reduce = 0;
+    if (newtonActive) {
+      const nwSide = (s.fieldNewton[1] > 0 && s.hp[1] > 0) ? 1 : 2;
+      const nwCfg = s.chars[nwSide]?.pas?.newton;
+      reduce += (nwCfg && typeof nwCfg.ultCostReduce === 'number') ? nwCfg.ultCostReduce : 1;
+    }
     if (side) {
       if ((s.reform[side] || 0) >= 1) reduce += 1;
       const ps = this.pasOf(side);
@@ -2309,15 +2311,15 @@ export class BattleEngine {
       if (stolenFromId) {
         base = Math.max(1, Math.round((nu.stolenFallback || 32) * scaleMul));
       } else {
-        const maxM = (s.chars[p]?.pas?.newton?.maxMass) || BUFF_CAP.appleMass || 30;
+        const maxM = (s.chars[p]?.pas?.newton?.maxMass) || BUFF_CAP.appleMass || 50;
         newtonMassUsed = s.appleMass[p] || 0;
         newtonFullMass = newtonMassUsed >= maxM;
         s.appleMass[p] = 0;
         if (newtonMassUsed > 0) {
           this.emit('newtonMass', { side: p, caster: p, before: newtonMassUsed, mass: 0, max: maxM });
-          this.emit('floatText', { side: p, text: newtonFullMass ? `天体奇点 · 满质爆发 +${newtonMassUsed}！` : `万有引力 · 质量爆发 +${newtonMassUsed}`, kind: 'mtm' });
+          this.emit('floatText', { side: p, text: newtonFullMass ? `天体奇点 · 满质破盾 +${newtonMassUsed}！` : `万有引力 · 质量爆发 +${newtonMassUsed}`, kind: 'mtm' });
         }
-        base = Math.max(1, Math.round(((nu.base || 28) + newtonMassUsed) * scaleMul));
+        base = Math.max(1, Math.round(((nu.base || 22) + newtonMassUsed) * scaleMul));
       }
     } else if (e.cleopatraUlt) {
       const cu = e.cleopatraUlt;
@@ -2661,6 +2663,17 @@ export class BattleEngine {
     if (!isFoeUlt && !reversed && ps && ps.weakBonusAllDmg && ps.weakBonusMul && targetWasWeak) {
       dmg = Math.max(1, Math.round(dmg * ps.weakBonusMul));
     }
+    // 牛顿「万有引力场」：重力场内敌方大招伤害降低 30%
+    if (!isFoeUlt && !reversed && s.mode !== 'endless' && (s.fieldNewton[foe] || 0) > 0 && s.hp[foe] > 0) {
+      const nwCfg = s.chars[foe]?.pas?.newton;
+      const red = (nwCfg && typeof nwCfg.enemyUltDmgReduce === 'number') ? nwCfg.enemyUltDmgReduce : 0.30;
+      if (red > 0) {
+        dmg = Math.max(1, Math.round(dmg * (1 - red)));
+        if (index === 0) {
+          this.emit('floatText', { side: foe, text: `引力压制 -${Math.round(red * 100)}%`, kind: 'guard' });
+        }
+      }
+    }
     const critDrain = (!isFoeUlt && didCrit && ps && ps.critDrain) ? ps.critDrain : 0;
     const pasDrain = (!isFoeUlt && ps && ps.drainRate) ? ps.drainRate : 0;
     const reformDrain = (!isFoeUlt && (s.reform[p] || 0) >= 3) ? 0.25 : 0;
@@ -2670,8 +2683,9 @@ export class BattleEngine {
     // 多段绝招仅在收尾段触发墨子反击，且仅在第 1 段消耗花木兰灵兔挡伤/苏轼受击计数；灵蛊每次绝招至多触发 1 次，奢香本人召回时不自叠
     const noCounter = index < hits.length - 1;
     const noGuDrain = !!e.shexiangUlt || !!plan._guDrained;
+    const fullNewtonPierce = (!isFoeUlt && !reversed && plan.newtonFullMass && e.newtonUlt && e.newtonUlt.fullPierce !== false) ? 1 : 0;
     const hitRes = this.applyDamage(foe, dmg, multi ? 'hit' : 'ult', p, {
-      pierce: h.pierce || 0, noCounter, noHareBlock: index > 0, noRainCount: index > 0, noGuDrain,
+      pierce: Math.max(h.pierce || 0, fullNewtonPierce), noCounter, noHareBlock: index > 0, noRainCount: index > 0, noGuDrain,
     });
     if (hitRes.real > 0 && !noGuDrain) plan._guDrained = true;
     const dealt = Math.max(0, before - s.hp[foe]);
@@ -3147,9 +3161,9 @@ export class BattleEngine {
       this.emit('floatText', { side: p, text: `百合圣旗 · 下次普攻+${pctJ}%`, kind: 'mtm' });
     }
 
-    // 牛顿「万有引力场」：场上任意一方释放绝招，为在场牛顿苹果质量 +6（牛顿自己放万有引力刚清空质量的那次不立刻自充）
+    // 牛顿「万有引力场」：敌方释放绝招后，为在场牛顿苹果质量 +25（牛顿自己放万有引力刚清空质量不自充）
     if (!isFoeUlt && s.mode !== 'endless') {
-      this.feedNewtonAppleMass(p, 0);
+      this.feedNewtonAppleMass(p, p);
     }
 
     // 貂蝉「连环计」离间反噬：持有「离间」者施放绝招后承受反噬并 -1 层

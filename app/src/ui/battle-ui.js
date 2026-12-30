@@ -2538,8 +2538,8 @@ export function createBattleUI(ctx) {
       }
       if ((S.fieldNewton[side] || 0) > 0) {
         const nm = S.appleMass[side] || 0;
-        const nMax = S.chars[side]?.pas?.newton?.maxMass || 30;
-        out.push(`<span class="bf ${nm >= nMax ? 'mtm' : 'focus'}">引力场 · 苹果+${nm}${nm >= nMax ? ' (满质全屏)' : ''}</span>`);
+        const nMax = S.chars[side]?.pas?.newton?.maxMass || 50;
+        out.push(`<span class="bf ${nm >= nMax ? 'mtm' : 'focus'}">引力场 · 苹果+${nm}${nm >= nMax ? ' (满质破盾)' : ''}</span>`);
       }
       for (const clOwner of [1, 2]) {
         if (S.chars[clOwner]?.id === 'cleopatra' && S.hp[clOwner] > 0 && S.snakeHost[clOwner] === side) {

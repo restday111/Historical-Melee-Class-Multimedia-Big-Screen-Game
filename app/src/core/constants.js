@@ -3,7 +3,7 @@
  * 界面提示与战斗计算均直接读取此处常量，杜绝文案与算法脱节。
  */
 
-export const APP_VERSION = '1.0.3';
+export const APP_VERSION = '1.0.4';
 export const APP_TITLE = '历史大乱斗';
 export const BALANCE_VER = 2;
 export const BANK_VER = 33;
@@ -110,7 +110,7 @@ export const BUFF_CAP = Object.freeze({
   prey: 3,
   eagleFlag: 3,
   codeDebt: 80,
-  appleMass: 30,
+  appleMass: 50,
   ashokaPillars: 3,
   poise: 3,
   elephants: 2,
