@@ -3,7 +3,7 @@
  * 界面提示与战斗计算均直接读取此处常量，杜绝文案与算法脱节。
  */
 
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 export const APP_TITLE = '历史大乱斗';
 export const BALANCE_VER = 2;
 export const BANK_VER = 33;

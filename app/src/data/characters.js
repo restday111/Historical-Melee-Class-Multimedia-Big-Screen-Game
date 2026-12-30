@@ -1174,6 +1174,10 @@ export const HERO_SKINS = Object.freeze({
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '火舞马戏', series: '趣玩奇遇', art: { stageScale: 1.06, cardScale: 1.06, cardY: 2 } },
   ],
+  newton: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '天启神学', series: '历史典藏', art: { stageScale: 1.16, cardScale: 1.12, cardY: 0 } },
+  ],
 });
 
 export function getHeroSkins(heroId, includeHidden = false) {
