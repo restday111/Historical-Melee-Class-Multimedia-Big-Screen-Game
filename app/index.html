@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b0c10">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
+  <title>历史大乱斗</title>
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+<div id="world">
+
+  <!-- 场景背景层（首屏直出首页专属背景，零黑屏闪烁） -->
+  <div id="bgLayer"><img class="bossbg" src="../图片/界面/home_bg.webp" alt=""></div>
+  <div class="bg-fade" id="bgFade"></div>
+  <div class="stage-scrim"></div>
+  <div class="vignette"></div>
+
+  <!-- 战场动态背景特效层（位于背景之上、领域与人物之下：屋大维罗马包围、华佗毒雾重做、牛顿引力场） -->
+  <canvas id="battleBackdropCanvas" width="1440" height="810" aria-hidden="true"></canvas>
+
+  <!-- 顶部战斗 HUD -->
+  <header id="hud">
+    <div class="hp-side p1">
+      <div class="portrait" id="port1"></div>
+      <div class="meta">
+        <div class="name-row">
+          <div class="name-pack"><b id="name1">李白</b><span class="role-pill">P1</span></div>
+          <span class="hpnum" id="hp1num">100</span>
+        </div>
+        <div class="hpbar">
+          <div class="ghost" id="ghost1"></div>
+          <div class="fill" id="fill1"></div>
+          <div class="anni" id="anni1"></div>
+          <div class="shield" id="shield1"></div>
+          <i class="ticks"></i>
+        </div>
+        <div class="poise-bar" id="poise1" aria-hidden="true"></div>
+        <div class="sub-hud-row">
+          <div class="combo" id="combo1">
+            <em>能量</em><span class="dots" id="dots1"></span>
+            <span class="cn" id="c1num">0</span><span class="maxbadge" id="m1">差1</span>
+          </div>
+          <div class="buffs" id="buff1"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-center">
+      <div class="round-label" id="roundLabel">第 1 / 20 回合</div>
+      <div class="clock" id="clock">20</div>
+      <div class="tbar" id="tbar"><i id="tbarFill"></i></div>
+    </div>
+
+    <div class="hp-side p2">
+      <div class="portrait" id="port2"></div>
+      <div class="meta meta-vs" id="metaVs">
+        <div class="name-row">
+          <span class="hpnum" id="hp2num">100</span>
+          <div class="name-pack"><span class="role-pill p2">P2</span><b id="name2">曹操</b></div>
+        </div>
+        <div class="hpbar">
+          <div class="ghost" id="ghost2"></div>
+          <div class="fill" id="fill2"></div>
+          <div class="anni" id="anni2"></div>
+          <div class="shield" id="shield2"></div>
+          <i class="ticks"></i>
+        </div>
+        <div class="poise-bar right" id="poise2" aria-hidden="true"></div>
+        <div class="sub-hud-row right">
+          <div class="combo" id="combo2">
+            <em>能量</em><span class="dots" id="dots2"></span>
+            <span class="cn" id="c2num">0</span><span class="maxbadge" id="m2">差1</span>
+          </div>
+          <div class="buffs" id="buff2"></div>
+        </div>
+      </div>
+
+      <div class="meta meta-foe hide" id="metaFoe">
+        <div class="name-row">
+          <span class="hpnum" id="foeHp">40 / 40</span>
+          <div class="name-pack"><span class="foe-tag" id="foeTag">小怪</span><b id="foeName">第 1 关 · 秦代士兵</b></div>
+        </div>
+        <div class="hpbar">
+          <div class="ghost" id="ghostB"></div>
+          <div class="fill" id="fillB"></div>
+          <div class="anni" id="anniB"></div>
+          <div class="shield" id="shieldB"></div>
+          <i class="ticks"></i>
+        </div>
+        <div class="sub-hud-row right">
+          <div class="foe-foot">
+            <div class="stage-pips" id="stagePips"></div>
+            <div class="foe-charge" id="foeCharge"><em id="chargeLab">猛攻能量</em><span id="chargeDots"></span></div>
+          </div>
+          <div class="buffs" id="buffF"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 右上悬浮工具栏（不遮挡 HUD 与题板） -->
+  <div class="corner">
+    <button type="button" id="quitBtn" title="退出无尽挑战（可保存进度）">⏻ 退出</button>
+    <button type="button" id="homeBtn" title="返回首页">⌂</button>
+    <button type="button" id="setBtn" title="设置与题库">⚙</button>
+    <button type="button" id="soundBtn" title="音效开关">🔊</button>
+    <button type="button" id="fsBtn" title="全屏切换 (F11)">⛶</button>
+  </div>
+
+  <!-- 中上题板（高于学生上台站位，台下全班无遮挡清晰可见） -->
+  <section id="qbox" aria-label="题目展示区">
+    <div class="qbox-head">
+      <span class="qtag" id="qtag">历史</span>
+      <div class="qtext" id="qtext">题目加载中……</div>
+      <span class="q-freeze-pill" id="qFreezePill" aria-live="polite"></span>
+    </div>
+    <div class="opts" id="opts"></div>
+    <!-- 贞德「生死决胜题」纯展示哥特圣焰装饰壳（pointer-events: none，绝不干扰题干与选项 DOM） -->
+    <div id="joanDuelFrame" aria-hidden="true">
+      <div class="jdf-top-wrap">
+        <span class="jdf-wing left">圣女绝境</span>
+        <img class="jdf-crest" src="../图片/特效/大招/joan_duel_frame_top.webp" alt="" draggable="false">
+        <span class="jdf-wing right" id="joanStandText">生死决胜</span>
+      </div>
+      <img class="jdf-corner tl" src="../图片/特效/大招/joan_duel_corner.webp" alt="" draggable="false">
+      <img class="jdf-corner tr" src="../图片/特效/大招/joan_duel_corner.webp" alt="" draggable="false">
+      <img class="jdf-corner bl" src="../图片/特效/大招/joan_duel_corner.webp" alt="" draggable="false">
+      <img class="jdf-corner br" src="../图片/特效/大招/joan_duel_corner.webp" alt="" draggable="false">
+      <div class="jdf-foot-seal">答对圣火重生 · 失误或被抢答即刻败北</div>
+    </div>
+  </section>
+
+  <!-- 中下战场舞台 -->
+  <div id="arena">
+    <div id="xishiField" aria-hidden="true">
+      <canvas id="xishiGoldCanvas" width="1440" height="320" aria-hidden="true"></canvas>
+    </div>
+    <div id="huatuoField" aria-hidden="true"></div>
+    <div class="fighter f1" id="f1"></div>
+    <div class="fighter f2" id="f2"></div>
+  </div>
+
+  <!-- 战场常驻召唤与高空轨道层（位于人物之上、大招之下：海东青盘旋、金蛇飞跃、鹰旗、法碑、法轮、象潮） -->
+  <canvas id="stageOverlayCanvas" width="1440" height="810" aria-hidden="true"></canvas>
+
+  <!-- 贞德「生死决胜题」触发瞬间全屏史诗宣战横幅（pointer-events: none，1.45s 后优雅退场） -->
+  <div id="joanIntroBanner" aria-hidden="true">
+    <div class="jib-inner">
+      <div class="jib-line"></div>
+      <div class="jib-kicker" id="joanIntroKicker">圣女绝境 · 圣火不灭</div>
+      <div class="jib-title">生死决胜题</div>
+      <div class="jib-sub">一题定生死 · 答对圣火重生，失误即刻败北</div>
+      <div class="jib-line"></div>
+    </div>
+  </div>
+
+  <!-- 底部左右四象限作答区 + 中央态势与解析条 -->
+  <footer id="controls">
+    <div class="pad p1" id="pad1">
+      <div class="pad-head">
+        <span class="pad-dot"></span>
+        <div class="pad-label" id="padLabel1">P1 · 李白　1 2 3 4</div>
+      </div>
+      <div class="pad-btns">
+        <button type="button" class="abtn" data-i="0" data-p="1"><span class="akey">1</span><span class="alet">A</span></button>
+        <button type="button" class="abtn" data-i="1" data-p="1"><span class="akey">2</span><span class="alet">B</span></button>
+        <button type="button" class="abtn" data-i="2" data-p="1"><span class="akey">3</span><span class="alet">C</span></button>
+        <button type="button" class="abtn" data-i="3" data-p="1"><span class="akey">4</span><span class="alet">D</span></button>
+      </div>
+    </div>
+
+    <div id="center-panel">
+      <div class="cp-body">
+        <div class="cp-hint" id="cpHint">抢答模式 · <b>先答对者出招</b></div>
+        <div class="cp-exp" id="cpExp" style="display:none"></div>
+      </div>
+      <button type="button" id="nextBtn">下一题 ▶</button>
+    </div>
+
+    <div class="pad p2" id="pad2">
+      <div class="pad-head">
+        <span class="pad-dot"></span>
+        <div class="pad-label" id="padLabel2">P2 · 曹操　7 8 9 0</div>
+      </div>
+      <div class="pad-btns">
+        <button type="button" class="abtn" data-i="0" data-p="2"><span class="akey">7</span><span class="alet">A</span></button>
+        <button type="button" class="abtn" data-i="1" data-p="2"><span class="akey">8</span><span class="alet">B</span></button>
+        <button type="button" class="abtn" data-i="2" data-p="2"><span class="akey">9</span><span class="alet">C</span></button>
+        <button type="button" class="abtn" data-i="3" data-p="2"><span class="akey">0</span><span class="alet">D</span></button>
+      </div>
+    </div>
+
+    <button type="button" id="ultBtn" title="绝招 (快捷键 Q / E)">
+      <span class="ub-k">绝招 · Q / E</span>
+      <span class="ub-name" id="ultBtnName">—</span>
+      <span class="ub-pips"></span>
+      <span class="ub-cnt">0 / 3</span>
+    </button>
+  </footer>
+
+  <!-- 金皮专属普攻与微粒特效画布 -->
+  <canvas id="goldStageCanvas" width="1440" height="810" aria-hidden="true"></canvas>
+
+  <!-- 专属绝招特效画布 -->
+  <canvas id="ultVfxCanvas" width="1440" height="810"></canvas>
+
+  <!-- 必杀演出横幅 -->
+  <div id="ult">
+    <div class="speedlines"></div>
+    <div class="ult-flash"></div>
+    <div class="ult-band">
+      <div class="ult-band-inner">
+        <div class="t1" id="ultTag">绝招</div>
+        <div class="t2" id="ultName">绝招</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 飘字伤害与受击特效层（位于绝招特效画布与横幅之上，杜绝被大招遮挡） -->
+  <div id="fx"></div>
+
+  <!-- READY / LEVEL -->
+  <div id="ready"><div class="ready-wrap">
+    <div class="ready-txt" id="readyTxt">READY</div>
+    <div class="ready-sub" id="readySub"></div>
+  </div></div>
+
+  <!-- 领域展开提示横幅 -->
+  <div id="domainBanner" aria-hidden="true">
+    <div class="db-inner">
+      <div class="db-line"></div>
+      <div class="db-title">领域展开</div>
+      <div class="db-sub" id="domainSub">西施 · 浣纱渊</div>
+      <div class="db-line"></div>
+    </div>
+  </div>
+
+  <!-- KO -->
+  <div id="ko"><div class="ko-txt">K.O.</div></div>
+
+  <!-- 首页选人界面（全屏沉浸式格斗对峙布局 · 无方框套娃） -->
+  <div class="overlay show" id="start">
+    <div class="dim start-dim"></div>
+    <div class="start-stage">
+      <!-- 顶部悬浮极简游戏导航（无厚重边框） -->
+      <div class="start-top">
+        <div class="brand-block">
+          <h1 class="title-cn" id="titleCn">历史大乱斗</h1>
+          <span class="seal-mark">精制</span>
+        </div>
+
+        <div class="mode-row" id="modeRow">
+          <div class="mode-btn on" data-mode="vs"><span class="ic">VS</span>双人对战</div>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" class="nav-link bank-trigger" id="titleBankPill" title="点击切换题库">
+            <span class="bp-dot"></span><b id="titleSub">华夏英杰</b><span class="bp-act">▾</span>
+          </button>
+          <button type="button" class="nav-link" id="openDex">图鉴</button>
+          <button type="button" class="nav-link" id="openBank">题库</button>
+          <button type="button" class="nav-link" id="openSet">设置</button>
+          <button type="button" class="nav-link update-nav-btn" id="openUpdate" title="检查在线增量更新">更新<span class="update-dot" id="updateDot"></span></button>
+        </div>
+      </div>
+
+      <!-- 全屏对峙主舞台：两侧超大立绘破框而立，中央剑气分割与浮动招式铭文 -->
+      <div class="standoff">
+        <div class="aura-left"></div>
+        <div class="aura-right"></div>
+        <div class="slash-divider"></div>
+
+        <!-- P1 左侧超大无框立绘 + 水印 -->
+        <div class="hero-col p1" id="selA">
+          <div class="hero-watermark" id="wm1">李白</div>
+          <div class="hero-art-full" id="art1"></div>
+          <div class="hero-lore p1">
+            <div class="lore-kicker"><span class="k-badge p1">P1</span><span class="villain-seal" id="vSeal1">反派</span><span class="world-seal" id="wSeal1">世界史</span><span id="era1">盛唐 · 诗仙剑客</span></div>
+            <div class="lore-title-row">
+              <b id="nm1">李白</b>
+              <span class="hero-tag" id="tag1">爆发·暴击</span>
+            </div>
+            <div class="hero-sub" id="sub1">键盘 1 2 3 4 · 或点击左下四象限</div>
+            <div class="lore-rule"></div>
+            <div class="lore-skill">
+              <div class="sk-row"><span class="sk-k">被动</span><b id="pas1">醉意</b></div>
+              <p class="sk-desc" id="pasDesc1"></p>
+            </div>
+            <div class="lore-skill ult">
+              <div class="sk-row">
+                <span class="sk-k ult">绝招</span>
+                <b id="ultNm1">青莲剑歌</b>
+                <button type="button" class="preview-mini-btn" id="prevUlt1">▶ 试看</button>
+              </div>
+              <p class="sk-desc" id="ultDesc1"></p>
+            </div>
+            <div class="skin-bar" id="skins1" data-side="1"></div>
+          </div>
+        </div>
+
+        <!-- 中央锋锐 VS 徽记 -->
+        <div class="vs-mid">
+          <div class="vs-emblem">VS</div>
+        </div>
+
+        <!-- P2 右侧超大无框立绘 + 水印 -->
+        <div class="hero-col p2" id="selB">
+          <div class="hero-watermark" id="wm2">曹操</div>
+          <div class="hero-art-full" id="art2"></div>
+          <div class="hero-lore p2">
+            <div class="lore-kicker"><span id="era2">汉末 · 魏武枭雄</span><span class="world-seal" id="wSeal2">世界史</span><span class="villain-seal" id="vSeal2">反派</span><span class="k-badge p2">P2</span></div>
+            <div class="lore-title-row">
+              <span class="hero-tag p2" id="tag2">湮灭·斩杀</span>
+              <b id="nm2">曹操</b>
+            </div>
+            <div class="hero-sub" id="sub2">键盘 7 8 9 0 · 或点击右下四象限</div>
+            <div class="lore-rule"></div>
+            <div class="lore-skill">
+              <div class="sk-row"><span class="sk-k">被动</span><b id="pas2">奸雄</b></div>
+              <p class="sk-desc" id="pasDesc2"></p>
+            </div>
+            <div class="lore-skill ult">
+              <div class="sk-row">
+                <span class="sk-k ult">绝招</span>
+                <b id="ultNm2">挟令天下</b>
+                <button type="button" class="preview-mini-btn" id="prevUlt2">▶ 试看</button>
+              </div>
+              <p class="sk-desc" id="ultDesc2"></p>
+            </div>
+            <div class="skin-bar p2" id="skins2" data-side="2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部街机斜切选人条 + 锻金开战锋刃按钮 -->
+      <div class="arcade-dock">
+        <div class="dock-roster p1">
+          <div class="dock-label"><span>P1 选将</span></div>
+          <div class="roster-row">
+            <div class="thumbs" id="thumbs1"></div>
+            <button type="button" class="thumb thumb-random" id="randThumb1" data-p="1" data-id="random" title="随机英杰与皮肤（双方锁定开战后揭晓）"></button>
+          </div>
+        </div>
+
+        <div class="dock-launch">
+          <button type="button" class="launch-blade" id="startBtn">
+            <span class="lb-main">开始对战</span>
+          </button>
+          <div class="mode-note" id="modeNote"></div>
+        </div>
+
+        <div class="dock-roster p2" id="dockP2">
+          <div class="dock-label right"><span>P2 选将</span></div>
+          <div class="roster-row">
+            <button type="button" class="thumb thumb-random" id="randThumb2" data-p="2" data-id="random" title="随机英杰与皮肤（双方锁定开战后揭晓）"></button>
+            <div class="thumbs" id="thumbs2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结算面板 -->
+  <div class="overlay" id="result">
+    <div class="dim"></div>
+    <div class="result">
+      <div class="res-head">
+        <div>
+          <div class="res-title" id="resTitle">对战结束</div>
+          <div class="res-sub" id="resSub">正在结算…</div>
+        </div>
+        <button type="button" class="x-btn" id="resCloseBtn" title="返回首页">✕</button>
+      </div>
+      <div class="res-body">
+        <div class="res-stats" id="resStats"></div>
+        <div class="review">
+          <h4 id="reviewHead">本题库复习清单（红色为本局答错过的题）</h4>
+          <div class="review-scroll" id="reviewList"></div>
+        </div>
+      </div>
+      <div class="res-foot">
+        <button type="button" class="ghost-btn" id="retryMissBtn" style="display:none">🔁 只练本局错题</button>
+        <button type="button" class="ghost-btn" id="backBtn">返回首页</button>
+        <button type="button" class="big-btn small" id="againBtn">再战一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 无尽中途退出 -->
+  <div class="overlay" id="quit">
+    <div class="dim"></div>
+    <div class="qcard">
+      <div class="qt">退出挑战？</div>
+      <div class="qs" id="quitSub"></div>
+      <div class="qbox" id="quitSum"></div>
+      <div class="qrow">
+        <button type="button" class="big-btn small" id="quitSave">保存并退出</button>
+        <button type="button" class="ghost-btn danger" id="quitGiveup">放弃本局</button>
+        <button type="button" class="ghost-btn" id="quitBack">继续答题</button>
+      </div>
+      <div class="qnote">保存后下次点开无尽挑战可完整续接（含双方全部状态）；放弃则本局按失败结算。</div>
+    </div>
+  </div>
+
+  <!-- 无尽断点续玩 -->
+  <div class="overlay" id="resume">
+    <div class="dim"></div>
+    <div class="qcard">
+      <div class="qt">继续上次的挑战？</div>
+      <div class="qs" id="resumeSub"></div>
+      <div class="qbox" id="resumeSum"></div>
+      <div class="qrow">
+        <button type="button" class="big-btn small" id="resumeGo">继续游戏</button>
+        <button type="button" class="ghost-btn danger" id="resumeDrop">放弃游戏</button>
+      </div>
+      <div class="qnote">放弃游戏＝本局按失败直接结算，成绩照样记入纪录。</div>
+    </div>
+  </div>
+
+  <!-- 角色图鉴 -->
+  <div class="overlay" id="dex">
+    <div class="dim"></div>
+    <div class="set-card">
+      <div class="set-head">
+        <div class="set-title">角色图鉴</div>
+        <div class="tabs">
+          <button type="button" class="tab on" data-dex="hero">精选英杰</button>
+        </div>
+        <button type="button" class="x-btn" data-close="dex">✕</button>
+      </div>
+      <div class="set-body">
+        <div class="pane on" id="dexHero"></div>
+        <div class="pane" id="dexFoe"></div>
+      </div>
+      <div class="set-foot">
+        <span class="foot-note">暴击率超出 100% 转为爆伤；阴阳反转使目标出手转为治疗我方且禁放绝招。</span>
+        <button type="button" class="big-btn small" data-close="dex">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 绝招视听预览弹窗 -->
+  <div class="overlay" id="vfxPreviewModal">
+    <div class="dim"></div>
+    <div class="vp-card">
+      <div class="vp-head">
+        <div>
+          <div class="vp-sub" id="vpSub">专属绝招视听预览</div>
+          <div class="vp-title" id="vpTitle">绝招</div>
+        </div>
+        <button type="button" class="x-btn" id="vpClose">✕</button>
+      </div>
+      <div class="vp-stage">
+        <div class="vp-side left" id="vpLeft"></div>
+        <div class="vp-side right" id="vpRight"></div>
+      </div>
+      <div class="vp-foot">
+        <div class="vp-desc" id="vpDesc"></div>
+        <button type="button" class="big-btn small" id="vpReplay">↻ 重播特效</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 对战设置 & 题库管理 -->
+  <div class="overlay" id="settings">
+    <div class="dim"></div>
+    <div class="set-card">
+      <div class="set-head">
+        <div class="set-title">设置与题库</div>
+        <div class="tabs">
+          <button type="button" class="tab on" data-tab="num">对战数值</button>
+          <button type="button" class="tab" data-tab="bank">题库管理</button>
+        </div>
+        <button type="button" class="x-btn" data-close="settings">✕</button>
+      </div>
+      <div class="set-body">
+        <div class="pane on" id="paneNum"></div>
+        <div class="pane" id="paneBank"></div>
+      </div>
+      <div class="set-foot">
+        <span class="foot-note">题库修改走轻量增量保存，浏览零写盘。</span>
+        <button type="button" class="ghost-btn sm" id="setCheckUpdate">检查更新</button>
+        <button type="button" class="ghost-btn sm" id="setReset">恢复默认</button>
+        <button type="button" class="ghost-btn sm" id="saveOut">导出存档</button>
+        <button type="button" class="ghost-btn sm" id="saveIn">导入存档</button>
+        <input accept=".js,.json,application/json,text/plain" id="saveFile" type="file" style="display:none">
+        <button type="button" class="big-btn small" data-close="settings">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 单题编辑 -->
+  <div class="overlay" id="qedit">
+    <div class="dim"></div>
+    <div class="qe-card">
+      <div class="qe-head"><div class="qe-title" id="qeTitle">新增题目</div><button type="button" class="x-btn" data-close="qedit">✕</button></div>
+      <div class="qe-body">
+        <div class="qe-row"><label>题干</label><textarea id="qeQ" placeholder="请输入题目内容" rows="2"></textarea></div>
+        <div class="qe-grid" id="qeOpts">
+          <label class="qe-opt"><input checked name="qeA" type="radio" value="0"><span class="L">A</span><input id="qeO0" type="text"></label>
+          <label class="qe-opt"><input name="qeA" type="radio" value="1"><span class="L">B</span><input id="qeO1" type="text"></label>
+          <label class="qe-opt"><input name="qeA" type="radio" value="2"><span class="L">C</span><input id="qeO2" type="text"></label>
+          <label class="qe-opt"><input name="qeA" type="radio" value="3"><span class="L">D</span><input id="qeO3" type="text"></label>
+        </div>
+        <div class="qe-row"><label>解析</label><textarea id="qeExp" placeholder="答完展示的一句话解析（可留空）" rows="2"></textarea></div>
+        <div class="qe-row"><label>标签</label><input id="qeTag" placeholder="如：政治 / 经济 / 思想（可留空）" type="text"></div>
+      </div>
+      <div class="qe-foot">
+        <span class="foot-note" id="qeNote">勾选左侧圆点表示正确答案。</span>
+        <button type="button" class="ghost-btn" id="qeCancel">取消</button>
+        <button type="button" class="big-btn small" id="qeSave">保存题目</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 粘贴导入 -->
+  <div class="overlay" id="paste">
+    <div class="dim"></div>
+    <div class="qe-card wide">
+      <div class="qe-head"><div class="qe-title">粘贴导入题目</div><button type="button" class="x-btn" data-close="paste">✕</button></div>
+      <div class="qe-body">
+        <div class="paste-hint">
+          <b>格式一（一行一题）</b>：题干|A选项|B选项|C选项|D选项|答案|解析|标签<br>
+          <b>格式二（分块）</b>：题干换行写 A. …　B. …　C. …　D. …　答案：B　解析：…（每题之间空一行）<br>
+          答案可写 A/B/C/D 或 1/2/3/4；解析与标签可省略。
+        </div>
+        <textarea id="pasteBox" placeholder="示例：&#10;汉武帝统一铸造的货币是？|半两钱|五铢钱|开元通宝|交子|B|汉武帝把铸币权收归中央，统一铸造五铢钱。|经济" rows="13"></textarea>
+        <div class="paste-msg" id="pasteMsg"></div>
+      </div>
+      <div class="qe-foot">
+        <label class="chk"><input checked id="pasteReplace" type="checkbox"> 替换当前课题目（不勾选则追加）</label>
+        <button type="button" class="ghost-btn" id="pasteCheck">解析预览</button>
+        <button type="button" class="big-btn small" id="pasteOk">导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 在线增量热更新弹窗 -->
+  <div class="overlay" id="updateModal">
+    <div class="dim"></div>
+    <div class="qcard upd-card">
+      <div class="upd-head">
+        <div>
+          <div class="upd-title-row">
+            <span class="qt">在线增量更新</span>
+            <span class="upd-badge" id="updBadge">在线增量</span>
+          </div>
+          <div class="qs" id="updVerMeta">当前版本</div>
+        </div>
+        <button type="button" class="x-btn" id="updCloseBtn" title="关闭">✕</button>
+      </div>
+      <div class="upd-msg" id="updMsg">正在准备检查更新…</div>
+      <div class="upd-stats" id="updStats" style="display:none"></div>
+      <div class="upd-notes-wrap" id="updNotesWrap" style="display:none">
+        <div class="upd-notes-label">更新内容</div>
+        <div class="upd-notes" id="updNotes"></div>
+      </div>
+      <div class="upd-prog-wrap" id="updProgWrap" style="display:none">
+        <div class="upd-prog-bar"><i id="updProgFill"></i></div>
+        <div class="upd-prog-meta">
+          <span id="updProgText">0%</span>
+          <span class="upd-prog-file" id="updProgFile"></span>
+        </div>
+      </div>
+      <div class="qrow upd-actions">
+        <button type="button" class="big-btn small" id="updPrimaryBtn">检查更新</button>
+        <button type="button" class="ghost-btn" id="updSecondaryBtn">关闭</button>
+      </div>
+      <div class="qnote">仅增量同步变动的游戏文件，您的 存档 / 战绩 / 自定义题库 永不覆盖；离线断网时自动跳过。</div>
+    </div>
+  </div>
+
+  <!-- 内置非阻塞确认框 -->
+  <div id="appConfirmMask">
+    <div class="app-cfm-box">
+      <div class="app-cfm-msg" id="appConfirmMsg"></div>
+      <div class="app-cfm-btns">
+        <button type="button" class="app-cfm-cancel" id="appConfirmNo">取消</button>
+        <button type="button" class="app-cfm-ok" id="appConfirmYes">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <input accept=".json,.txt,.csv" id="fileImp" type="file" style="display:none">
+
+</div>
+</div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

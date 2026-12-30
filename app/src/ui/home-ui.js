@@ -1,0 +1,860 @@
+/**
+ * 首页选人、模式说明与角色图鉴（适配 8 英雄精品展陈 + 绝招直览）
+ */
+
+import {
+  APP_TITLE,
+  ENDLESS_RULES,
+  RATES,
+  SHIELD_CAP,
+  ULT_SCALE,
+  escHtml,
+} from '../core/constants.js';
+import {
+  ACTIVE_HERO_MAP,
+  HERO_MAP,
+  HEROES,
+  PREVIEW_HERO_MAP,
+  ROSTER_HEROES,
+  getHeroSkins,
+  resolveHeroSkin,
+} from '../data/characters.js';
+import { getGoldSkinKey, preloadGoldSkinSprites } from '../vfx/gold-skin-vfx.js';
+import { FOE_MAP, FOES } from '../data/foes.js';
+import { charBodyImg, charPortraitImg } from '../data/id-migration.js';
+import { IS_PURE_TOUCH } from './viewport.js';
+import { toggleOverlay } from './modals.js';
+
+export const RANDOM_HERO_ID = 'random';
+
+export function randomSilhouetteSvg(full = false) {
+  const uid = full ? 'rf' : 'rt';
+  if (full) {
+    return `<div class="art-scale rand-art-scale"><svg class="art rand-hero-svg" viewBox="0 0 360 520" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <radialGradient id="${uid}_aura" cx="50%" cy="38%" r="54%">
+          <stop offset="0%" stop-color="#f5d38c" stop-opacity="0.32"/>
+          <stop offset="55%" stop-color="#8b6b35" stop-opacity="0.10"/>
+          <stop offset="100%" stop-color="#090b10" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${uid}_body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1b202e"/>
+          <stop offset="55%" stop-color="#0d1018"/>
+          <stop offset="100%" stop-color="#07080d" stop-opacity="0.94"/>
+        </linearGradient>
+        <linearGradient id="${uid}_rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffe7ad" stop-opacity="0.88"/>
+          <stop offset="50%" stop-color="#d49e42" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#7c5a23" stop-opacity="0.22"/>
+        </linearGradient>
+        <linearGradient id="${uid}_q" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff8dc"/>
+          <stop offset="55%" stop-color="#f5cc74"/>
+          <stop offset="100%" stop-color="#c4872c"/>
+        </linearGradient>
+        <filter id="${uid}_glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <ellipse cx="180" cy="215" rx="158" ry="198" fill="url(#${uid}_aura)"/>
+      <!-- 神秘古风侠影轮廓（宽袖战袍 + 束冠头影） -->
+      <path d="M180 62 C196 62 212 72 218 89 C226 108 224 134 216 154 C211 167 204 176 204 185 C204 194 226 202 252 218 C286 238 308 274 316 336 C322 384 312 448 300 502 L60 502 C48 448 38 384 44 336 C52 274 74 238 108 218 C134 202 156 194 156 185 C156 176 149 167 144 154 C136 134 134 108 142 89 C148 72 164 62 180 62 Z" fill="url(#${uid}_body)" stroke="url(#${uid}_rim)" stroke-width="2.6"/>
+      <!-- 束发高冠与飘带剪影 -->
+      <path d="M164 64 L170 40 L190 40 L196 64 Z" fill="#121622" stroke="url(#${uid}_rim)" stroke-width="1.8"/>
+      <path d="M196 56 C224 58 248 76 266 106 C248 92 224 82 204 82 Z" fill="#121622" opacity="0.82"/>
+      <!-- 衣襟交领暗纹 -->
+      <path d="M148 200 L180 262 L212 200" fill="none" stroke="rgba(245,211,140,0.34)" stroke-width="2.2"/>
+      <path d="M138 206 L180 282 L222 206" fill="none" stroke="rgba(245,211,140,0.16)" stroke-width="1.4"/>
+      <!-- 脸上发光问号 -->
+      <text x="180" y="156" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="94" font-weight="900" fill="url(#${uid}_q)" filter="url(#${uid}_glow)">?</text>
+    </svg></div>`;
+  }
+  return `<svg class="rand-thumb-svg" viewBox="0 0 80 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="${uid}_a" cx="50%" cy="38%" r="55%">
+        <stop offset="0%" stop-color="#f5d38c" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#090b10" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${uid}_b" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#22283a"/>
+        <stop offset="100%" stop-color="#090b10"/>
+      </linearGradient>
+    </defs>
+    <rect width="80" height="140" fill="url(#${uid}_a)"/>
+    <path d="M40 24 C49 24 56 32 56 44 C56 54 51 62 49 67 C59 72 70 84 74 110 L76 138 L4 138 L6 110 C10 84 21 72 31 67 C29 62 24 54 24 44 C24 32 31 24 40 24 Z" fill="url(#${uid}_b)" stroke="rgba(245,211,140,0.52)" stroke-width="1.6"/>
+    <text x="40" y="59" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="36" font-weight="900" fill="#f7d98c">?</text>
+  </svg>`;
+}
+
+export function charImgHtml(c, skinId = 'default', form = '') {
+  const skinObj = (c && skinId && skinId !== 'default')
+    ? getHeroSkins(c.id).find((s) => s.id === skinId)
+    : null;
+  const art = Object.assign({}, (c && c.art) || {}, (skinObj && skinObj.art) || {});
+  const k = form === 'captive' ? 0.96 : (art.stageScale || 1);
+  const ck = art.cardScale || k;
+  const cy = art.cardY || 0;
+  return `<div class="art-scale" style="--k:${k};--ck:${ck};--cy:${cy}px"><img class="art" draggable="false" decoding="async" alt="${escHtml(c.name)}" src="${charBodyImg(c.id, skinId, form)}"></div>`;
+}
+
+export function portraitImgHtml(c, skinId = 'default') {
+  const pos = (skinId && skinId !== 'default') ? 'center center' : ((c && c.art && c.art.porPos) || 'center 25%');
+  return `<img draggable="false" decoding="async" alt="${escHtml(c.name)}" src="${charPortraitImg(c.id, skinId)}" style="object-position:${pos}">`;
+}
+
+export function createHomeUI(ctx) {
+  let previewCharId = '';
+  let previewSide = 1;
+  let previewIsBoss = false;
+  let previewFormTimer = null;
+
+  function resolveHero(id, fallbackIdx = 0) {
+    return ACTIVE_HERO_MAP[id] || HEROES[fallbackIdx] || HEROES[0];
+  }
+
+  function ultNumRow(c) {
+    const e = c.ult && c.ult.e;
+    if (!e) return '';
+    const hits = Array.isArray(e.hits) ? e.hits : [{ k: 1 }];
+    const sumBase = hits.filter((h) => !h.ifLow).reduce((a, h) => a + (h.k || 0), 0);
+    const sumFull = hits.reduce((a, h) => a + (h.k || 0), 0)
+      + (e.overchargeHit ? (e.overchargeHit.k || 0.16) * (e.overchargeHit.maxExtra || 5) : 0);
+    const base = e.fromAtk ? (ctx.cfg.dmg || 20) : (ctx.cfg.ult || 45);
+    const scale = e.fromAtk ? 1 : (ULT_SCALE[c.id] || 1);
+    const flat = typeof e.flat === 'number' ? e.flat : null;
+    const fmt = (sum) => {
+      let t = flat != null ? flat * sum : base * scale * sum;
+      if (e.crit) t *= 1 + e.crit * (RATES.critMul - 1);
+      return Math.round(t);
+    };
+    const lo = fmt(sumBase);
+    const txt = hits.length === 0
+      ? '—'
+      : ((sumFull > sumBase + 1e-6 ? `${lo}~${fmt(sumFull)}` : String(lo)) + (e.addShieldDmg ? '+护盾层数' : ''));
+    const line = e.anni ? Math.round(RATES.anni * e.anni * 100) : 0;
+    const burn = e.burn ? Math.round(RATES.burn * e.burn * 100) : 0;
+    const sh = (e.preShield || 0) + (e.shield || 0);
+    const tags = txt
+      + (e.guaranteedCharge ? `<u>(保底回能 +${e.guaranteedCharge})</u>` : '')
+      + (e.overchargeHit ? `<u>(超能最多+${e.overchargeHit.maxExtra}箭)</u>` : '')
+      + (e.lance ? `<u>(下 ${e.lance} 次普攻三连刺)</u>` : '')
+      + (e.counterStance ? `<u>(墨守 ${e.counterStance}回合 · 100%反击+${Math.round(RATES.moziCounterBoost * 100)}%)</u>` : '')
+      + (e.hitBuff && e.hitBuff.kind === 'freeze' ? `<u>(每段${Math.round(e.hitBuff.chance * 100)}%冻结)</u>` : '')
+      + (line ? `<u>(斩杀 ${line}%)</u>` : '')
+      + (burn ? `<u>(灼烧 ${burn}%)</u>` : '')
+      + (sh ? `<u>(护盾 ${Math.min(SHIELD_CAP, sh)})</u>` : '')
+      + (e.poison ? `<u>(剧毒 ${e.poison}层)</u>` : '')
+      + (e.momentum ? `<u>(气势暴击 +${Math.round(RATES.momentum * 100)}%)</u>` : '')
+      + (e.thorns ? `<u>(荆棘 ${Math.round(RATES.thorns * 100)}%×${e.thorns})</u>` : '')
+      + (e.yinyang ? `<u>(反转 ${e.yinyang})</u>` : '')
+      + (e.steal ? `<u>(夺能 ${e.steal})</u>` : '')
+      + (e.stealBuff ? `<u>(夺取增益 ${e.stealBuff}层)</u>` : '')
+      + (e.copyBuff ? `<u>(复制增益 ${e.copyBuff}层)</u>` : '')
+      + (e.weak ? `<u>(虚弱 ${e.weak})</u>` : '')
+      + (e.para ? `<u>(麻痹 ${e.para})</u>` : '')
+      + (e.selfStun ? `<u>(自眩晕 ${e.selfStun}回合)</u>` : '')
+      + (e.silence ? `<u>(静默 ${e.silence})</u>` : '')
+      + (e.randBless ? `<u>(随机增益×${e.randBless})</u>` : '')
+      + (e.tough ? `<u>(坚韧 ${e.tough})</u>` : '')
+      + (e.heal ? `<u>(回复 ${Math.round(e.heal * 100)}%)</u>` : '')
+      + (e.drain ? `<u>(吸血 ${Math.round(e.drain * 100)}%)</u>` : '')
+      + (e.immune ? `<u>(免疫 ${e.immune})</u>` : '')
+      + (e.advanceReform ? '<u>(推进汉化新政)</u>' : '')
+      + (e.yiji ? `<u>(遗计 ${e.yiji.turns}回合 · ${e.yiji.dmg}真伤)</u>` : '')
+      + (e.floodMul ? `<u>(泄洪 ×${e.floodMul})</u>` : '')
+      + (e.echoMul ? `<u>(水影重演 ${Math.round(e.echoMul * 100)}%)</u>` : '')
+      + (e.ledgerRate ? `<u>(清算录卷 ${Math.round(e.ledgerRate * 100)}%真伤)</u>` : '')
+      + (e.gooseUlt ? `<u>(进狂奏 / 狂奏中+${e.gooseUlt.bonusVolleyHits}雁)</u>` : '')
+      + (e.hareUlt ? `<u>(召满${e.hareUlt.fillTo}灵兔 · 每只冲锋+${e.hareUlt.chargeDmg}伤)</u>` : '')
+      + (e.inkUlt ? `<u>(首笔${e.inkUlt.firstDmg} · 70%衰减连笔至多${e.inkUlt.maxHits}笔)</u>` : '')
+      + (e.stealUlt ? `<u>(窃取敌大招 ${Math.round((e.stealUlt.mul || 1.15) * 100)}%威力)</u>` : '')
+      + (e.moxiDualUlt ? `<u>(红切蓝+${e.moxiDualUlt.redAddSilk || 3}裂帛 / 蓝切红引爆裂帛)</u>` : '')
+      + (e.sushiUlt ? `<u>(获身轻 / 持身轻时伤害升至${e.sushiUlt.boosted || 44})</u>` : '')
+      + (e.xishiFieldUlt ? `<u>(接下来${e.xishiFieldUlt.surgeTurns || 3}次沉溺层数×${e.xishiFieldUlt.surgeMul || 3})</u>` : '')
+      + (e.wanhuUlt ? `<u>(基础${e.wanhuUlt.base || 22} + 全部星箭蓄能，2题连对可达70)</u>` : '')
+      + (e.huatuoUlt ? `<u>(立即施加${e.huatuoUlt.addPlague || 5}层疫毒 · 满3层引爆${e.huatuoUlt.detonateDmg || 18}伤)</u>` : '')
+      + (e.diaochanUlt ? `<u>(施加${e.diaochanUlt.addCharm || 2}层离间 / 已有离间额外自伤${e.diaochanUlt.selfStrikeDmg || 14})</u>` : '')
+      + (e.yangUlt ? `<u>(送达1枚鲜荔 / 满3枚品荔伤+40%且回16%血)</u>` : '')
+      + (e.zhaoyunUlt ? `<u>(7段共28伤 · 坠落每层击飞+${e.zhaoyunUlt.fallDmgPerStack || 10}真实伤害)</u>` : '')
+      + (e.liubeiUlt ? `<u>(4段共20伤 · 印记增伤翻倍并同步叠印，随后清印)</u>` : '')
+      + (e.sunquanReset ? `<u>(重置少年锐气至 +${(c.pas && c.pas.sunquan && c.pas.sunquan.startBonus) || 120}%)</u>` : '')
+      + (e.yinlihuaUlt ? `<u>(召唤${e.yinlihuaUlt.add || 3}只幽蝶 · 满盈溢出触发齐射)</u>` : '')
+      + (e.songyingxingUlt ? `<u>(木傀暴走 2 段共 ${e.songyingxingUlt.base || 58} 伤后散架)</u>` : '')
+      + (e.yuefeiUlt ? `<u>(2 段共 ${e.yuefeiUlt.base || 26} 伤 · 逆风追加 ${e.yuefeiUlt.underdogDmg || 14} 伤并回 ${e.yuefeiUlt.underdogHeal || 8} 血)</u>` : '')
+      + (e.shexiangUlt ? '<u>(召回灵蛊造成等同成长值伤害并回复等量生命，随后重置重种)</u>' : '')
+      + (e.xiaochuoUlt ? `<u>(2 段共 ${e.xiaochuoUlt.base || 30} 伤 · 每层猎物追加 ${e.xiaochuoUlt.diveDmg || 7} 伤海东青俯冲)</u>` : '')
+      + (e.octavianUlt ? `<u>(${e.octavianUlt.base || 28} 伤 · 鹰旗前进 ${e.octavianUlt.push || 2} 格)</u>` : '')
+      + (e.hammurabiUlt ? `<u>(${e.hammurabiUlt.base || 26} 伤 · 未还债务 1:1 转伤上限 +${e.hammurabiUlt.bonusCap || 30})</u>` : '')
+      + (e.newtonUlt ? `<u>(基础 ${e.newtonUlt.base || 28} 伤 + 全部苹果质量伤害)</u>` : '')
+      + (e.cleopatraUlt ? `<u>(${e.cleopatraUlt.base || 26} 伤 · 圣蛇甩敌并推进 ${e.cleopatraUlt.advance || 2} 格)</u>` : '')
+      + (e.ashokaUlt ? `<u>(立1柱 · 基础 ${e.ashokaUlt.base || 17} + 每柱 ${e.ashokaUlt.perPillar || 7} 伤，满3柱共 ${(e.ashokaUlt.base || 17) + 3 * (e.ashokaUlt.perPillar || 7)} 伤)</u>` : '')
+      + (e.saladinUlt ? `<u>(3 段共 ${e.saladinUlt.base || 24} 伤 · 削减 ${e.saladinUlt.poiseBreak || 2} 格架势)</u>` : '')
+      + (e.hannibalUlt ? `<u>(${e.hannibalUlt.base || 22} 伤 · 召回战象并令奔踏象群立刻齐踏)</u>` : '')
+      + (e.joanUlt ? `<u>(${e.joanUlt.base || 24} 伤 · 下次普攻伤害 +${Math.round(((e.joanUlt.nextAtkMul || 1.6) - 1) * 100)}%)</u>` : '');
+    return `<div class="dex-num"><i>预估伤害</i>${tags}</div>`;
+  }
+
+  function dexCard(c, kind) {
+    const pasBox = c.pas
+      ? `<div class="dex-pas"><em>被动</em><b>${escHtml(c.pas.n)}</b><p>${escHtml(c.pas.d)}</p></div>`
+      : '';
+    const ultBox = c.ult
+      ? `<div class="dex-ult"><div class="dex-ult-head"><em>绝招</em><b>${escHtml(c.ult.n)}</b>`
+        + `<button type="button" class="dex-vfx-btn" data-vfx="${escHtml(c.id)}" data-kind="${escHtml(kind)}">▶ 预览特效</button></div>`
+        + `<p>${escHtml(c.ult.d || '')}</p>`
+        + (kind === 'hero' ? ultNumRow(c) : '') + '</div>'
+      : '<div class="dex-ult"><em>杂兵</em><b>无绝招</b><p>仅普通反击，充能 2 次释放「猛攻」（2 倍伤害）。</p></div>';
+    return `<div class="dex-item ${kind}${c.villain ? ' is-villain' : ''}${c.world ? ' is-world' : ''}">`
+      + `<div class="dex-por">${portraitImgHtml(c)}</div>`
+      + '<div class="dex-main">'
+      + `<div class="dex-name"><b>${escHtml(c.name)}</b>`
+      + (c.villain ? '<span class="dex-villain">反派</span>' : '')
+      + (c.world ? '<span class="dex-world">世界史</span>' : '')
+      + (c.era ? `<span>${escHtml(c.era)}</span>` : (c.en ? `<span>${escHtml(c.en)}</span>` : ''))
+      + (c.tag ? `<i class="dex-tag">${escHtml(c.tag)}</i>` : '') + '</div>'
+      + (c.bio ? `<div class="dex-bio">${escHtml(c.bio)}</div>` : '')
+      + pasBox + ultBox + '</div></div>';
+  }
+
+  function buildDex() {
+    const h = document.getElementById('dexHero');
+    const f = document.getElementById('dexFoe');
+    if (h) h.innerHTML = `<div class="dex-grid">${HEROES.map((c) => dexCard(c, 'hero')).join('')}</div>`;
+    if (f) f.innerHTML = `<div class="dex-grid">${FOES.map((c) => dexCard(c, 'foe')).join('')}</div>`;
+  }
+
+  function switchDex(name) {
+    document.querySelectorAll('[data-dex]').forEach((b) => b.classList.toggle('on', b.dataset.dex === name));
+    document.getElementById('dexHero')?.classList.toggle('on', name === 'hero');
+    document.getElementById('dexFoe')?.classList.toggle('on', name === 'foe');
+    const body = document.querySelector('#dex .set-body');
+    if (body) body.scrollTop = 0;
+  }
+
+  function previewUltVfx(charId, side = 1, forceBoss = false) {
+    const isBoss = forceBoss ? !!FOE_MAP[charId] : (!HERO_MAP[charId] && !!FOE_MAP[charId]);
+    const c = isBoss ? FOE_MAP[charId] : (HERO_MAP[charId] || FOE_MAP[charId]);
+    if (!c) return;
+    if (previewFormTimer) {
+      clearTimeout(previewFormTimer);
+      previewFormTimer = null;
+    }
+    previewCharId = charId;
+    previewSide = side;
+    previewIsBoss = isBoss;
+    const u = c.ult || { n: '绝招', d: '' };
+    const skinId = (!isBoss && ctx.getSkin) ? ctx.getSkin(side, charId) : 'default';
+    const skinObj = (!isBoss && skinId !== 'default') ? resolveHeroSkin(charId, skinId) : null;
+    const isGoldSkin = !!(skinObj && skinObj.tier === 'gold');
+    document.getElementById('vpSub').textContent = isGoldSkin
+      ? `${c.name} · ${skinObj.name} · 金皮专属视听预览`
+      : `${c.name} · 专属绝招视听预览`;
+    document.getElementById('vpTitle').textContent = u.n;
+    document.getElementById('vpDesc').textContent = u.d || '';
+    const artHtml = charImgHtml(c, skinId);
+    const dummyHtml = '<div class="vp-dummy">木桩目标</div>';
+    const leftNode = document.getElementById('vpLeft');
+    const rightNode = document.getElementById('vpRight');
+    // 左侧 P1 从左侧起手，右侧 P2 与 Boss 从右侧起手（立绘、变身/升空/隐身动画与绝招弹道必须落在同一侧）
+    const actorSide = (isBoss || side === 2) ? 2 : 1;
+    const actorNode = actorSide === 2 ? rightNode : leftNode;
+    const dummyNode = actorSide === 2 ? leftNode : rightNode;
+    leftNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'airborne-lift', 'airborne-slam');
+    rightNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'airborne-lift', 'airborne-slam');
+    actorNode.innerHTML = artHtml;
+    dummyNode.innerHTML = dummyHtml;
+    toggleOverlay('vfxPreviewModal', true);
+    ctx.audio.preloadForChars([charId], [skinId]);
+    ctx.audio.playUlt(charId, skinId);
+    const waves = charId === 'pingyang'
+      ? 8
+      : (charId === 'qinliangyu' ? 3 : ((u.e && u.e.hits && u.e.hits.length) || 5));
+    const vfxMs = charId === 'sushi'
+      ? 1960
+      : (charId === 'songyingxing' ? 2020 : ((charId === 'yinlihua' && skinId === 'seraph') ? 2150 : 1850));
+    ctx.vfx.play(charId, actorSide, actorSide === 1 ? 2 : 1, vfxMs, true, waves, { skinId });
+    // 妺喜大招试看：在双帛漩涡回卷爆开的瞬间（~1240ms）华丽切换为蓝态立绘！
+    if (charId === 'moxi' && !isBoss) {
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'moxi') return;
+        actorNode.innerHTML = charImgHtml(c, skinId, 'blue');
+        actorNode.classList.add('moxi-blue-aura');
+        actorNode.classList.remove('skin-pop');
+        void actorNode.offsetWidth;
+        actorNode.classList.add('skin-pop');
+      }, 1240);
+    } else if (charId === 'sushi' && !isBoss) {
+      // 苏轼大招试看：本体化作黑影隐身穿梭竹林，落地重斩后归位现身
+      actorNode.classList.add('sushi-vanish');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'sushi') return;
+        actorNode.classList.remove('sushi-vanish');
+      }, 1620);
+    } else if (charId === 'wanhu' && !isBoss) {
+      // 万户大招试看：点火冲出屏幕上沿飞天，星陨坠落后降回原位
+      actorNode.classList.add('wanhu-ascend');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'wanhu') return;
+        actorNode.classList.remove('wanhu-ascend');
+      }, 1480);
+    } else if (charId === 'zhaoyun' && !isBoss) {
+      // 赵云大招试看：本体化作银影（或苍穹龙骑圣光）隐身七探穿插，木桩挑空后重摔砸地
+      const vanishCls = skinId === 'knight' ? 'zhaoyun-knight-vanish' : 'zhaoyun-vanish';
+      actorNode.classList.add(vanishCls);
+      dummyNode.classList.add('airborne-lift');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'zhaoyun') return;
+        dummyNode.classList.remove('airborne-lift');
+        dummyNode.classList.add('airborne-slam');
+        setTimeout(() => {
+          dummyNode.classList.remove('airborne-slam');
+          actorNode.classList.remove('zhaoyun-vanish', 'zhaoyun-knight-vanish');
+        }, 380);
+      }, 1340);
+    } else if (charId === 'mengtian' && skinId === 'pharaoh' && !isBoss) {
+      actorNode.classList.add('mengtian-pharaoh-ult');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'mengtian') return;
+        actorNode.classList.remove('mengtian-pharaoh-ult');
+      }, 1680);
+    } else if (charId === 'liubei' && !isBoss) {
+      actorNode.classList.add('liubei-ult-stance');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'liubei') return;
+        actorNode.classList.remove('liubei-ult-stance');
+      }, 1680);
+    } else if (charId === 'sunquan' && !isBoss) {
+      actorNode.classList.add('sunquan-ult-rise');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'sunquan') return;
+        actorNode.classList.remove('sunquan-ult-rise');
+      }, 1680);
+    } else if (charId === 'yinlihua' && !isBoss) {
+      const ylhCls = skinId === 'seraph' ? 'yinlihua-seraph-ult' : 'yinlihua-levitate';
+      actorNode.classList.add(ylhCls);
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'yinlihua') return;
+        actorNode.classList.remove('yinlihua-levitate', 'yinlihua-seraph-ult');
+      }, skinId === 'seraph' ? 2150 : 1680);
+    } else if (charId === 'huatuo' && !isBoss) {
+      actorNode.classList.add('huatuo-ult-cast');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'huatuo') return;
+        actorNode.classList.remove('huatuo-ult-cast');
+      }, 1680);
+    } else if (charId === 'songyingxing' && !isBoss) {
+      actorNode.classList.add('songyingxing-ult');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'songyingxing') return;
+        actorNode.classList.remove('songyingxing-ult');
+      }, 2020);
+    } else if (charId === 'yuefei' && !isBoss) {
+      actorNode.classList.add('yuefei-ult');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'yuefei') return;
+        actorNode.classList.remove('yuefei-ult');
+      }, 1820);
+    } else if (charId === 'shexiang' && !isBoss) {
+      actorNode.classList.add('shexiang-ult');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'shexiang') return;
+        actorNode.classList.remove('shexiang-ult');
+      }, 1850);
+    } else if (charId === 'xiaochuo' && !isBoss) {
+      actorNode.classList.add('xiaochuo-ult');
+      previewFormTimer = setTimeout(() => {
+        previewFormTimer = null;
+        if (previewCharId !== 'xiaochuo') return;
+        actorNode.classList.remove('xiaochuo-ult');
+      }, 1850);
+    }
+  }
+
+  function closeVfxPreview() {
+    if (previewFormTimer) {
+      clearTimeout(previewFormTimer);
+      previewFormTimer = null;
+    }
+    const cls = ['moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'airborne-lift', 'airborne-slam'];
+    document.getElementById('vpLeft')?.classList.remove(...cls);
+    document.getElementById('vpRight')?.classList.remove(...cls);
+    ctx.vfx.stop();
+    toggleOverlay('vfxPreviewModal', false);
+  }
+
+  function renderThumbs() {
+    [1, 2].forEach((p) => {
+      const box = document.getElementById(`thumbs${p}`);
+      if (box) {
+        box.innerHTML = ROSTER_HEROES.map((c) => {
+          const isWip = !c.enabled && !!c.preview;
+          const isWorld = !!c.world;
+          const best = isWip ? 0 : ctx.recBest(c.id);
+          const skins = getHeroSkins(c.id);
+          const hasSkins = skins.length > 1;
+          const curSkin = ctx.getSkin ? ctx.getSkin(p, c.id) : 'default';
+          const titleTxt = isWip
+            ? `${c.name}${isWorld ? ' [世界史]' : ''} [开发中 · 仅供预览${hasSkins ? ' · 可预览皮肤' : ''}，暂不可出战]`
+            : `${c.name}${c.villain ? ' [反派]' : ''}${isWorld ? ' [世界史]' : ''} · ${c.tag || ''}${hasSkins ? ' · 可换肤' : ''}`;
+          return `<button type="button" class="thumb${c.villain ? ' is-villain' : ''}${isWorld ? ' is-world' : ''}${isWip ? ' is-wip' : ''}" data-p="${p}" data-id="${c.id}" title="${escHtml(titleTxt)}">`
+            + '<span class="th-inner">'
+            + portraitImgHtml(c, curSkin)
+            + '</span>'
+            + `<span class="th-name">${escHtml(c.name)}</span>`
+            + (best ? `<b class="rec-badge">${best}</b>` : '')
+            + '</button>';
+        }).join('');
+      }
+      const randBtn = document.getElementById(`randThumb${p}`);
+      if (randBtn) {
+        randBtn.innerHTML = '<span class="th-inner">'
+          + randomSilhouetteSvg(false)
+          + '</span>'
+          + '<span class="th-name">随机</span>';
+      }
+    });
+  }
+
+  function paintSub1() {
+    const box = document.getElementById('sub1');
+    const box2 = document.getElementById('sub2');
+    if (box) {
+      box.textContent = IS_PURE_TOUCH ? '左侧四象限触控作答' : '键盘 1 2 3 4 · 或点击左下四象限';
+    }
+    if (box2) {
+      box2.textContent = IS_PURE_TOUCH ? '右侧四象限触控作答' : '键盘 7 8 9 0 · 或点击右下四象限';
+    }
+  }
+
+  function setHeroTitleName(side, name) {
+    const el = document.getElementById(`nm${side}`);
+    if (!el) return;
+    el.textContent = name;
+    const len = Array.from(String(name || '')).length;
+    el.classList.remove('nm-len-4', 'nm-len-5', 'nm-len-6', 'nm-len-7');
+    if (len >= 7) el.classList.add('nm-len-7');
+    else if (len === 6) el.classList.add('nm-len-6');
+    else if (len === 5) el.classList.add('nm-len-5');
+    else if (len === 4) el.classList.add('nm-len-4');
+  }
+
+  function paintRandomCard(side, animateSwap = false) {
+    const colNode = document.getElementById(side === 1 ? 'selA' : 'selB');
+    if (colNode) {
+      colNode.classList.remove('is-villain', 'is-world', 'is-wip');
+      colNode.classList.add('is-random');
+    }
+    const standoff = document.querySelector('#start .standoff');
+    if (standoff) standoff.classList.remove(side === 1 ? 'v-p1' : 'v-p2', side === 1 ? 'w-p1' : 'w-p2');
+
+    const artBox = document.getElementById(`art${side}`);
+    if (artBox) {
+      artBox.innerHTML = randomSilhouetteSvg(true);
+      if (animateSwap) {
+        artBox.classList.remove('skin-pop');
+        void artBox.offsetWidth;
+        artBox.classList.add('skin-pop');
+      }
+    }
+    setHeroTitleName(side, '随机英杰');
+    const wm = document.getElementById(`wm${side}`);
+    if (wm) wm.textContent = '？';
+    const era = document.getElementById(`era${side}`);
+    if (era) {
+      era.classList.remove('is-gold-skin');
+      era.textContent = '命运抉择 · 角色与皮肤随机';
+    }
+    const tag = document.getElementById(`tag${side}`);
+    if (tag) tag.textContent = '全随机';
+    document.getElementById(`pas${side}`).textContent = '未知天赋';
+    const pd = document.getElementById(`pasDesc${side}`);
+    if (pd) pd.textContent = '双方锁定开战后，从全部英杰中随机抽取角色。';
+    const un = document.getElementById(`ultNm${side}`);
+    if (un) un.textContent = '未知绝招';
+    const ud = document.getElementById(`ultDesc${side}`);
+    if (ud) ud.textContent = '同时随机抽取该角色已上线皮肤（含经典与传说）。';
+    const prevBtn = document.getElementById(`prevUlt${side}`);
+    if (prevBtn) prevBtn.style.display = 'none';
+    const skinBar = document.getElementById(`skins${side}`);
+    if (skinBar) {
+      skinBar.style.display = 'none';
+      skinBar.innerHTML = '';
+    }
+  }
+
+  function paintPreviewCard(side, c, animateSwap = false) {
+    const skins = getHeroSkins(c.id);
+    const curSkinId = ctx.getSkin ? ctx.getSkin(side, c.id) : 'default';
+    const curSkin = resolveHeroSkin(c.id, curSkinId);
+    const isWorld = !!c.world;
+    const colNode = document.getElementById(side === 1 ? 'selA' : 'selB');
+    if (colNode) {
+      colNode.classList.remove('is-villain', 'is-random');
+      colNode.classList.toggle('is-world', isWorld);
+      colNode.classList.add('is-wip');
+    }
+    const standoff = document.querySelector('#start .standoff');
+    if (standoff) {
+      standoff.classList.remove(side === 1 ? 'v-p1' : 'v-p2');
+      standoff.classList.toggle(side === 1 ? 'w-p1' : 'w-p2', isWorld);
+    }
+
+    const artBox = document.getElementById(`art${side}`);
+    if (artBox) {
+      artBox.innerHTML = charImgHtml(c, curSkin.id);
+      if (animateSwap) {
+        artBox.classList.remove('skin-pop');
+        void artBox.offsetWidth;
+        artBox.classList.add('skin-pop');
+      }
+    }
+    setHeroTitleName(side, c.name);
+    const wm = document.getElementById(`wm${side}`);
+    if (wm) wm.textContent = c.name;
+    const era = document.getElementById(`era${side}`);
+    if (era) {
+      era.classList.remove('is-gold-skin');
+      era.textContent = curSkin.id !== 'default'
+        ? `${curSkin.series || '限定皮肤'} · ${curSkin.name}`
+        : (c.era || c.en || '');
+    }
+    const tag = document.getElementById(`tag${side}`);
+    if (tag) tag.textContent = isWorld ? '世界史 · 仅预览' : '开发中 · 仅预览';
+    document.getElementById(`pas${side}`).textContent = '开发中';
+    const pd = document.getElementById(`pasDesc${side}`);
+    if (pd) pd.textContent = '角色技能机制与数值正在制作打磨中，敬请期待。';
+    const un = document.getElementById(`ultNm${side}`);
+    if (un) un.textContent = '开发中';
+    const ud = document.getElementById(`ultDesc${side}`);
+    if (ud) ud.textContent = '当前仅开放立绘预览，暂不可出战，也不会被随机抽取。';
+    const prevBtn = document.getElementById(`prevUlt${side}`);
+    if (prevBtn) prevBtn.style.display = 'none';
+    const skinBar = document.getElementById(`skins${side}`);
+    if (skinBar) {
+      if (skins.length > 1) {
+        const cols = skins.length === 3 ? 3 : 2;
+        skinBar.style.display = 'flex';
+        skinBar.innerHTML = '<div class="skin-head"><span class="skin-lbl">皮肤预览</span><span class="skin-line"></span></div>'
+          + `<div class="skin-grid" style="--sc:${cols}">`
+          + skins.map((sk) => {
+            const isGold = sk.tier === 'gold';
+            const cls = `skin-pill${sk.id === curSkin.id ? ' on' : ''}${isGold ? ' is-gold' : ''}`;
+            return `<button type="button" class="${cls}" data-skin="${escHtml(sk.id)}" data-hero="${escHtml(c.id)}" title="${escHtml(sk.name)}（仅预览）">${sk.id !== 'default' ? '<i class="sk-star">✦</i>' : ''}<span>${escHtml(sk.name)}</span></button>`;
+          }).join('')
+          + '</div>';
+      } else {
+        skinBar.style.display = 'none';
+        skinBar.innerHTML = '';
+      }
+    }
+
+    // 同步该侧选人缩略图上的皮肤头像
+    const thumb = document.querySelector(`#thumbs${side} .thumb[data-id="${c.id}"]`);
+    if (thumb) {
+      const inner = thumb.querySelector('.th-inner');
+      if (inner) inner.innerHTML = portraitImgHtml(c, curSkin.id);
+    }
+  }
+
+  function paintHeroCard(side, c, animateSwap = false) {
+    const skins = getHeroSkins(c.id);
+    const curSkinId = ctx.getSkin ? ctx.getSkin(side, c.id) : 'default';
+    const curSkin = resolveHeroSkin(c.id, curSkinId);
+    const gk = getGoldSkinKey(c.id, curSkin.id);
+    if (gk) preloadGoldSkinSprites(gk);
+    if (animateSwap) ctx.audio.preloadForChars([c.id], [curSkin.id]);
+    const isVillain = !!c.villain;
+    const isWorld = !!c.world;
+    const colNode = document.getElementById(side === 1 ? 'selA' : 'selB');
+    if (colNode) {
+      colNode.classList.toggle('is-villain', isVillain);
+      colNode.classList.toggle('is-world', isWorld);
+      colNode.classList.remove('is-random', 'is-wip');
+    }
+    const prevBtn = document.getElementById(`prevUlt${side}`);
+    if (prevBtn) prevBtn.style.display = '';
+    const standoff = document.querySelector('#start .standoff');
+    if (standoff) {
+      standoff.classList.toggle(side === 1 ? 'v-p1' : 'v-p2', isVillain);
+      standoff.classList.toggle(side === 1 ? 'w-p1' : 'w-p2', isWorld);
+    }
+
+    const artBox = document.getElementById(`art${side}`);
+    if (artBox) {
+      artBox.innerHTML = charImgHtml(c, curSkin.id);
+      if (animateSwap) {
+        artBox.classList.remove('skin-pop');
+        void artBox.offsetWidth;
+        artBox.classList.add('skin-pop');
+      }
+    }
+    setHeroTitleName(side, c.name);
+    const wm = document.getElementById(`wm${side}`);
+    if (wm) wm.textContent = c.name;
+    const era = document.getElementById(`era${side}`);
+    if (era) {
+      const isGoldSkin = curSkin.tier === 'gold';
+      era.classList.toggle('is-gold-skin', isGoldSkin);
+      era.textContent = curSkin.id !== 'default'
+        ? `${curSkin.series || '限定皮肤'} · ${curSkin.name}`
+        : (c.era || c.en || '');
+    }
+    const tag = document.getElementById(`tag${side}`);
+    if (tag) tag.textContent = c.tag || '';
+    document.getElementById(`pas${side}`).textContent = c.pas ? c.pas.n : '无';
+    const pd = document.getElementById(`pasDesc${side}`);
+    if (pd) pd.textContent = c.pas ? c.pas.d : '';
+    const un = document.getElementById(`ultNm${side}`);
+    if (un) un.textContent = c.ult ? c.ult.n : '绝招';
+    const ud = document.getElementById(`ultDesc${side}`);
+    if (ud) ud.textContent = c.ult ? c.ult.d : '';
+
+    const skinBar = document.getElementById(`skins${side}`);
+    if (skinBar) {
+      if (skins.length > 1) {
+        const cols = skins.length === 3 ? 3 : 2;
+        skinBar.style.display = 'flex';
+        skinBar.innerHTML = '<div class="skin-head"><span class="skin-lbl">皮肤</span><span class="skin-line"></span></div>'
+          + `<div class="skin-grid" style="--sc:${cols}">`
+          + skins.map((sk) => {
+            const isGold = sk.tier === 'gold';
+            const cls = `skin-pill${sk.id === curSkin.id ? ' on' : ''}${isGold ? ' is-gold' : ''}`;
+            return `<button type="button" class="${cls}" data-skin="${escHtml(sk.id)}" data-hero="${escHtml(c.id)}" title="${escHtml(sk.name)}${isGold ? '（金皮）' : ''}">${sk.id !== 'default' ? '<i class="sk-star">✦</i>' : ''}<span>${escHtml(sk.name)}</span></button>`;
+          }).join('')
+          + '</div>';
+      } else {
+        skinBar.style.display = 'none';
+        skinBar.innerHTML = '';
+      }
+    }
+
+    // 同步该侧选人缩略图上的皮肤头像
+    const thumb = document.querySelector(`#thumbs${side} .thumb[data-id="${c.id}"]`);
+    if (thumb) {
+      const inner = thumb.querySelector('.th-inner');
+      if (inner) inner.innerHTML = portraitImgHtml(c, curSkin.id);
+    }
+  }
+
+  function syncStartBtnState() {
+    const wipPicks = [ctx.cfg.p1, ctx.cfg.p2]
+      .map((id) => PREVIEW_HERO_MAP[id])
+      .filter(Boolean);
+    const blocked = wipPicks.length > 0;
+    const startBtn = document.getElementById('startBtn');
+    const lbl = startBtn?.querySelector('.lb-main') || startBtn;
+    if (startBtn) {
+      startBtn.classList.toggle('is-wip-blocked', blocked);
+      startBtn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
+      startBtn.title = blocked ? '已选开发中角色（仅供预览），换选已上线英杰后即可开战' : '';
+    }
+    if (lbl) lbl.textContent = blocked ? '开发中' : '开始对战';
+
+    const note = document.getElementById('modeNote');
+    if (note) {
+      if (blocked) {
+        const names = [...new Set(wipPicks.map((c) => c.name))].join(' / ');
+        note.innerHTML = `<span class="wip-note">${escHtml(names)} · 换选后可开战</span>`;
+      } else {
+        const poolN = ctx.activeBank.pool || 0;
+        const takeN = ctx.cfg.pick > 0 ? Math.min(ctx.cfg.pick, poolN) : poolN;
+        const src = (ctx.cfg.pool === 'cart' && ctx.activeBank.mixed)
+          ? `混合卷 ${ctx.cfg.cart.length} 课 · <b>${takeN}</b> 题`
+          : `《<b>${escHtml(ctx.activeBank.title || '未命名')}</b>》· <b>${takeN}/${poolN}</b> 题`;
+        note.innerHTML = src;
+      }
+    }
+  }
+
+  function refreshSelection() {
+    const isRand1 = ctx.cfg.p1 === RANDOM_HERO_ID;
+    const isRand2 = ctx.cfg.p2 === RANDOM_HERO_ID;
+    const wip1 = PREVIEW_HERO_MAP[ctx.cfg.p1];
+    const wip2 = PREVIEW_HERO_MAP[ctx.cfg.p2];
+    if (isRand1) {
+      paintRandomCard(1);
+    } else if (wip1) {
+      paintPreviewCard(1, wip1);
+    } else {
+      const c1 = resolveHero(ctx.cfg.p1, 0);
+      if (ctx.cfg.p1 !== c1.id) ctx.cfg.p1 = c1.id;
+      paintHeroCard(1, c1);
+    }
+    if (isRand2) {
+      paintRandomCard(2);
+    } else if (wip2) {
+      paintPreviewCard(2, wip2);
+    } else {
+      const c2 = resolveHero(ctx.cfg.p2, 1);
+      if (ctx.cfg.p2 !== c2.id) ctx.cfg.p2 = c2.id;
+      paintHeroCard(2, c2);
+    }
+    paintSub1();
+    syncStartBtnState();
+    document.querySelectorAll('.thumb').forEach((t) => {
+      t.classList.toggle('on', ctx.cfg[`p${t.dataset.p}`] === t.dataset.id);
+    });
+    ctx.battleUI.syncIdleChars();
+  }
+
+  function refreshRecBadges() {
+    renderThumbs();
+    document.querySelectorAll('.thumb').forEach((t) => {
+      t.classList.toggle('on', ctx.cfg[`p${t.dataset.p}`] === t.dataset.id);
+    });
+    document.querySelectorAll('.thumbs').forEach((b) => {
+      b.classList.toggle('showrec', ctx.cfg.mode === 'endless');
+    });
+  }
+
+  function applyModeUI() {
+    ctx.cfg.mode = 'vs';
+    const card = document.getElementById('start');
+    card.classList.remove('endless');
+
+    const stage = document.getElementById('stage');
+    stage.classList.remove('endless-mode', 'endless');
+    document.getElementById('metaVs')?.classList.remove('hide');
+    document.getElementById('metaFoe')?.classList.add('hide');
+    document.querySelectorAll('.thumbs').forEach((b) => b.classList.remove('showrec'));
+
+    syncStartBtnState();
+
+    const lab = document.querySelector('#combo1 em');
+    if (lab) lab.textContent = '能量';
+    paintSub1();
+    ctx.battleUI.syncModeChrome();
+  }
+
+  function refreshTitle() {
+    document.title = APP_TITLE;
+    document.getElementById('titleCn').textContent = APP_TITLE;
+    document.getElementById('titleSub').textContent = ctx.activeBank.title || '华夏英杰';
+    applyModeUI();
+  }
+
+  function bindEvents() {
+    // 选人缩略图 + 随机卡委托
+    [1, 2].forEach((p) => {
+      const onSelectThumb = (e) => {
+        const t = e.target.closest('.thumb');
+        if (!t) return;
+        const id = t.dataset.id;
+        if (ctx.cfg[`p${p}`] === id) return;
+        ctx.cfg[`p${p}`] = id;
+        const isWip = !!PREVIEW_HERO_MAP[id];
+        if (!isWip) ctx.saveCfg();
+        refreshSelection();
+        if (ctx.cfg.mode === 'endless') applyModeUI();
+        if (id !== RANDOM_HERO_ID && !isWip) {
+          ctx.audio.preloadForChars([id], [ctx.getSkin(p, id)]);
+        }
+        ctx.audio.pick();
+      };
+      document.getElementById(`thumbs${p}`)?.addEventListener('click', onSelectThumb);
+      document.getElementById(`randThumb${p}`)?.addEventListener('click', onSelectThumb);
+    });
+
+    // 选人卡皮肤即时切换委托（P1 / P2 各自独立换装并持久化）
+    [1, 2].forEach((side) => {
+      const bar = document.getElementById(`skins${side}`);
+      bar?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-skin]');
+        if (!btn) return;
+        const heroId = btn.dataset.hero || ctx.cfg[`p${side}`];
+        const skinId = btn.dataset.skin;
+        if (ctx.getSkin(side, heroId) === skinId) return;
+        ctx.setSkin(side, heroId, skinId);
+        const wipHero = PREVIEW_HERO_MAP[heroId];
+        if (wipHero) {
+          paintPreviewCard(side, wipHero, true);
+        } else {
+          const c = resolveHero(heroId, side - 1);
+          paintHeroCard(side, c, true);
+          ctx.battleUI.syncIdleChars();
+        }
+        ctx.audio.pick();
+      });
+    });
+
+    // 选人卡直达绝招预览
+    document.getElementById('prevUlt1')?.addEventListener('click', () => {
+      if (ctx.cfg.p1 !== RANDOM_HERO_ID && !PREVIEW_HERO_MAP[ctx.cfg.p1]) previewUltVfx(ctx.cfg.p1, 1);
+    });
+    document.getElementById('prevUlt2')?.addEventListener('click', () => {
+      if (ctx.cfg.p2 !== RANDOM_HERO_ID && !PREVIEW_HERO_MAP[ctx.cfg.p2]) previewUltVfx(ctx.cfg.p2, 2);
+    });
+
+    // 顶部题库胶囊直达题库管理
+    document.getElementById('titleBankPill')?.addEventListener('click', () => {
+      ctx.settingsUI.ensureBuilt();
+      toggleOverlay('settings', true);
+      ctx.settingsUI.switchTab('bank');
+    });
+
+    // 模式切换委托
+    document.getElementById('modeRow')?.addEventListener('click', (e) => {
+      const b = e.target.closest('.mode-btn');
+      if (!b || ctx.cfg.mode === b.dataset.mode) return;
+      ctx.cfg.mode = b.dataset.mode;
+      ctx.saveCfg();
+      ctx.battleUI.setupIdle();
+      applyModeUI();
+      ctx.audio.pick();
+      if (b.dataset.mode === 'endless' && ctx.getEndlessSave()) {
+        setTimeout(() => ctx.battleUI.askResume(), 240);
+      }
+    });
+
+    // 图鉴事件委托
+    document.getElementById('openDex')?.addEventListener('click', () => {
+      buildDex();
+      switchDex('hero');
+      toggleOverlay('dex', true);
+    });
+    document.querySelectorAll('[data-dex]').forEach((b) => {
+      b.addEventListener('click', () => switchDex(b.dataset.dex));
+    });
+    document.getElementById('dex')?.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-vfx]');
+      if (!btn) return;
+      previewUltVfx(btn.dataset.vfx, 1, btn.dataset.kind === 'foe');
+    });
+
+    // 预览弹窗控制
+    document.getElementById('vpReplay')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (previewCharId) previewUltVfx(previewCharId, previewSide, previewIsBoss);
+    });
+    document.getElementById('vpClose')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeVfxPreview();
+    });
+    document.getElementById('vfxPreviewModal')?.addEventListener('click', (ev) => {
+      if (ev.target.classList.contains('dim')) closeVfxPreview();
+    });
+  }
+
+  return {
+    bindEvents,
+    renderThumbs,
+    refreshSelection,
+    refreshRecBadges,
+    applyModeUI,
+    refreshTitle,
+    closeVfxPreview,
+  };
+}

@@ -1,0 +1,786 @@
+'use strict';
+/**
+ * 历史大乱斗 · 文件级增量热更新引擎（主进程独立模块，零外部依赖）
+ *
+ * 设计红线与保障：
+ *   1. 严格白名单目录：只允许读写 app/、resources/app/、图片/、音效/、题库/，
+ *      永远不触碰 存档/、导出/、数据/ 与 Electron 可执行内核；
+ *   2. 严格防路径穿越：拒绝 ..、绝对路径、反斜杠混入、隐藏文件、非法文件名；
+ *   3. 多源国内镜像竞速与自动回退：拉取 manifest.json 时并行竞速最快可用节点，
+ *      单文件下载失败或 SHA-256 校验不匹配时自动切换其他镜像重试；
+ *   4. 两阶段原子更新：全部新增/变动文件先下载至暂存目录并 100% 通过 SHA-256 校验，
+ *      全部成功后再原子替换目标文件并清理白名单内已删除的旧文件，断网绝不损毁游戏；
+ *   5. 离线优先：无网或镜像超时时静默返回友好状态，绝不阻塞启动与正常离线游玩。
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ALLOWED_TOP_DIRS = Object.freeze(['app', 'resources/app', '图片', '音效', '题库']);
+
+const DEFAULT_UPDATE_CONFIG = Object.freeze({
+  owner: 'restday111',
+  repo: 'Historical-Melee-Class-Multimedia-Big-Screen-Game',
+  branch: 'main',
+  manifestPath: 'manifest.json',
+  mirrors: [
+    'https://gh-proxy.com/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
+    'https://ghfast.top/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
+    'https://raw.gitmirror.com/{owner}/{repo}/{ref}/{path}',
+    'https://ghproxy.net/https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
+    'https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}',
+  ],
+});
+
+/** 规范化并校验白名单相对路径（返回 POSIX 风格路径，非法返回 null） */
+function normalizeControlledPath(rel) {
+  if (typeof rel !== 'string') return null;
+  const cleaned = rel.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!cleaned || cleaned.includes('\0')) return null;
+  if (/^[a-zA-Z]:/.test(cleaned)) return null;
+  const segs = cleaned.split('/');
+  if (segs.some((s) => !s || s === '.' || s === '..')) return null;
+  // 拒绝隐藏文件或临时文件、密钥文件
+  const base = segs[segs.length - 1];
+  if (base.startsWith('.') || /\.tmp$/i.test(base) || /\.secret\.json$/i.test(base)) return null;
+  const okTop = ALLOWED_TOP_DIRS.some((dir) => cleaned.startsWith(`${dir}/`));
+  return okTop ? cleaned : null;
+}
+
+/** 校验路径是否安全落在 root 之下 */
+function resolveSafeTarget(rootDir, relPosix) {
+  const norm = normalizeControlledPath(relPosix);
+  if (!norm) return null;
+  const rootResolved = path.resolve(rootDir) + path.sep;
+  const full = path.resolve(rootDir, ...norm.split('/'));
+  if (!full.toLowerCase().startsWith(rootResolved.toLowerCase())) return null;
+  return { rel: norm, full };
+}
+
+/** 对相对路径按段 URL 编码（保留斜杠，确保中文路径在任意镜像站 100% 合法） */
+function encodeRelPath(relPosix) {
+  return String(relPosix).split('/').map((seg) => encodeURIComponent(seg)).join('/');
+}
+
+/** 根据镜像模板构建完整 URL */
+function buildMirrorUrl(template, { owner, repo, ref, relPath, cacheBust }) {
+  const url = String(template)
+    .replace(/\{owner\}/g, encodeURIComponent(owner))
+    .replace(/\{repo\}/g, encodeURIComponent(repo))
+    .replace(/\{ref\}/g, encodeURIComponent(ref))
+    .replace(/\{path\}/g, encodeRelPath(relPath));
+  if (!cacheBust) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}t=${cacheBust}`;
+}
+
+/** 从 URL 提取简短可读的节点域名 */
+function mirrorLabel(template) {
+  try {
+    const u = new URL(String(template).replace(/\{[^}]+\}/g, 'x'));
+    return u.hostname;
+  } catch {
+    return 'mirror';
+  }
+}
+
+/** 语义化版本号对比：a > b 返回 1，相等返回 0，a < b 返回 -1 */
+function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+
+/** 异步计算单个文件的 SHA-256 与字节大小 */
+function hashFileSha256(filePath) {
+  return new Promise((resolve, reject) => {
+    const h = crypto.createHash('sha256');
+    let size = 0;
+    const stream = fs.createReadStream(filePath);
+    stream.on('data', (chunk) => {
+      size += chunk.length;
+      h.update(chunk);
+    });
+    stream.on('error', reject);
+    stream.on('end', () => resolve({ sha256: h.digest('hex'), size }));
+  });
+}
+
+/** 扫描本地全部受控白名单文件（返回 Map<relPosix, { sha256, size }>） */
+async function scanControlledFiles(rootDir) {
+  const files = {};
+  async function walk(relPrefix) {
+    const fullDir = path.join(rootDir, ...relPrefix.split('/'));
+    let entries;
+    try {
+      entries = await fs.promises.readdir(fullDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      if (!ent.name || ent.name.startsWith('.')) continue;
+      const childRel = `${relPrefix}/${ent.name}`;
+      if (ent.isDirectory()) {
+        await walk(childRel);
+      } else if (ent.isFile()) {
+        const norm = normalizeControlledPath(childRel);
+        if (!norm) continue;
+        const full = path.join(rootDir, ...norm.split('/'));
+        const info = await hashFileSha256(full);
+        files[norm] = info;
+      }
+    }
+  }
+  for (const dir of ALLOWED_TOP_DIRS) {
+    await walk(dir);
+  }
+  return files;
+}
+
+/** 校验远程 manifest 结构是否合法，同时过滤掉任何非法路径 */
+function validateManifest(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('更新清单格式无效');
+  }
+  if (raw.schema !== 1) {
+    throw new Error(`不支持的清单协议版本: ${raw.schema}`);
+  }
+  if (typeof raw.version !== 'string' || !raw.version.trim()) {
+    throw new Error('更新清单缺少版本号');
+  }
+  if (!raw.files || typeof raw.files !== 'object' || Array.isArray(raw.files)) {
+    throw new Error('更新清单缺少文件列表');
+  }
+  const cleanFiles = {};
+  for (const [rel, meta] of Object.entries(raw.files)) {
+    const norm = normalizeControlledPath(rel);
+    if (!norm) {
+      throw new Error(`更新清单包含非法受控路径: ${rel}`);
+    }
+    if (!meta || typeof meta.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(meta.sha256)) {
+      throw new Error(`文件哈希格式非法: ${norm}`);
+    }
+    const size = Number(meta.size);
+    if (!Number.isFinite(size) || size < 0) {
+      throw new Error(`文件大小非法: ${norm}`);
+    }
+    cleanFiles[norm] = { sha256: meta.sha256.toLowerCase(), size };
+  }
+  if (!Object.keys(cleanFiles).length) {
+    throw new Error('更新清单文件列表为空');
+  }
+  const mirrors = Array.isArray(raw.mirrors)
+    ? raw.mirrors.filter((m) => typeof m === 'string' && /^https:\/\//i.test(m) && m.includes('{path}'))
+    : [];
+  const commit = (typeof raw.commit === 'string' && /^[a-f0-9]{7,40}$/i.test(raw.commit.trim()))
+    ? raw.commit.trim()
+    : '';
+  return {
+    schema: 1,
+    version: raw.version.trim(),
+    build: Number.isFinite(Number(raw.build)) ? Number(raw.build) : 0,
+    releasedAt: typeof raw.releasedAt === 'string' ? raw.releasedAt : '',
+    minRuntime: typeof raw.minRuntime === 'string' ? raw.minRuntime.trim() : '',
+    notes: typeof raw.notes === 'string' ? raw.notes : '',
+    commit,
+    mirrors,
+    files: cleanFiles,
+  };
+}
+
+/** 根据远程 manifest 与本地快照计算精确增量计划 */
+function computeUpdatePlan(localFiles, manifest) {
+  const toDownload = [];
+  let downloadBytes = 0;
+  let unchangedCount = 0;
+
+  for (const [rel, remote] of Object.entries(manifest.files)) {
+    const local = localFiles[rel];
+    if (local && local.sha256 === remote.sha256 && local.size === remote.size) {
+      unchangedCount += 1;
+    } else {
+      toDownload.push({
+        rel,
+        sha256: remote.sha256,
+        size: remote.size,
+        kind: local ? 'modify' : 'add',
+      });
+      downloadBytes += remote.size;
+    }
+  }
+
+  const toDelete = [];
+  for (const rel of Object.keys(localFiles)) {
+    if (!Object.prototype.hasOwnProperty.call(manifest.files, rel)) {
+      toDelete.push(rel);
+    }
+  }
+
+  // 小文件优先排序，让进度条起步更丝滑；大文件交错下载
+  toDownload.sort((a, b) => a.size - b.size || a.rel.localeCompare(b.rel));
+  toDelete.sort();
+
+  return {
+    toDownload,
+    toDelete,
+    downloadCount: toDownload.length,
+    deleteCount: toDelete.length,
+    unchangedCount,
+    totalFiles: Object.keys(manifest.files).length,
+    downloadBytes,
+    hasChanges: toDownload.length > 0 || toDelete.length > 0,
+  };
+}
+
+/** 带超时的 fetch 封装 */
+async function fetchWithTimeout(fetchImpl, url, timeoutMs, signal) {
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort(signal.reason || new Error('已取消'));
+  if (signal) {
+    if (signal.aborted) throw new Error('更新已取消');
+    signal.addEventListener('abort', onAbort, { once: true });
+  }
+  const timer = setTimeout(() => ctrl.abort(new Error(`请求超时 (${timeoutMs}ms)`)), timeoutMs);
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: ctrl.signal,
+      headers: {
+        'Cache-Control': 'no-cache',
+        'User-Agent': 'LishiDaluandou-Updater/1.0',
+      },
+    });
+    return res;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
+/** Windows 稳健原子覆盖（含杀毒软件文件锁短退避重试） */
+async function moveFileAtomic(src, dst) {
+  await fs.promises.mkdir(path.dirname(dst), { recursive: true });
+  let lastErr = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      await fs.promises.rename(src, dst);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (err && err.code === 'EXDEV') {
+        // 跨盘符降级：写到目标同目录 .tmp 再 rename
+        const sameDirTmp = `${dst}.${process.pid}.upd.tmp`;
+        await fs.promises.copyFile(src, sameDirTmp);
+        try {
+          await fs.promises.rename(sameDirTmp, dst);
+          await fs.promises.unlink(src).catch(() => {});
+          return;
+        } catch (e2) {
+          await fs.promises.unlink(sameDirTmp).catch(() => {});
+          lastErr = e2;
+        }
+      }
+      if (lastErr && (lastErr.code === 'EPERM' || lastErr.code === 'EBUSY' || lastErr.code === 'EACCES')) {
+        await new Promise((r) => setTimeout(r, 40 * (attempt + 1)));
+        continue;
+      }
+      break;
+    }
+  }
+  throw lastErr;
+}
+
+/** 清理删除旧文件后残留的空目录（严格限制在受控目录内部，不删白名单顶层目录本身） */
+async function pruneEmptyParents(rootDir, fullFilePath) {
+  const stopDirs = new Set(
+    ALLOWED_TOP_DIRS.map((d) => path.resolve(rootDir, ...d.split('/')).toLowerCase()),
+  );
+  let cur = path.dirname(fullFilePath);
+  for (let depth = 0; depth < 12; depth++) {
+    const low = path.resolve(cur).toLowerCase();
+    if (stopDirs.has(low) || low === path.resolve(rootDir).toLowerCase()) break;
+    try {
+      const items = await fs.promises.readdir(cur);
+      if (items.length > 0) break;
+      await fs.promises.rmdir(cur);
+      cur = path.dirname(cur);
+    } catch {
+      break;
+    }
+  }
+}
+
+/** 去重合并镜像列表 */
+function mergeMirrors(primary, fallback) {
+  const seen = new Set();
+  const out = [];
+  for (const list of [primary, fallback]) {
+    if (!Array.isArray(list)) continue;
+    for (const m of list) {
+      if (typeof m === 'string' && /^https:\/\//i.test(m) && !seen.has(m)) {
+        seen.add(m);
+        out.push(m);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * 创建更新器实例
+ * @param {object} opts
+ * @param {string} opts.rootDir 游戏根目录
+ * @param {string} opts.dataDir 数据目录（暂存更新文件，不触碰存档）
+ * @param {string} opts.currentVersion 当前应用版本号
+ * @param {string} opts.electronVersion 当前 Electron 运行时版本
+ * @param {function} [opts.log] 日志函数
+ * @param {function} [opts.fetchImpl] 可注入 fetch（供单元测试 mock）
+ * @param {object} [opts.configOverride] 可选配置覆写
+ */
+function createUpdater(opts) {
+  const rootDir = path.resolve(opts.rootDir);
+  const dataDir = path.resolve(opts.dataDir || path.join(rootDir, '数据'));
+  let currentVersion = String(opts.currentVersion || '0.5.0');
+  const electronVersion = String(opts.electronVersion || process.versions.electron || '0.0.0');
+  const log = typeof opts.log === 'function' ? opts.log : () => {};
+  const fetchImpl = typeof opts.fetchImpl === 'function' ? opts.fetchImpl : globalThis.fetch;
+
+  let lastCheck = null; // { manifest, plan, mirrors, fastMirror, checkedAt }
+  let activeJob = null; // { abortCtrl, promise }
+
+  /** 读取默认配置 + 可选的本地覆写 数据/updater-config.json */
+  function loadConfig() {
+    let extra = null;
+    try {
+      const cfgFile = path.join(dataDir, 'updater-config.json');
+      if (fs.existsSync(cfgFile)) {
+        const parsed = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+        if (parsed && typeof parsed === 'object') extra = parsed;
+      }
+    } catch {}
+    const merged = {
+      ...DEFAULT_UPDATE_CONFIG,
+      ...(extra || {}),
+      ...(opts.configOverride || {}),
+    };
+    merged.mirrors = mergeMirrors(
+      opts.configOverride && opts.configOverride.mirrors,
+      mergeMirrors(extra && extra.mirrors, DEFAULT_UPDATE_CONFIG.mirrors),
+    );
+    return merged;
+  }
+
+  /** 并行竞速拉取 manifest.json，返回最快合法响应与对应镜像模板 */
+  async function fetchManifestFastest(cfg, timeoutMs = 8000) {
+    const bust = Date.now();
+    const errors = [];
+
+    const racers = cfg.mirrors.map((tpl) => (async () => {
+      const url = buildMirrorUrl(tpl, {
+        owner: cfg.owner,
+        repo: cfg.repo,
+        ref: cfg.branch,
+        relPath: cfg.manifestPath,
+        cacheBust: bust,
+      });
+      const res = await fetchWithTimeout(fetchImpl, url, timeoutMs);
+      if (!res.ok) {
+        throw new Error(`${mirrorLabel(tpl)} HTTP ${res.status}`);
+      }
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`${mirrorLabel(tpl)} 返回非 JSON 内容`);
+      }
+      const manifest = validateManifest(json);
+      return { manifest, fastMirror: tpl };
+    })().catch((err) => {
+      errors.push(`${mirrorLabel(tpl)}: ${err && err.message ? err.message : String(err)}`);
+      throw err;
+    }));
+
+    try {
+      return await Promise.any(racers);
+    } catch {
+      const detail = errors.slice(0, 4).join('；');
+      const e = new Error(detail ? `无法连接更新服务器（${detail}）` : '无法连接更新服务器');
+      e.code = 'OFFLINE_OR_MIRROR_FAIL';
+      throw e;
+    }
+  }
+
+  /** 检查更新：拉取清单并对比本地全部白名单文件 SHA-256 */
+  async function checkForUpdate({ timeoutMs = 8000 } = {}) {
+    const cfg = loadConfig();
+    if (!cfg.owner || !cfg.repo) {
+      return {
+        ok: false,
+        status: 'unconfigured',
+        currentVersion,
+        error: '尚未配置更新仓库地址',
+      };
+    }
+
+    try {
+      const { manifest, fastMirror } = await fetchManifestFastest(cfg, timeoutMs);
+      const localFiles = await scanControlledFiles(rootDir);
+      const plan = computeUpdatePlan(localFiles, manifest);
+      const mirrors = mergeMirrors([fastMirror], mergeMirrors(manifest.mirrors, cfg.mirrors));
+
+      const runtimeTooOld = !!(
+        manifest.minRuntime
+        && electronVersion
+        && electronVersion !== '0.0.0'
+        && compareSemver(electronVersion, manifest.minRuntime) < 0
+      );
+
+      const hasUpdate = runtimeTooOld ? true : plan.hasChanges;
+
+      lastCheck = {
+        cfg,
+        manifest,
+        plan,
+        mirrors,
+        fastMirror,
+        checkedAt: new Date().toISOString(),
+      };
+
+      log(
+        `[Updater] 检查完成: local=${currentVersion} remote=${manifest.version} `
+        + `node=${mirrorLabel(fastMirror)} dl=${plan.downloadCount}(${plan.downloadBytes}B) del=${plan.deleteCount}`,
+      );
+
+      return {
+        ok: true,
+        status: runtimeTooOld ? 'runtime-upgrade' : (hasUpdate ? 'available' : 'up-to-date'),
+        currentVersion,
+        remoteVersion: manifest.version,
+        build: manifest.build,
+        releasedAt: manifest.releasedAt,
+        notes: manifest.notes,
+        minRuntime: manifest.minRuntime,
+        electronVersion,
+        mirrorHost: mirrorLabel(fastMirror),
+        downloadCount: plan.downloadCount,
+        deleteCount: plan.deleteCount,
+        unchangedCount: plan.unchangedCount,
+        totalFiles: plan.totalFiles,
+        downloadBytes: plan.downloadBytes,
+        hasUpdate,
+        runtimeTooOld,
+      };
+    } catch (err) {
+      const msg = (err && err.message) || String(err);
+      log(`[Updater] 检查失败: ${msg}`);
+      return {
+        ok: false,
+        status: 'error',
+        currentVersion,
+        error: msg,
+      };
+    }
+  }
+
+  /** 按镜像顺序尝试下载单个文件到临时路径并校验 SHA-256 */
+  async function downloadSingleFile(item, stagingDir, ctx, signal) {
+    const tmpPath = path.join(stagingDir, ...item.rel.split('/'));
+    await fs.promises.mkdir(path.dirname(tmpPath), { recursive: true });
+
+    // 优先使用 manifest.commit 锁定精确快照，杜绝 CDN 旧缓存
+    const ref = ctx.manifest.commit || ctx.cfg.branch;
+    const errors = [];
+
+    for (const tpl of ctx.mirrors) {
+      if (signal && signal.aborted) throw new Error('更新已取消');
+      const url = buildMirrorUrl(tpl, {
+        owner: ctx.cfg.owner,
+        repo: ctx.cfg.repo,
+        ref,
+        relPath: item.rel,
+        cacheBust: ctx.manifest.commit ? null : Date.now(),
+      });
+      try {
+        const res = await fetchWithTimeout(fetchImpl, url, 25000, signal);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const buf = Buffer.from(await res.arrayBuffer());
+        const digest = crypto.createHash('sha256').update(buf).digest('hex');
+        if (digest !== item.sha256) {
+          throw new Error(`SHA-256 不匹配 (期望 ${item.sha256.slice(0, 8)}，实得 ${digest.slice(0, 8)})`);
+        }
+        await fs.promises.writeFile(tmpPath, buf);
+        return { tmpPath, mirrorHost: mirrorLabel(tpl), bytes: buf.length };
+      } catch (err) {
+        if (signal && signal.aborted) throw new Error('更新已取消');
+        errors.push(`${mirrorLabel(tpl)}(${err && err.message ? err.message : err})`);
+      }
+    }
+
+    throw new Error(`下载失败 ${item.rel}：${errors.join('；')}`);
+  }
+
+  /** 检查根目录是否可写（防止 U 盘只读或 Program Files 无权限） */
+  async function verifyRootWritable() {
+    const probe = path.join(rootDir, 'app', `.upd-probe-${process.pid}`);
+    try {
+      await fs.promises.mkdir(path.dirname(probe), { recursive: true });
+      await fs.promises.writeFile(probe, 'ok');
+      await fs.promises.unlink(probe);
+      return null;
+    } catch (err) {
+      return (err && err.message) || String(err);
+    }
+  }
+
+  /**
+   * 执行增量下载、全量 SHA-256 校验与原子安装
+   * @param {function} onProgress 进度回调
+   */
+  async function applyUpdate(onProgress = () => {}) {
+    if (activeJob) {
+      return { ok: false, error: '已有更新任务正在进行中' };
+    }
+
+    const emit = (payload) => {
+      try { onProgress(payload); } catch {}
+    };
+
+    if (!lastCheck) {
+      const checkRes = await checkForUpdate();
+      if (!checkRes.ok) return checkRes;
+    }
+
+    const ctx = lastCheck;
+    if (!ctx || !ctx.plan) {
+      return { ok: false, error: '请先检查更新' };
+    }
+    if (
+      ctx.manifest.minRuntime
+      && electronVersion !== '0.0.0'
+      && compareSemver(electronVersion, ctx.manifest.minRuntime) < 0
+    ) {
+      return {
+        ok: false,
+        status: 'runtime-upgrade',
+        error: `新版本需要 Electron ${ctx.manifest.minRuntime} 及以上内核，请下载最新完整包覆盖安装。`,
+      };
+    }
+
+    if (!ctx.plan.hasChanges) {
+      return {
+        ok: true,
+        status: 'up-to-date',
+        version: ctx.manifest.version,
+        needsRestart: false,
+      };
+    }
+
+    const writeErr = await verifyRootWritable();
+    if (writeErr) {
+      return {
+        ok: false,
+        status: 'readonly',
+        error: `游戏目录当前无法写入（${writeErr}），请先复制到可写硬盘目录再更新。`,
+      };
+    }
+
+    const abortCtrl = new AbortController();
+    const stagingDir = path.join(dataDir, '更新暂存', `stage-${Date.now()}-${process.pid}`);
+
+    const run = async () => {
+      const totalFiles = ctx.plan.toDownload.length;
+      const totalBytes = ctx.plan.downloadBytes;
+      let doneFiles = 0;
+      let doneBytes = 0;
+      let currentMirror = mirrorLabel(ctx.fastMirror);
+      const stagedItems = [];
+
+      emit({
+        phase: 'downloading',
+        doneFiles: 0,
+        totalFiles,
+        doneBytes: 0,
+        totalBytes,
+        percent: totalFiles ? 0 : 85,
+        currentFile: '',
+        mirrorHost: currentMirror,
+      });
+
+      // 1. 并发下载并逐一验证 SHA-256（全部落盘暂存区，绝不动正式文件）
+      const queue = ctx.plan.toDownload.slice();
+      const concurrency = Math.min(4, Math.max(1, queue.length));
+
+      async function worker() {
+        while (queue.length > 0) {
+          if (abortCtrl.signal.aborted) throw new Error('更新已取消');
+          const item = queue.shift();
+          if (!item) break;
+          const res = await downloadSingleFile(item, stagingDir, ctx, abortCtrl.signal);
+          stagedItems.push({ item, tmpPath: res.tmpPath });
+          doneFiles += 1;
+          doneBytes += res.bytes;
+          currentMirror = res.mirrorHost;
+          const pct = totalBytes > 0
+            ? Math.min(90, Math.round((doneBytes / totalBytes) * 90))
+            : Math.min(90, Math.round((doneFiles / Math.max(1, totalFiles)) * 90));
+          emit({
+            phase: 'downloading',
+            doneFiles,
+            totalFiles,
+            doneBytes,
+            totalBytes,
+            percent: pct,
+            currentFile: item.rel,
+            mirrorHost: currentMirror,
+          });
+        }
+      }
+
+      if (totalFiles > 0) {
+        await Promise.all(Array.from({ length: concurrency }, () => worker()));
+      }
+
+      if (abortCtrl.signal.aborted) throw new Error('更新已取消');
+
+      // 2. 二次确认暂存文件完整后，原子覆盖到正式目录
+      emit({
+        phase: 'installing',
+        doneFiles,
+        totalFiles,
+        doneBytes,
+        totalBytes,
+        percent: 93,
+        currentFile: '正在校验并替换文件…',
+        mirrorHost: currentMirror,
+      });
+
+      for (const { item, tmpPath } of stagedItems) {
+        const target = resolveSafeTarget(rootDir, item.rel);
+        if (!target) throw new Error(`拒绝写入非法目标路径: ${item.rel}`);
+        await moveFileAtomic(tmpPath, target.full);
+      }
+
+      // 3. 删除白名单内已废弃的旧文件，并清理空目录
+      for (const rel of ctx.plan.toDelete) {
+        const target = resolveSafeTarget(rootDir, rel);
+        if (!target) continue;
+        try {
+          await fs.promises.unlink(target.full);
+          await pruneEmptyParents(rootDir, target.full);
+        } catch (err) {
+          log(`[Updater] 清理旧文件忽略 ${rel}: ${err && err.message}`);
+        }
+      }
+
+      // 4. 清理暂存目录并记录更新日志
+      await fs.promises.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+      try {
+        await fs.promises.mkdir(dataDir, { recursive: true });
+        await fs.promises.writeFile(
+          path.join(dataDir, 'last-update.json'),
+          JSON.stringify({
+            fromVersion: currentVersion,
+            toVersion: ctx.manifest.version,
+            build: ctx.manifest.build,
+            commit: ctx.manifest.commit,
+            downloaded: doneFiles,
+            deleted: ctx.plan.deleteCount,
+            updatedAt: new Date().toISOString(),
+          }, null, 2),
+          'utf8',
+        );
+      } catch {}
+
+      log(
+        `[Updater] 安装完成: ${currentVersion} -> ${ctx.manifest.version} `
+        + `(更新 ${doneFiles} 个文件 / 清理 ${ctx.plan.deleteCount} 个旧文件)`,
+      );
+
+      currentVersion = ctx.manifest.version;
+      lastCheck = null;
+
+      emit({
+        phase: 'done',
+        doneFiles,
+        totalFiles,
+        doneBytes,
+        totalBytes,
+        percent: 100,
+        currentFile: '更新完成，重启游戏后生效',
+        mirrorHost: currentMirror,
+      });
+
+      return {
+        ok: true,
+        status: 'updated',
+        version: ctx.manifest.version,
+        downloaded: doneFiles,
+        deleted: ctx.plan.deleteCount,
+        needsRestart: true,
+      };
+    };
+
+    activeJob = { abortCtrl };
+    try {
+      return await run();
+    } catch (err) {
+      await fs.promises.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+      const aborted = abortCtrl.signal.aborted;
+      const msg = aborted ? '已取消更新，本地文件未受影响' : ((err && err.message) || String(err));
+      log(`[Updater] 更新中止: ${msg}`);
+      emit({
+        phase: aborted ? 'cancelled' : 'error',
+        error: msg,
+      });
+      return {
+        ok: false,
+        status: aborted ? 'cancelled' : 'error',
+        error: msg,
+      };
+    } finally {
+      activeJob = null;
+    }
+  }
+
+  function cancelUpdate() {
+    if (activeJob && activeJob.abortCtrl) {
+      activeJob.abortCtrl.abort(new Error('用户取消更新'));
+      return true;
+    }
+    return false;
+  }
+
+  return {
+    checkForUpdate,
+    applyUpdate,
+    cancelUpdate,
+    getConfig: loadConfig,
+  };
+}
+
+module.exports = {
+  ALLOWED_TOP_DIRS,
+  DEFAULT_UPDATE_CONFIG,
+  normalizeControlledPath,
+  resolveSafeTarget,
+  encodeRelPath,
+  buildMirrorUrl,
+  compareSemver,
+  hashFileSha256,
+  scanControlledFiles,
+  validateManifest,
+  computeUpdatePlan,
+  createUpdater,
+};
