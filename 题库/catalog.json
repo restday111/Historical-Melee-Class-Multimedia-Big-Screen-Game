@@ -1,0 +1,1572 @@
+{
+ "version": 36,
+ "stages": [
+  {
+   "id": "junior",
+   "name": "初中",
+   "books": [
+    {
+     "id": "cz-ls-7s-2024",
+     "name": "中国历史 七年级上册",
+     "note": "统编版（人教版）· 2024 年秋",
+     "units": [
+      {
+       "id": "u1",
+       "name": "第一单元　史前时期：原始社会与中华文明的起源",
+       "lessons": [
+        {
+         "id": "cz-ls-01",
+         "no": 1,
+         "name": "远古时期的人类活动",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-02",
+         "no": 2,
+         "name": "原始农业与史前社会",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-03",
+         "no": 3,
+         "name": "中华文明的起源",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-u1-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u2",
+       "name": "第二单元　夏商周时期：奴隶制王朝的更替和向封建社会的过渡",
+       "lessons": [
+        {
+         "id": "cz-ls-04",
+         "no": 4,
+         "name": "夏商西周王朝的更替",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-05",
+         "no": 5,
+         "name": "动荡变化中的春秋时期",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-06",
+         "no": 6,
+         "name": "战国时期的社会变革",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-07",
+         "no": 7,
+         "name": "百家争鸣",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-08",
+         "no": 8,
+         "name": "夏商周时期的科技与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-u2-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u3",
+       "name": "第三单元　秦汉时期：统一多民族封建国家的建立和巩固",
+       "lessons": [
+        {
+         "id": "cz-ls-09",
+         "no": 9,
+         "name": "秦统一中国",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-10",
+         "no": 10,
+         "name": "秦末农民大起义",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-11",
+         "no": 11,
+         "name": "西汉建立和“文景之治”",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-12",
+         "no": 12,
+         "name": "大一统王朝的巩固",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-13",
+         "no": 13,
+         "name": "东汉的兴衰",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-14",
+         "no": 14,
+         "name": "丝绸之路的开通与经营西域",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-15",
+         "no": 15,
+         "name": "秦汉时期的科技与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-u3-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u4",
+       "name": "第四单元　三国两晋南北朝时期：政权分立与民族交融",
+       "lessons": [
+        {
+         "id": "cz-ls-16",
+         "no": 16,
+         "name": "三国鼎立",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-17",
+         "no": 17,
+         "name": "西晋的短暂统一和北方各族的内迁",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-18",
+         "no": 18,
+         "name": "东晋南朝政治和江南地区开发",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-19",
+         "no": 19,
+         "name": "北朝政治和北方民族大交融",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-20",
+         "no": 20,
+         "name": "三国两晋南北朝时期的科技与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-21",
+         "no": 21,
+         "name": "活动课　从考古发现看中华文明的起源",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-u4-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cz-ls-7x-2024",
+     "name": "中国历史 七年级下册",
+     "note": "统编版（人教版）· 2024 年秋",
+     "units": [
+      {
+       "id": "u1",
+       "name": "第一单元　隋唐时期：繁荣与开放的时代",
+       "lessons": [
+        {
+         "id": "cz-ls-7x-01",
+         "no": 1,
+         "name": "隋朝统一与灭亡",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-02",
+         "no": 2,
+         "name": "唐朝建立与“贞观之治”",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-03",
+         "no": 3,
+         "name": "“开元盛世”与唐朝经济的繁荣",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-04",
+         "no": 4,
+         "name": "安史之乱与唐朝衰亡",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-05",
+         "no": 5,
+         "name": "隋唐时期的民族交往与交融",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-06",
+         "no": 6,
+         "name": "隋唐时期的中外文化交流",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-07",
+         "no": 7,
+         "name": "隋唐时期的科技与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-u1-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u2",
+       "name": "第二单元　辽宋夏金元时期：民族关系发展和社会变化",
+       "lessons": [
+        {
+         "id": "cz-ls-7x-08",
+         "no": 8,
+         "name": "北宋的政治",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-09",
+         "no": 9,
+         "name": "辽、西夏与北宋并立",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-10",
+         "no": 10,
+         "name": "金与南宋对峙",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-11",
+         "no": 11,
+         "name": "元朝的建立与统一",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-12",
+         "no": 12,
+         "name": "辽宋夏金元时期经济的繁荣",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-13",
+         "no": 13,
+         "name": "辽宋夏金元时期的对外交流",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-14",
+         "no": 14,
+         "name": "辽宋夏金元时期的科技与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-u2-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u3",
+       "name": "第三单元　明清时期（至鸦片战争前）：统一多民族封建国家的巩固与发展",
+       "lessons": [
+        {
+         "id": "cz-ls-7x-15",
+         "no": 15,
+         "name": "明朝的统治",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-16",
+         "no": 16,
+         "name": "明朝的对外关系",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-17",
+         "no": 17,
+         "name": "明朝的灭亡和清朝的建立",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-18",
+         "no": 18,
+         "name": "清朝的边疆治理",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-19",
+         "no": 19,
+         "name": "清朝君主专制的强化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-20",
+         "no": 20,
+         "name": "明清时期社会经济的发展",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-21",
+         "no": 21,
+         "name": "明清时期的科技与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-22",
+         "no": 22,
+         "name": "活动课　我国传统节日的起源与传承",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-7x-u3-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cz-ls-8s-2024",
+     "name": "中国历史 八年级上册",
+     "note": "统编版（人教版）· 2025 年秋",
+     "units": [
+      {
+       "id": "u1",
+       "name": "第一单元　中国开始沦为半殖民地半封建社会",
+       "lessons": [
+        {
+         "id": "cz-ls-8s-01",
+         "no": 1,
+         "name": "鸦片战争",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-02",
+         "no": 2,
+         "name": "第二次鸦片战争",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-03",
+         "no": 3,
+         "name": "太平天国运动",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-u1-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u2",
+       "name": "第二单元　早期现代化的初步探索和民族危机加剧",
+       "lessons": [
+        {
+         "id": "cz-ls-8s-04",
+         "no": 4,
+         "name": "洋务运动和边疆危机",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-05",
+         "no": 5,
+         "name": "甲午中日战争与列强瓜分中国狂潮",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-06",
+         "no": 6,
+         "name": "戊戌变法",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-07",
+         "no": 7,
+         "name": "义和团运动和八国联军侵华",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-u2-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u3",
+       "name": "第三单元　资产阶级民主革命与中华民国的建立",
+       "lessons": [
+        {
+         "id": "cz-ls-8s-08",
+         "no": 8,
+         "name": "中国同盟会",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-09",
+         "no": 9,
+         "name": "辛亥革命",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-10",
+         "no": 10,
+         "name": "帝制复辟与军阀割据",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-u3-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u4",
+       "name": "第四单元　新民主主义革命的兴起",
+       "lessons": [
+        {
+         "id": "cz-ls-8s-11",
+         "no": 11,
+         "name": "五四运动",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-12",
+         "no": 12,
+         "name": "中国共产党诞生",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-u4-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u5",
+       "name": "第五单元　从国共合作到农村革命根据地的建立",
+       "lessons": [
+        {
+         "id": "cz-ls-8s-13",
+         "no": 13,
+         "name": "国共合作与北伐战争",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-14",
+         "no": 14,
+         "name": "毛泽东开辟井冈山道路",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-15",
+         "no": 15,
+         "name": "中国工农红军长征与遵义会议",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-u5-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u6",
+       "name": "第六单元　中华民族的抗日战争",
+       "lessons": [
+        {
+         "id": "cz-ls-8s-16",
+         "no": 16,
+         "name": "从九一八事变到西安事变",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-17",
+         "no": 17,
+         "name": "七七事变与全民族抗战",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-18",
+         "no": 18,
+         "name": "全民族抗战中的正面战场和敌后战场",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-19",
+         "no": 19,
+         "name": "抗日战争的胜利",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-u6-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u7",
+       "name": "第七单元　人民解放战争",
+       "lessons": [
+        {
+         "id": "cz-ls-8s-20",
+         "no": 20,
+         "name": "国民党挑起内战",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-21",
+         "no": 21,
+         "name": "人民解放战争的胜利",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8s-u7-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cz-ls-8x-2024",
+     "name": "中国历史 八年级下册",
+     "note": "统编版（人教版）· 2025 年秋",
+     "units": [
+      {
+       "id": "u1",
+       "name": "第一单元　中华人民共和国成立和社会主义制度建立",
+       "lessons": [
+        {
+         "id": "cz-ls-8x-01",
+         "no": 1,
+         "name": "中华人民共和国成立",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-02",
+         "no": 2,
+         "name": "巩固人民民主政权",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-03",
+         "no": 3,
+         "name": "社会主义制度建立",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-04",
+         "no": 4,
+         "name": "独立自主的和平外交",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-u1-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u2",
+       "name": "第二单元　社会主义建设道路的探索",
+       "lessons": [
+        {
+         "id": "cz-ls-8x-05",
+         "no": 5,
+         "name": "艰辛探索与曲折发展",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-06",
+         "no": 6,
+         "name": "社会主义建设的巨大成就和先锋模范",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-07",
+         "no": 7,
+         "name": "国防现代化起步和外交工作新突破",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-u2-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u3",
+       "name": "第三单元　改革开放与中国特色社会主义的开创",
+       "lessons": [
+        {
+         "id": "cz-ls-8x-08",
+         "no": 8,
+         "name": "伟大的历史转折",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-09",
+         "no": 9,
+         "name": "改革开放的起步",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-10",
+         "no": 10,
+         "name": "改革开放和社会主义现代化建设的全面展开",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-11",
+         "no": 11,
+         "name": "社会主义初级阶段基本路线",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-u3-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u4",
+       "name": "第四单元　中国特色社会主义迈向21世纪",
+       "lessons": [
+        {
+         "id": "cz-ls-8x-12",
+         "no": 12,
+         "name": "加快改革开放和社会主义现代化建设步伐",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-13",
+         "no": 13,
+         "name": "中国特色社会主义事业取得新成就",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-14",
+         "no": 14,
+         "name": "国防和外交工作新局面",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-u4-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u5",
+       "name": "第五单元　在新形势下坚持和发展中国特色社会主义",
+       "lessons": [
+        {
+         "id": "cz-ls-8x-15",
+         "no": 15,
+         "name": "开始全面建设小康社会",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-16",
+         "no": 16,
+         "name": "夺取全面建设小康社会新胜利",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-17",
+         "no": 17,
+         "name": "推进国防军队建设和外交工作",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-u5-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u6",
+       "name": "第六单元　中国特色社会主义进入新时代",
+       "lessons": [
+        {
+         "id": "cz-ls-8x-18",
+         "no": 18,
+         "name": "擘画中国梦宏伟蓝图",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-19",
+         "no": 19,
+         "name": "决胜全面建成小康社会",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-20",
+         "no": 20,
+         "name": "维护国家安全和推进祖国统一",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-21",
+         "no": 21,
+         "name": "构建人类命运共同体与中国特色大国外交",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-u6-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u7",
+       "name": "第七单元　全面建设社会主义现代化国家",
+       "lessons": [
+        {
+         "id": "cz-ls-8x-22",
+         "no": 22,
+         "name": "实现第一个百年奋斗目标",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-23",
+         "no": 23,
+         "name": "开启全面建设社会主义现代化国家新征程",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "cz-ls-8x-u7-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "senior",
+   "name": "高中",
+   "books": [
+    {
+     "id": "gz-ls-gyb-2024",
+     "name": "中外历史纲要（上）",
+     "note": "人教部编版 · 必修 · 2024 修订",
+     "units": [
+      {
+       "id": "u1",
+       "name": "第一单元　从中华文明起源到秦汉统一多民族封建国家的建立与巩固",
+       "lessons": [
+        {
+         "id": "gz-ls-01",
+         "no": 1,
+         "name": "中华文明的起源与早期国家",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-02",
+         "no": 2,
+         "name": "诸侯纷争与变法运动",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-03",
+         "no": 3,
+         "name": "秦统一多民族封建国家的建立",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-04",
+         "no": 4,
+         "name": "西汉与东汉——统一多民族封建国家的巩固",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u1-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u2",
+       "name": "第二单元　三国两晋南北朝的民族交融与隋唐统一多民族封建国家的发展",
+       "lessons": [
+        {
+         "id": "gz-ls-05",
+         "no": 5,
+         "name": "三国两晋南北朝的政权更迭与民族交融",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-06",
+         "no": 6,
+         "name": "从隋唐盛世到五代十国",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-07",
+         "no": 7,
+         "name": "隋唐制度的变化与创新",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-08",
+         "no": 8,
+         "name": "三国至隋唐的文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u2-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u3",
+       "name": "第三单元　辽宋夏金多民族政权的并立与元朝的统一",
+       "lessons": [
+        {
+         "id": "gz-ls-09",
+         "no": 9,
+         "name": "两宋的政治和军事",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-10",
+         "no": 10,
+         "name": "辽夏金元的统治",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-11",
+         "no": 11,
+         "name": "辽宋夏金元的经济、社会与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u3-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u4",
+       "name": "第四单元　明清中国版图的奠定与面临的挑战",
+       "lessons": [
+        {
+         "id": "gz-ls-12",
+         "no": 12,
+         "name": "从明朝建立到清军入关",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-13",
+         "no": 13,
+         "name": "清朝前中期的鼎盛与危机",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-14",
+         "no": 14,
+         "name": "明至清中叶的经济与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u4-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u5",
+       "name": "第五单元　晚清时期的内忧外患与救亡图存",
+       "lessons": [
+        {
+         "id": "gz-ls-15",
+         "no": 15,
+         "name": "两次鸦片战争",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-16",
+         "no": 16,
+         "name": "国家出路的探索与列强侵略的加剧",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-17",
+         "no": 17,
+         "name": "挽救民族危亡的斗争",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u5-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u6",
+       "name": "第六单元　辛亥革命与中华民国的建立",
+       "lessons": [
+        {
+         "id": "gz-ls-18",
+         "no": 18,
+         "name": "辛亥革命",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-19",
+         "no": 19,
+         "name": "北洋军阀统治时期的政治、经济与文化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u6-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u7",
+       "name": "第七单元　中国共产党成立与新民主主义革命兴起",
+       "lessons": [
+        {
+         "id": "gz-ls-20",
+         "no": 20,
+         "name": "五四运动与中国共产党的诞生",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-21",
+         "no": 21,
+         "name": "南京国民政府的统治和中国共产党开辟革命新道路",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u7-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u8",
+       "name": "第八单元　中华民族的抗日战争和人民解放战争",
+       "lessons": [
+        {
+         "id": "gz-ls-22",
+         "no": 22,
+         "name": "从局部抗战到全国抗战",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-23",
+         "no": 23,
+         "name": "全民族浴血奋战与抗日战争的胜利",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-24",
+         "no": 24,
+         "name": "人民解放战争",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u8-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u9",
+       "name": "第九单元　中华人民共和国成立和社会主义革命与建设",
+       "lessons": [
+        {
+         "id": "gz-ls-25",
+         "no": 25,
+         "name": "中华人民共和国成立和向社会主义的过渡",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-26",
+         "no": 26,
+         "name": "社会主义建设在探索中曲折发展",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u9-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u10",
+       "name": "第十单元　改革开放与社会主义现代化建设新时期",
+       "lessons": [
+        {
+         "id": "gz-ls-27",
+         "no": 27,
+         "name": "中国特色社会主义的开创与发展",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-28",
+         "no": 28,
+         "name": "改革开放和社会主义现代化建设的巨大成就",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u10-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u11",
+       "name": "第十一单元　中国特色社会主义新时代",
+       "lessons": [
+        {
+         "id": "gz-ls-29",
+         "no": 29,
+         "name": "中国特色社会主义进入新时代",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-30",
+         "no": 30,
+         "name": "新时代中国特色社会主义的伟大成就",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-u11-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gz-ls-gyx-2024",
+     "name": "中外历史纲要（下）",
+     "note": "人教部编版 · 必修 · 2024 修订",
+     "units": [
+      {
+       "id": "u1",
+       "name": "第一单元　古代文明的产生与发展",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-01",
+         "no": 1,
+         "name": "文明的产生与早期发展",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-02",
+         "no": 2,
+         "name": "古代世界的帝国与文明的交流",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u1-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u2",
+       "name": "第二单元　中古时期的世界",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-03",
+         "no": 3,
+         "name": "中古时期的欧洲",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-04",
+         "no": 4,
+         "name": "中古时期的亚洲",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-05",
+         "no": 5,
+         "name": "古代非洲与美洲",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u2-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u3",
+       "name": "第三单元　走向整体的世界",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-06",
+         "no": 6,
+         "name": "全球航路的开辟",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-07",
+         "no": 7,
+         "name": "全球联系的初步建立与世界格局的演变",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u3-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u4",
+       "name": "第四单元　资本主义制度的确立",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-08",
+         "no": 8,
+         "name": "欧洲的思想解放运动",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-09",
+         "no": 9,
+         "name": "资产阶级革命与资本主义制度的确立",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u4-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u5",
+       "name": "第五单元　工业革命与马克思主义的诞生",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-10",
+         "no": 10,
+         "name": "影响世界的工业革命",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-11",
+         "no": 11,
+         "name": "马克思主义的诞生与传播",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u5-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u6",
+       "name": "第六单元　世界殖民体系与亚非拉民族独立运动",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-12",
+         "no": 12,
+         "name": "资本主义世界殖民体系的形成",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-13",
+         "no": 13,
+         "name": "亚非拉民族独立运动",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u6-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u7",
+       "name": "第七单元　两次世界大战、十月革命与国际秩序的演变",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-14",
+         "no": 14,
+         "name": "第一次世界大战与战后国际秩序",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-15",
+         "no": 15,
+         "name": "十月革命的胜利与苏联的社会主义实践",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-16",
+         "no": 16,
+         "name": "亚非拉民族民主运动的高涨",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-17",
+         "no": 17,
+         "name": "第二次世界大战与战后国际秩序的形成",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u7-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u8",
+       "name": "第八单元　20世纪下半叶世界的新变化",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-18",
+         "no": 18,
+         "name": "冷战与国际格局的演变",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-19",
+         "no": 19,
+         "name": "资本主义国家的新变化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-20",
+         "no": 20,
+         "name": "社会主义国家的发展与变化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-21",
+         "no": 21,
+         "name": "世界殖民体系的瓦解与新兴国家的发展",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u8-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      },
+      {
+       "id": "u9",
+       "name": "第九单元　当代世界发展的特点与主要趋势",
+       "lessons": [
+        {
+         "id": "gz-ls-gyx-22",
+         "no": 22,
+         "name": "世界多极化与经济全球化",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-23",
+         "no": 23,
+         "name": "和平发展合作共赢的历史潮流",
+         "synth": false,
+         "count": 50
+        },
+        {
+         "id": "gz-ls-gyx-u9-c",
+         "no": 0,
+         "name": "单元综合·史料与史观",
+         "synth": true,
+         "count": 45
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
