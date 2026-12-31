@@ -1,12 +1,7 @@
-/**
- * 全实录棚录音频引擎（零电子合成音 / 零 MIDI 蜂鸣）
- *
- * 1. 战斗背景音乐：直接流式播放实录史诗战鼓音轨（battle_bgm / battle_bgm2），绝招释放期间自动闪避压低音量；
- * 2. 全量战斗与界面音效：全部采用经波形标定裁剪前导静音的实录 MP3，通过 Web Audio AudioBuffer 零延迟混音；
- * 3. 启动一次性异步预加载全部 33 条核心音轨，首击与绝招试看 100% 即刻生效。
- */
+import { goldScore } from '../vfx/legend-scenes.js';
+/** Web Audio 混音，按角色预加载实录与独立拟音。 */
 
-import { ATK_REAL_LAYERS, BGM_URLS, GOLD_ATK_LAYERS, GOLD_ULT_LAYERS, SFX_TRIM, SFX_URLS, ULT_REAL_LAYERS } from './sfx-config.js';
+import { ULT_MUSIC, ATK_REAL_LAYERS, BGM_URLS, GOLD_ATK_LAYERS, GOLD_ULT_LAYERS, SFX_TRIM, SFX_URLS, ULT_REAL_LAYERS } from './sfx-config.js';
 import { normalizeCharId } from '../data/id-migration.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -16,6 +11,9 @@ const BGM_DUCK_VOL = 0.11;
 export class AudioEngine {
   constructor() {
     this._ctx = null;
+    this._ultBus = null;
+    this._scoreBus = null;
+    this._ultSeq = 0;
     this._master = null;
     this._punchBus = null;
     this._muted = false;
@@ -41,6 +39,7 @@ export class AudioEngine {
 
   setMuted(flag) {
     this._muted = !!flag;
+    if(flag)this.stopUltAudio();
     if (this._master) {
       this._master.gain.value = this._muted ? 0 : 0.94;
     }
@@ -148,11 +147,17 @@ export class AudioEngine {
       if (atk) atk.forEach(([k]) => this._loadKey(k));
       const ult = (goldKey && GOLD_ULT_LAYERS[goldKey]) || ULT_REAL_LAYERS[id];
       if (ult) ult.forEach(([k]) => this._loadKey(k));
+      if (ULT_MUSIC[goldKey]) this._loadKey('music_'+goldKey);
+      if (goldKey === 'pingyang_gala') {
+        this._loadKey('fx_gala_shot');
+        this._loadKey('fx_gala_final');
+      }
+      if (goldKey === 'newton_deity') this._loadKey('fx_newton_deity_full');
       if (goldKey === 'yinlihua_seraph') {
+        this._loadKey('fx_yinlihua_seraph_open');
         this._loadKey('ylh_seraph_beam');
         this._loadKey('ylh_seraph_pillar');
-      } else if (goldKey === 'newton_deity') {
-        this._loadKey('nw_deity_ult_full');
+      
       }
     }
   }
@@ -179,7 +184,7 @@ export class AudioEngine {
     return p;
   }
 
-  _playBuffer(buf, { vol = 1, rate = 1, trim = 0, maxDurMs = 0, fadeMs = 0, bus = null } = {}) {
+  _playBuffer(buf, { vol = 1, rate = 1, trim = 0, maxDurMs = 0, fadeMs = 0, bus = null, startAt = 0 } = {}) {
     const c = this._ok();
     if (!c || !buf) return false;
     try {
@@ -189,7 +194,7 @@ export class AudioEngine {
       src.playbackRate.value = safeRate;
 
       const g = c.createGain();
-      const now = c.currentTime;
+      const now = Math.max(startAt, c.currentTime);
       const gainVal = Math.max(0.05, Math.min(2.0, vol));
       const startOff = Math.min(Math.max(0, trim || 0), Math.max(0, buf.duration - 0.12));
       const attackSec = startOff > 0.05 ? 0.014 : 0.005;
@@ -313,15 +318,15 @@ export class AudioEngine {
   }
 
   /** 大招/KO 期间柔和压低背景音乐，突出爆发音效 */
-  _duckBgm(ms = 2100) {
+  _duckBgm(ms = 2100, instrumental = false) {
     if (!this._bgmEl || this._muted || !this._bgmId) return;
-    this._bgmTargetVol = BGM_DUCK_VOL;
-    this._rampBgmVol(BGM_DUCK_VOL, 180);
+    this._bgmTargetVol = instrumental ? .025 : BGM_DUCK_VOL;
+    this._rampBgmVol(this._bgmTargetVol, instrumental ? 75 : 180);
     if (this._duckTimer) clearTimeout(this._duckTimer);
     this._duckTimer = setTimeout(() => {
       this._duckTimer = null;
+      this._bgmTargetVol = BGM_BASE_VOL;
       if (this._bgmEl && !this._muted && this._bgmId) {
-        this._bgmTargetVol = BGM_BASE_VOL;
         this._rampBgmVol(BGM_BASE_VOL, 500);
       }
     }, ms);
@@ -345,10 +350,43 @@ export class AudioEngine {
     const goldKey = (skinId && skinId !== 'default') ? `${id}_${skinId}` : '';
     const layers = (goldKey && GOLD_ATK_LAYERS[goldKey]) || ATK_REAL_LAYERS[id];
     if (layers && layers.length) {
-      this._scheduleLayers(layers, true);
+      this._scheduleLayers(layers, !GOLD_ATK_LAYERS[goldKey]);
       return;
     }
     this.hit();
+  }
+
+  stopUltAudio() {
+    this._ultSeq++;
+    const buses = [this._ultBus,this._scoreBus];
+    this._ultBus = this._scoreBus = null;
+    for (const bus of buses) {
+      if (!bus) continue;
+      bus.gain.setTargetAtTime(0, bus.context.currentTime, .009);
+      setTimeout(()=>bus.disconnect(), 75);
+    }
+  }
+
+  _legendAudio(layers) {
+    const c = this._ok();
+    if (!c) return;
+    const seq = this._ultSeq, start = c.currentTime;
+    const bus = c.createGain();
+    this._ultBus = bus;
+    const scoreBus = layers.some(([k])=>k.startsWith('music_')) ? c.createGain() : null;
+    this._scoreBus = scoreBus;
+    scoreBus?.connect(this._getMaster(c));
+    bus.connect(this._getPunchBus(c));
+    for (const [key, delay, vol, rate, maxDurMs, fadeMs] of layers) {
+      this._loadKey(key).then(buf=>{
+        if (!buf || this._muted || seq !== this._ultSeq) return;
+        const startAt = start + delay/1000;
+        const late = Math.max(0, c.currentTime-startAt);
+        const trim = (SFX_TRIM[key] || 0) + (late>.09 ? late*rate : 0);
+        // Keep music out of the impact EQ. Route both buses through the master mute.
+        if (trim < buf.duration) this._playBuffer(buf,{vol,rate,trim,maxDurMs,fadeMs,bus:key.startsWith('music_')?scoreBus:bus,startAt});
+      });
+    }
   }
 
   playUlt(rawCharId, skinId = 'default', opts = null) {
@@ -356,10 +394,36 @@ export class AudioEngine {
     const id = normalizeCharId(rawCharId);
     const goldKey = (skinId && skinId !== 'default') ? `${id}_${skinId}` : '';
     const useFullGold = !!(goldKey === 'newton_deity' && opts && opts.fullMass && GOLD_ULT_LAYERS.newton_deity_full);
-    this._duckBgm(useFullGold ? 3150 : 2450);
-    const layers = (useFullGold ? GOLD_ULT_LAYERS.newton_deity_full : null)
-      || (goldKey && GOLD_ULT_LAYERS[goldKey])
-      || ULT_REAL_LAYERS[id];
+    this.stopUltAudio();
+    const score=goldScore(goldKey, opts?.hits);
+    // Original musical phrases may continue after the combat animation.
+    const musicalTail = {caocao_santa: 3870, xiedaoyun_bluerose: 3740, xishi_modern: 3670, liuxiu_agent: 2880};
+    const cue = ULT_MUSIC[goldKey];
+    const cueRate = cue && goldKey==='pingyang_gala'
+      ? Math.max(.93,Math.min(1.10,goldScore(goldKey).ms/score.ms)) : 1;
+    const duckMs = useFullGold ? 3150 : musicalTail[goldKey] || score?.ms || 2450;
+    this._duckBgm(cue ? Math.max(duckMs, cue.ms/cueRate) : duckMs,
+      !!cue || !!musicalTail[goldKey] || useFullGold);
+    if (GOLD_ULT_LAYERS[goldKey]) {
+      const mix = [...GOLD_ULT_LAYERS[useFullGold ? 'newton_deity_full' : goldKey]];
+      if (goldKey==='yinlihua_seraph' && opts?.battleMs) {
+        // The battle controller already plays each real drone shot. No phantom salvos.
+        mix[0]=['fx_yinlihua_seraph_open',0,1,1];
+        if(opts.firePillar) mix.push(['ylh_seraph_pillar', Math.round(opts.battleMs*.616),1.04,1]);
+      }
+      if (goldKey==='pingyang_gala') {
+        for(let i=0;i<score.n;i++){
+          const end=i===score.n-1;
+          mix.push([end?'fx_gala_final':'fx_gala_shot',score.first+i*score.step-56,end?1.02:.76,end?1:1+(i%3)*.025]);
+        }
+      }
+      if (cue) {
+        mix.push(['music_'+goldKey,0,cue.gain,cueRate]);
+      }
+      this._legendAudio(mix);
+      return;
+    }
+    const layers = ULT_REAL_LAYERS[id];
     if (layers && layers.length) {
       this._scheduleLayers(layers, false);
       return;

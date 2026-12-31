@@ -1,11 +1,7 @@
 /**
  * 华夏英杰角色定义（单一数据源）
  *
- * 当前启用高清重制 20 英雄（enabled: true，且全员配备双皮肤）：
- *   李白、曹操、平阳昭公主、韩信、卫青、霍去病、武则天、刘秀、
- *   关羽、秦良玉、李清照、吕雉、独孤伽罗、诸葛亮、周瑜、长孙皇后、
- *   姬发、谢道韫、班昭、墨子
- * 其余 5 位角色完整保留定义并设为 enabled: false（逻辑隐藏），随时可一键重新开放。
+ * enabled 标记可出战角色，preview 标记仅供预览的角色。
  */
 
 export const ALL_HEROES = [
@@ -368,7 +364,7 @@ export const ALL_HEROES = [
   {
     id: 'dengsui', name: '邓绥', en: 'DENG SUI', era: '东汉 · 和熹太后', tag: '临朝·夺势',
     enabled: true, accent: '#34d399',
-    art: { stageScale: 1.12, cardScale: 1.10, cardY: 4, porPos: '50% 38%' },
+    art: { stageScale: 1.04, cardScale: 1.04, cardY: 0, porPos: '50% 38%' },
     bio: '东汉和熹皇后，临朝称制十六年，赈灾安民、兴办儒学、力挽东汉危局，史称“政非一己，克己奉公”。',
     ult: {
       n: '玉璧临朝', l: '临朝称制，权衡天下！',
@@ -993,6 +989,7 @@ export const HERO_SKINS = Object.freeze({
   wuzetian: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '摩登女皇', series: '现代风云' },
+    { id: 'mingtang', name: '万象明堂', series: '国风典藏', tier: 'gold', art: { stageScale: 1.12, cardScale: 1.10, cardY: 2 } },
   ],
   liuxiu: [
     { id: 'default', name: '经典原皮' },
@@ -1020,6 +1017,7 @@ export const HERO_SKINS = Object.freeze({
   dugujialuo: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '推理名探', series: '现代风云' },
+    { id: 'queen', name: '红心女皇', series: '奇幻异界', tier: 'gold', art: { stageScale: 1.12, cardScale: 1.10, cardY: 4 } },
   ],
   zhugeliang: [
     { id: 'default', name: '经典原皮' },
@@ -1068,7 +1066,7 @@ export const HERO_SKINS = Object.freeze({
   ],
   dengsui: [
     { id: 'default', name: '经典原皮' },
-    { id: 'modern', name: '星穹占星', series: '奇幻异界', art: { stageScale: 1.14, cardScale: 1.10, cardY: 4 } },
+    { id: 'modern', name: '星穹占星', series: '奇幻异界', art: { stageScale: 1.06, cardScale: 1.06, cardY: 0 } },
   ],
   tuobahong: [
     { id: 'default', name: '经典原皮' },
@@ -1138,7 +1136,7 @@ export const HERO_SKINS = Object.freeze({
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '塞纳画师', series: '现代风云', art: { stageScale: 1.04, cardScale: 1.04, cardY: 0 } },
     { id: 'elf', name: '精灵仙踪', series: '奇幻异界', tier: 'gold', art: { stageScale: 1.06, cardScale: 1.06, cardY: 0 } },
-    { id: 'nocturne', name: '紫月夜宴', series: '奇幻异界', tier: 'gold', hidden: true, art: { stageScale: 1.06, cardScale: 1.06, cardY: 0 } },
+    { id: 'nocturne', name: '紫月夜宴', series: '奇幻异界', tier: 'gold', art: { stageScale: 1.06, cardScale: 1.06, cardY: 0 } },
   ],
   zhaoyun: [
     { id: 'default', name: '经典原皮' },
@@ -1178,6 +1176,34 @@ export const HERO_SKINS = Object.freeze({
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '天启神学', series: '历史典藏', art: { stageScale: 1.16, cardScale: 1.12, cardY: 0 } },
     { id: 'deity', name: '神明与我', series: '奇幻异界', tier: 'gold', art: { stageScale: 1.18, cardScale: 1.08, cardY: 16 } },
+  ],
+  octavian: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '加冕典礼', series: '历史典藏', art: { stageScale: 1.14, cardScale: 1.12, cardY: 0 } },
+  ],
+  cleopatra: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '阿努比斯', series: '奇幻异界', art: { stageScale: 1.10, cardScale: 1.08, cardY: 2 } },
+  ],
+  hammurabi: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '法庭审判', series: '现代风云', art: { stageScale: 1.12, cardScale: 1.10, cardY: 4 } },
+  ],
+  joan: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '少女祈祷', series: '奇幻异界', art: { stageScale: 1.18, cardScale: 1.16, cardY: 4 } },
+  ],
+  hannibal: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '战争巨械', series: '奇幻异界', art: { stageScale: 1.16, cardScale: 1.14, cardY: 4 } },
+  ],
+  saladin: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '兰州拉面', series: '现代风云', art: { stageScale: 1.10, cardScale: 1.08, cardY: 2 } },
+  ],
+  ashoka: [
+    { id: 'default', name: '经典原皮' },
+    { id: 'modern', name: '在宝莱坞', series: '现代风云', art: { stageScale: 1.12, cardScale: 1.10, cardY: 2 } },
   ],
 });
 

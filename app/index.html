@@ -446,15 +446,16 @@
     </div>
   </div>
 
-  <!-- 绝招视听预览弹窗 -->
+  <!-- 绝招与皮肤视听预览弹窗 -->
   <div class="overlay" id="vfxPreviewModal">
     <div class="dim"></div>
     <div class="vp-card">
       <div class="vp-head">
-        <div>
+        <div class="vp-head-info">
           <div class="vp-sub" id="vpSub">专属绝招视听预览</div>
           <div class="vp-title" id="vpTitle">绝招</div>
         </div>
+        <div class="vp-skin-bar" id="vpSkinBar"></div>
         <button type="button" class="x-btn" id="vpClose">✕</button>
       </div>
       <div class="vp-stage">
@@ -463,7 +464,10 @@
       </div>
       <div class="vp-foot">
         <div class="vp-desc" id="vpDesc"></div>
-        <button type="button" class="big-btn small" id="vpReplay">↻ 重播特效</button>
+        <div class="vp-actions">
+          <button type="button" class="ghost-btn vp-atk-btn" id="vpPlayAtk">⚔ 普攻特效</button>
+          <button type="button" class="big-btn small" id="vpReplay">✦ 绝招特效</button>
+        </div>
       </div>
     </div>
   </div>

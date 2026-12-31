@@ -1,3 +1,4 @@
+import { goldScore } from '../vfx/legend-scenes.js';
 /**
  * 战斗舞台 UI 控制器
  * 消费 BattleEngine 产出的纯事件流，并通过 MatchScheduler 严格编排所有延时动画，
@@ -38,6 +39,8 @@ export function createBattleUI(ctx) {
   const scheduler = new MatchScheduler();
   let engine = null;
   let ultBusy = false;
+  let legendUlt = false;
+  let legendContact = false;
   let dmgLock = false;
   let panelHold = false;
   let curScene = HOME_SCENE;
@@ -137,7 +140,44 @@ export function createBattleUI(ctx) {
 
   /* ---------------- 视觉特效 ---------------- */
 
+  let previewOverride = null;
+  let previewTimers = [];
+
+  function schedulePreview(fn, delay) {
+    const id = setTimeout(() => {
+      previewTimers = previewTimers.filter((t) => t !== id);
+      fn();
+    }, delay);
+    previewTimers.push(id);
+    return id;
+  }
+
+  function clearPreviewTimers() {
+    for (const id of previewTimers) clearTimeout(id);
+    previewTimers = [];
+  }
+
+  function stopAttackPreview() {
+    clearPreviewTimers();
+    if (previewOverride) {
+      previewOverride = null;
+      if (el.fx) {
+        el.fx.classList.remove('preview-mode');
+        el.fx.innerHTML = '';
+      }
+      el.world?.classList.remove('shake-soft', 'shake-hard');
+      if (!engine || engine.state.phase === 'boot') {
+        scheduler.reset();
+      }
+    }
+    ctx.goldFx?.clear();
+    ctx.goldFx?.setPreviewMode(false);
+  }
+
   function fighterCenter(p) {
+    if (previewOverride && previewOverride.pos && previewOverride.pos[p]) {
+      return previewOverride.pos[p];
+    }
     const f = p === 1 ? el.f1 : el.f2;
     return {
       x: f.offsetLeft + f.offsetWidth * 0.50,
@@ -171,12 +211,20 @@ export function createBattleUI(ctx) {
   }
 
   function activeSkinId(side, heroId) {
+    if (previewOverride && side === previewOverride.side) {
+      return previewOverride.skinId || 'default';
+    }
     const hid = heroId || (engine && engine.state.chars && engine.state.chars[side] && engine.state.chars[side].id) || '';
     if (matchSkins[side]) return matchSkins[side];
     return (ctx.getSkin && hid) ? ctx.getSkin(side, hid) : 'default';
   }
 
   function activeGoldKey(side, heroId) {
+    if (previewOverride && side === previewOverride.side) {
+      const gk = getGoldSkinKey(heroId || previewOverride.charId, previewOverride.skinId || 'default');
+      if (gk) preloadGoldSkinSprites(gk);
+      return gk;
+    }
     const hid = heroId || (engine && engine.state.chars && engine.state.chars[side] && engine.state.chars[side].id) || '';
     const gk = getGoldSkinKey(hid, activeSkinId(side, hid));
     if (gk) preloadGoldSkinSprites(gk);
@@ -196,9 +244,9 @@ export function createBattleUI(ctx) {
 
   function spawnBurst(p, heavy = false, attackerSide = 0) {
     const srcSide = attackerSide || (p === 1 ? 2 : 1);
-    const gk = (engine && engine.state.mode === 'vs') || srcSide === 1 ? activeGoldKey(srcSide) : '';
+    const gk = (previewOverride || (engine && engine.state.mode === 'vs') || srcSide === 1) ? activeGoldKey(srcSide) : '';
     if (gk && ctx.goldFx) {
-      ctx.goldFx.playBurst(gk, p, heavy);
+      ctx.goldFx.playBurst(gk, p, heavy, previewOverride ? { isPreview: true } : {});
     }
     const pos = fighterCenter(p);
     const b = document.createElement('div');
@@ -1423,6 +1471,29 @@ export function createBattleUI(ctx) {
     }
     if (kind === 'hannibal') {
       // 汉尼拔：披甲战象踩碎冰霜冲击波轰踏
+      if (previewOverride) {
+        spawnSpriteFx('../图片/特效/大招/hannibal_elephant.webp', dst, {
+          w: 310,
+          sx: -350 * dir, sy: 16,
+          ex: 8 * dir, ey: 12,
+          ex2: 140 * dir, ey2: 8,
+          rot: 0, rot2: 0,
+          sc0: 0.72, sc1: 1.06, sc2: 1.12,
+          flip: dir < 0, dur: 460,
+          glow: 'rgba(186, 230, 253, 0.92)',
+        });
+        schedulePreview(() => {
+          if (!previewOverride) return;
+          spawnSpriteFx('../图片/特效/大招/hannibal_blizzard_stomp.webp', dst, {
+            w: 320,
+            sx: 0, sy: 44, ex: 0, ey: 34, ex2: 0, ey2: 26,
+            sc0: 0.52, sc1: 1.15, sc2: 1.26,
+            dur: 380, glow: 'rgba(125, 211, 252, 0.95)',
+          });
+          shake('soft');
+        }, 185);
+        return;
+      }
       ctx.backdrop?.triggerElephantWave(fromSide, foeSide, 1);
       return;
     }
@@ -1516,10 +1587,10 @@ export function createBattleUI(ctx) {
               isLastBig,
               withPillar: isLastBig && !ultBusy,
             });
-            ctx.audio.playSfxKey('ylh_seraph_beam', 1.18, 0.94 + i * 0.06);
+            ctx.audio.playSfxKey('ylh_seraph_beam', ultBusy ? .63 : .82, 0.94 + i * 0.06);
             if (isLastBig && !ultBusy) {
               scheduler.schedule(() => {
-                if (engine) ctx.audio.playSfxKey('ylh_seraph_pillar', 1.32, 1.0);
+                if (engine) ctx.audio.playSfxKey('ylh_seraph_pillar', 1.01, 1.0);
               }, 70, `ylh-pil-${fromSide}-${Date.now() % 1000}`);
             }
           } else {
@@ -1685,13 +1756,18 @@ export function createBattleUI(ctx) {
 
   function handleEngineEvent(ev) {
     if (ev.type === 'floatText') spawnDmg(ev.side, ev.text, ev.kind);
-    else if (ev.type === 'sfx') ctx.audio.play(ev.name);
+    else if (ev.type === 'sfx') {
+      // Dedicated effects already contain their own hits. Keep game state cues.
+      if (!(legendContact || (ultBusy && legendUlt)) || !['hit','crit','charge','dot','freeze'].includes(ev.name)) {
+        ctx.audio.play(ev.name);
+      }
+    }
     else if (ev.type === 'hurt') hurt(ev.side);
     else if (ev.type === 'strike') {
       const hid = engine && engine.state.chars[ev.side] ? engine.state.chars[ev.side].id : '';
       const gk = activeGoldKey(ev.side, hid);
       // 大招期间拥有专属本体演出的英雄/金皮禁止被 resolveUltHit 反复重放普攻动作
-      if (!(ultBusy && (['zhaoyun', 'liubei', 'sunquan', 'yinlihua', 'sushi', 'wanhu', 'songyingxing', 'yuefei', 'shexiang', 'xiaochuo', 'octavian', 'hammurabi', 'newton', 'cleopatra', 'ashoka', 'saladin', 'hannibal', 'joan'].includes(hid) || gk === 'mengtian_pharaoh'))) {
+      if (!(ultBusy && (legendUlt || ['zhaoyun', 'liubei', 'sunquan', 'yinlihua', 'sushi', 'wanhu', 'songyingxing', 'yuefei', 'shexiang', 'xiaochuo', 'octavian', 'hammurabi', 'newton', 'cleopatra', 'ashoka', 'saladin', 'hannibal', 'joan'].includes(hid) || gk === 'mengtian_pharaoh'))) {
         strike(ev.side);
       }
     }
@@ -2751,16 +2827,6 @@ export function createBattleUI(ctx) {
     }
   }
 
-  function pulseHuatuoField(ms = 1400) {
-    if (!el.huatuoField) return;
-    ensureHuatuoFieldImgs();
-    if (!el.huatuoField.classList.contains('on')) return;
-    el.huatuoField.classList.add('surged');
-    scheduler.schedule(() => {
-      el.huatuoField?.classList.remove('surged');
-    }, ms, 'huatuo-field-surge-end');
-  }
-
   function syncFields() {
     const inactive = !engine || engine.state.phase === 'boot' || engine.state.phase === 'over';
     if (inactive) {
@@ -3483,26 +3549,27 @@ export function createBattleUI(ctx) {
     const actorSkinId = !isFoeUlt ? activeSkinId(p, actor.id) : 'default';
     const stolenSkinId = (!isFoeUlt && plan.stolenFromId) ? activeSkinId(foe, plan.stolenFromId) : 'default';
     const ultAudioSkin = plan.stolenFromId ? stolenSkinId : actorSkinId;
+    legendUlt = !!getGoldSkinKey(effectiveUltId,ultAudioSkin);
     const isSeraphUlt = isYinlihuaUlt && ultAudioSkin === 'seraph';
     const isNewtonDeityUlt = isNewtonUlt && ultAudioSkin === 'deity';
+    const isDuguQueenUlt = !isFoeUlt && effectiveUltId === 'dugujialuo' && ultAudioSkin === 'queen';
+    const cine = !isFoeUlt && goldScore(effectiveUltId+'_'+ultAudioSkin, hits.length);
+    const isCinemaGoldFullUlt = isDuguQueenUlt || !!cine;
+    const isFullscreenCutinUlt = isNewtonFullUlt || isCinemaGoldFullUlt;
+    const wangFrenzyVolley = !!(effectiveUltId === 'wangzhaojun' && !isFoeUlt && (S.frenzy[p] || 0) > 0);
 
-    const hitDelay = isFoeUlt
-      ? (isBossVfx ? 820 : 700)
-      : (isNewtonFullUlt
-        ? (isNewtonDeityUlt ? 1720 : 1640)
-        : (isSushiUlt ? 1420 : (isWanhuUlt ? 1050 : (isNewtonUlt ? 940 : (isSongyingxingUlt ? 940 : 820)))));
-    const gap = multi
-      ? (isFoeUlt ? 250 : (isZhaoyunUlt ? 125 : (effectiveUltId === 'liubei' ? 185 : (isSongyingxingUlt ? 260 : 240))))
-      : 0;
-    const tailMs = isFoeUlt
-      ? (isBossVfx ? 840 : 520)
-      : (isNewtonFullUlt
-        ? (isNewtonDeityUlt ? 800 : 680)
-        : (isSushiUlt
-          ? 540
-          : (isSeraphUlt
-            ? Math.max(1330, 740 + estVolleys * 500)
-            : (isYinlihuaUlt ? Math.max(820, 420 + estVolleys * 480) : (isHuatuoUlt ? 1040 : (isSongyingxingUlt ? 820 : (isNewtonDeityUlt ? 980 : 860)))))));
+    const hitDelay = cine ? cine.first : isFoeUlt ? (isBossVfx ? 820 : 700)
+      : isNewtonFullUlt ? (isNewtonDeityUlt ? 1720 : 1640)
+      : isDuguQueenUlt ? 1400 : isSushiUlt ? 1420 : isWanhuUlt ? 1050
+      : isNewtonUlt || isSongyingxingUlt ? 940 : 820;
+    const gap = cine ? cine.step : !multi ? 0 : isFoeUlt ? 250 : isZhaoyunUlt ? 125
+      : effectiveUltId === 'liubei' ? 185 : isSongyingxingUlt ? 260 : 240;
+    const tailMs = cine ? cine.tail : isFoeUlt ? (isBossVfx ? 840 : 520)
+      : isNewtonFullUlt ? (isNewtonDeityUlt ? 800 : 680)
+      : isDuguQueenUlt ? 1100 : isSushiUlt ? 540
+      : isSeraphUlt ? Math.max(1330,740+estVolleys*500)
+      : isYinlihuaUlt ? Math.max(820,420+estVolleys*480)
+      : isHuatuoUlt ? 1040 : isSongyingxingUlt ? 820 : isNewtonDeityUlt ? 980 : 860;
     const vfxDur = hitDelay + Math.max(0, hits.length - 1) * gap + tailMs;
 
     ultBusy = true;
@@ -3514,7 +3581,7 @@ export function createBattleUI(ctx) {
 
     el.ult.classList.add('show');
     el.ult.classList.toggle('foe', !!isFoeUlt);
-    el.ult.classList.toggle('cutin-clear', !!isNewtonFullUlt);
+    el.ult.classList.toggle('cutin-clear', !!isFullscreenCutinUlt);
     el.ult.classList.remove('vfx-peak');
     const fl = el.ult.querySelector('.ult-flash');
     fl.style.animation = 'none';
@@ -3524,17 +3591,19 @@ export function createBattleUI(ctx) {
     ctx.audio.playUlt(
       isFoeUlt ? (isBossVfx ? S.foe.id : 'minion') : (plan.stolenFromId || actor.id),
       ultAudioSkin,
-      { fullMass: isNewtonFullUlt },
+      { fullMass: isNewtonFullUlt, hits:hits.length, battleMs:vfxDur,
+        firePillar:estVolleys>0 || !!plan.stolenFromId },
     );
     if (!isFoeUlt || isBossVfx) {
       ctx.vfx.play(actor.id, p, foe, vfxDur, false, hits.length, {
         skinId: actorSkinId,
         stolenFromId: plan.stolenFromId || '',
-        stolenSkinId,
+        stolenSkinId, matchedTimeline: !!cine,
         moxiTransformTo: plan.moxiTransformTo || '',
         sushiBoosted: !!plan.sushiBoosted,
         wanhuChargeUsed: plan.wanhuChargeUsed || 0,
         yangFullBurst: !!plan.yangFullBurst,
+        wangFrenzyVolley,
         yinlihuaWillFire: estVolleys > 0 || !!plan.stolenFromId,
         yinlihuaAfterCount: estAfterBf || 3,
         yuefeiUnderdog: !!plan.yuefeiUnderdog,
@@ -3543,6 +3612,7 @@ export function createBattleUI(ctx) {
         newtonFullMass: !!plan.newtonFullMass,
         ashokaPillars: plan.ashokaUltPillars || 2,
         ashokaEnlightened: !!plan.ashokaUltWasEnlightened,
+        duguFocusConsumed: plan.consumedFocus || 0,
       });
       if (isNewtonFullUlt) {
         // 火影级满质全屏奥义：0.64 撞击白炽闪爆 + 淡出回场结算高额伤害双拍联动
@@ -3550,11 +3620,16 @@ export function createBattleUI(ctx) {
           shake('hard');
           if (!isNewtonDeityUlt) ctx.audio.playSfxKey('metal_explosion', 1.22, 0.88);
         }, Math.round(vfxDur * 0.64), 'newton-supernova-boom');
+      } else if (isCinemaGoldFullUlt) {
+        const boomAt = cine ? cine.last : hitDelay;
+        scheduler.schedule(() => {
+          shake('hard');
+        }, boomAt, 'cinema-gold-boom');
       }
     }
     scheduler.schedule(() => {
       if (el.ult.classList.contains('show')) el.ult.classList.add('vfx-peak');
-    }, isNewtonFullUlt ? 220 : 380);
+    }, isFullscreenCutinUlt ? 220 : 380);
     shake('hard');
     if (!isFoeUlt) haptic(34, ctx.cfg.vibrate);
 
@@ -3839,7 +3914,10 @@ export function createBattleUI(ctx) {
         if (!engine) return;
         shake('soft');
         spawnBurst(res.foe, false, p);
-        engine.resolveNormalAttack(res.p, res.foe, { fastAnswer: res.fastAnswer, firstStrike: res.firstStrike });
+        legendContact = !!getGoldSkinKey(atkHeroId,atkSkinId);
+        try {
+          engine.resolveNormalAttack(res.p,res.foe,{fastAnswer:res.fastAnswer,firstStrike:res.firstStrike});
+        } finally { legendContact=false; }
         dmgLock = false;
         updateHUD();
         if (S.combo[p] > 0) comboPop(p, S.combo[p]);
@@ -4213,6 +4291,7 @@ export function createBattleUI(ctx) {
   }
 
   async function startGame(customItems = null) {
+    stopAttackPreview();
     if (checkWipSelectionBlocked()) return false;
     if (!Array.isArray(customItems)) {
       await ctx.refreshActiveBank(ctx.cfg.mode === 'endless');
@@ -4615,6 +4694,131 @@ export function createBattleUI(ctx) {
       buildDots();
       updateHUD();
     },
+    playAttackPreview(charId, skinId = 'default', actorSide = 1, callbacks = {}) {
+      stopAttackPreview();
+      const side = actorSide === 2 ? 2 : 1;
+      const foe = side === 1 ? 2 : 1;
+      const dir = side === 1 ? 1 : -1;
+      const spec = HERO_ATK_STYLE[charId] || HERO_ATK_STYLE.default;
+      const gk = getGoldSkinKey(charId, skinId);
+      if (gk) preloadGoldSkinSprites(gk);
+
+      previewOverride = {
+        side,
+        foe,
+        charId,
+        skinId: skinId || 'default',
+        pos: {
+          1: { x: 426, y: 472 },
+          2: { x: 1014, y: 472 },
+        },
+      };
+      el.fx?.classList.add('preview-mode');
+      ctx.goldFx?.setPreviewMode(true);
+      ctx.audio.preloadForChars([charId], [skinId || 'default']);
+      ctx.audio.playAttack(charId, skinId || 'default');
+
+      const dst = previewOverride.pos[foe];
+      let dur = spec.dur || 680;
+      let impact = spec.impact || 280;
+      if (gk === 'mengtian_pharaoh' || gk === 'zhaoyun_knight') dur = 840;
+      else if (gk === 'yinlihua_seraph') { dur = 920; impact = 360; }
+      else if (gk === 'newton_deity') dur = 700;
+
+      if (charId === 'wangxizhi') {
+        schedulePreview(() => {
+          if (!previewOverride) return;
+          spawnHeroSpecialFx('wangxizhi-chain', side, foe, { strokes: 3 });
+        }, 95);
+        dur = Math.max(dur, 860);
+      } else if (charId === 'liubei') {
+        [0, 1].forEach((idx) => {
+          const isRen = idx === 0;
+          const sdir = idx === 1 ? -dir : dir;
+          schedulePreview(() => {
+            if (!previewOverride) return;
+            spawnSpriteFx(atkVfxImg(isRen ? 'liubei_ren' : 'liubei_yi'), dst, {
+              w: 350,
+              sx: -190 * sdir, sy: idx === 1 ? 22 : -26,
+              ex: 34 * sdir, ey: idx === 1 ? -10 : 8,
+              ex2: 135 * sdir, ey2: idx === 1 ? -24 : 18,
+              rot: (idx === 1 ? -14 : 14) * sdir,
+              rot2: (idx === 1 ? -4 : 6) * sdir,
+              sc0: 0.56, sc1: 1.14, sc2: 1.26,
+              flip: sdir < 0, dur: 380,
+              glow: isRen ? 'rgba(45, 212, 191, 0.96)' : 'rgba(251, 191, 36, 0.96)',
+            });
+          }, 115 + idx * 165);
+        });
+      } else if (charId === 'songyingxing') {
+        const puppetKey = skinId === 'modern' ? 'songyingxing_modern_puppet' : 'songyingxing_puppet';
+        schedulePreview(() => {
+          if (!previewOverride) return;
+          spawnSpriteFx(atkVfxImg(puppetKey), dst, {
+            w: 220,
+            sx: -240 * dir, sy: -175,
+            ex: -12 * dir, ey: 14,
+            ex2: -36 * dir, ey2: -8,
+            rot: 10 * dir, rot2: -4 * dir,
+            sc0: 0.72, sc1: 1.08, sc2: 0.96,
+            flip: dir < 0, dur: 460,
+            glow: skinId === 'modern' ? 'rgba(52, 211, 153, 0.90)' : 'rgba(251, 191, 36, 0.90)',
+          });
+        }, 70);
+        schedulePreview(() => {
+          if (!previewOverride) return;
+          spawnConstructSlamFx(side, foe);
+          shake('soft');
+        }, 235);
+      } else if (charId === 'yinlihua' && gk === 'yinlihua_seraph') {
+        schedulePreview(() => {
+          if (!previewOverride) return;
+          ctx.goldFx?.playAttack('yinlihua_seraph', side, foe, { sub: 'summon', slotIdx: 0, isPreview: true });
+        }, 70);
+        schedulePreview(() => {
+          if (!previewOverride) return;
+          ctx.goldFx?.playAttack('yinlihua_seraph', side, foe, { sub: 'beamShot', isLastBig: true, isPreview: true });
+        }, 290);
+      } else {
+        if (spec.anim === 'backstab' && gk !== 'xiedaoyun_bluerose') {
+          schedulePreview(() => {
+            if (!previewOverride) return;
+            spawnBackstabSlash(foe);
+          }, Math.max(80, impact - 40));
+        }
+        if (spec.fx) {
+          schedulePreview(() => {
+            if (!previewOverride) return;
+            spawnHeroSpecialFx(spec.fx, side, foe);
+          }, spec.fxAt || 110);
+        } else if (gk && ctx.goldFx) {
+          schedulePreview(() => {
+            if (!previewOverride) return;
+            ctx.goldFx.playAttack(gk, side, foe, { isPreview: true });
+          }, Math.max(80, impact - 60));
+        }
+        if (spec.proj) {
+          schedulePreview(() => {
+            if (!previewOverride) return;
+            spawnProjectile(side, foe, spec.proj);
+          }, spec.projAt || 100);
+        }
+      }
+
+      schedulePreview(() => {
+        if (!previewOverride) return;
+        spawnBurst(foe, false, side);
+        if (callbacks.onImpact) callbacks.onImpact();
+      }, impact);
+
+      schedulePreview(() => {
+        stopAttackPreview();
+        if (callbacks.onDone) callbacks.onDone();
+      }, dur + 520);
+
+      return { anim: spec.anim || 'cast', dur, impact };
+    },
+    stopAttackPreview,
     getEngine: () => engine,
   };
 }

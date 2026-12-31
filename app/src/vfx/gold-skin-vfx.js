@@ -1,8 +1,9 @@
+import { playScene } from './legend-scenes.js';
 /**
- * 12 款金皮专属「高清贴图 + 精细化手绘矢量粒子」融合特效引擎
+ * 金皮专属「高清贴图 + 精细化手绘矢量粒子」融合特效引擎
  *
  * 架构亮点：
- *   1. 每款金皮融合 2~4 张专属透明通道高清 PNG（总计 27 张）与 28 种精细化程序矢量微粒；
+ *   1. 按需加载 PNG 和 WebP 贴图，与程序绘制的矢量粒子合成；
  *   2. 包含三套子引擎：
  *      - renderGoldUlt()：大招高清贴图 + 多阶段矢量粒子编排（选人试看、实战与王莽偷大同步生效）；
  *      - GoldStageFxEngine：普攻 / 被动连击 / 协战 / 暴击受击 60fps 高清贴图+微粒画布；
@@ -26,13 +27,134 @@ export const GOLD_SKIN_KEYS = Object.freeze(new Set([
   'xishi_modern',
   'diaochan_fallen',
   'yangyuhuan_elf',
+  'yangyuhuan_nocturne',
   'zhugeliang_dragon',
   'liuxiu_agent',
   'mengtian_pharaoh',
   'zhaoyun_knight',
   'yinlihua_seraph',
   'newton_deity',
+  'wuzetian_mingtang',
+  'dugujialuo_queen',
 ]));
+
+/** 武则天传说皮【国风典藏·万象明堂】7 张全屏奥义高定 WebP 贴图列表 */
+export const WUZETIAN_MINGTANG_SPRITE_NAMES = Object.freeze([
+  'wuzetian_mingtang_domain_bg',
+  'wuzetian_mingtang_cutin',
+  'wuzetian_mingtang_halo',
+  'wuzetian_mingtang_pagoda',
+  'wuzetian_mingtang_beam',
+  'wuzetian_mingtang_burst',
+  'wuzetian_mingtang_petal',
+]);
+
+/** 独孤伽罗传说皮【奇幻异界·红心女皇】8 张全屏奥义高定 WebP 贴图列表 */
+export const DUGU_QUEEN_SPRITE_NAMES = Object.freeze([
+  'dugu_queen_domain_bg',
+  'dugu_queen_cutin',
+  'dugu_queen_card_ace',
+  'dugu_queen_card_fan',
+  'dugu_queen_crest',
+  'dugu_queen_slash',
+  'dugu_queen_burst',
+  'dugu_queen_rose',
+]);
+
+/** 杨玉环传说皮【奇幻异界·紫月夜宴】7 张普攻+全屏奥义高定 WebP 贴图列表 */
+export const YYH_NOCTURNE_SPRITE_NAMES = Object.freeze([
+  'yyh_nocturne_domain_bg',
+  'yyh_nocturne_cutin',
+  'yyh_nocturne_atk',
+  'yyh_nocturne_crescent',
+  'yyh_nocturne_burst',
+  'yyh_nocturne_shard',
+  'yyh_nocturne_rose',
+]);
+
+/** 杨玉环传说皮【奇幻异界·精灵仙踪】5 张全屏奥义高定 WebP 贴图列表 */
+export const YYH_ELF_FULLULT_SPRITE_NAMES = Object.freeze([
+  'yyh_elf_domain_bg',
+  'yyh_elf_cutin',
+  'yyh_elf_apple',
+  'yyh_elf_swarm',
+  'yyh_elf_burst',
+]);
+
+/** 王昭君传说皮【奇幻异界·紫夜魔女】5 张全屏奥义高定 WebP 贴图列表 */
+export const WZJ_WITCH_FULLULT_SPRITE_NAMES = Object.freeze([
+  'wzj_witch_domain_bg',
+  'wzj_witch_cutin',
+  'wzj_witch_circle',
+  'wzj_witch_comet',
+  'wzj_witch_burst',
+]);
+
+/** 貂蝉传说皮【奇幻异界·堕落之翼】5 张全屏奥义高定 WebP 贴图列表 */
+export const DC_FALLEN_FULLULT_SPRITE_NAMES = Object.freeze([
+  'dc_fallen_domain_bg',
+  'dc_fallen_cutin',
+  'dc_fallen_slash',
+  'dc_fallen_halo_burst',
+  'dc_fallen_feather',
+]);
+
+/** 周瑜传说皮【奇幻异界·修罗炼狱】5 张全屏奥义高定 WebP 贴图列表 */
+export const ZY_ASURA_FULLULT_SPRITE_NAMES = Object.freeze([
+  'zy_asura_domain_bg',
+  'zy_asura_cutin',
+  'zy_asura_cleave',
+  'zy_asura_eruption',
+  'zy_asura_lily',
+]);
+
+/** 诸葛亮传说皮【神话典藏·御龙九霄】5 张全屏奥义高定 WebP 贴图列表 */
+export const ZGL_DRAGON_FULLULT_SPRITE_NAMES = Object.freeze([
+  'zgl_dragon_domain_bg',
+  'zgl_dragon_cutin',
+  'zgl_dragon_bagua',
+  'zgl_dragon_sweep',
+  'zgl_dragon_burst',
+]);
+
+/** 平阳昭公主传说皮【盛装舞会】4 张全屏奥义高定 WebP 贴图列表 */
+export const PINGYANG_GALA_FULLULT_SPRITE_NAMES = Object.freeze([
+  'pingyang_gala_ballroom',
+  'pingyang_gala_cutin',
+  'pingyang_gala_fracture',
+  'pingyang_gala_muzzle',
+]);
+
+/** 谢道韫传说皮【蓝玫瑰花房】4 张全屏奥义高定 WebP 贴图列表 */
+export const XIEDAOYUN_BLUEROSE_FULLULT_SPRITE_NAMES = Object.freeze([
+  'xiedaoyun_bluerose_crystal',
+  'xiedaoyun_bluerose_cutin',
+  'xiedaoyun_bluerose_glasshouse',
+  'xiedaoyun_bluerose_shard',
+]);
+
+/** 西施传说皮【现代茶话】4 张全屏奥义高定 WebP 贴图列表 */
+export const XISHI_MODERN_FULLULT_SPRITE_NAMES = Object.freeze([
+  'xishi_modern_cutin',
+  'xishi_modern_dial',
+  'xishi_modern_gallery',
+  'xishi_modern_tea',
+]);
+
+/** 全量电影级全屏传说金皮独立 WebP 贴图分组清单（供发版校验与单测自动巡检） */
+export const ALL_CINEMA_GOLD_WEBP_GROUPS = Object.freeze([
+  { label: '武则天金皮特效', names: WUZETIAN_MINGTANG_SPRITE_NAMES },
+  { label: '独孤伽罗金皮特效', names: DUGU_QUEEN_SPRITE_NAMES },
+  { label: '杨玉环·紫月夜宴特效', names: YYH_NOCTURNE_SPRITE_NAMES },
+  { label: '杨玉环·精灵仙踪全屏特效', names: YYH_ELF_FULLULT_SPRITE_NAMES },
+  { label: '王昭君·紫夜魔女全屏特效', names: WZJ_WITCH_FULLULT_SPRITE_NAMES },
+  { label: '貂蝉·堕落之翼全屏特效', names: DC_FALLEN_FULLULT_SPRITE_NAMES },
+  { label: '周瑜·修罗炼狱全屏特效', names: ZY_ASURA_FULLULT_SPRITE_NAMES },
+  { label: '诸葛亮·御龙九霄全屏特效', names: ZGL_DRAGON_FULLULT_SPRITE_NAMES },
+  { label: '平阳昭公主·盛装全屏特效', names: PINGYANG_GALA_FULLULT_SPRITE_NAMES },
+  { label: '谢道韫·蓝玫瑰全屏特效', names: XIEDAOYUN_BLUEROSE_FULLULT_SPRITE_NAMES },
+  { label: '西施·三时茶话全屏特效', names: XISHI_MODERN_FULLULT_SPRITE_NAMES },
+]);
 
 /** 牛顿传说皮【奇幻异界·神明与我】10 张高定贴图就绪开关（10 张高定 WebP 已全部实装验收） */
 export const NEWTON_DEITY_SPRITES_READY = true;
@@ -58,6 +180,8 @@ export function getGoldSkinKey(heroId, skinId) {
 
 function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutExpo(t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+function easeInExpo(t) { return t <= 0 ? 0 : Math.pow(2, 10 * (t - 1)); }
 function easeInQuad(t) { return t * t; }
 function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 function easeOutBack(t) {
@@ -66,22 +190,253 @@ function easeOutBack(t) {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
+/* ---------- 电影级 60fps 光学合成基元（彻底杜绝廉价卡通星/纯色三角/硬边方框/死板圆环） ---------- */
+
+/** 速度矢量拖尾火星（自然衰减 + 白热芯 + 柔和暖光晕，无描边无锯齿） */
+function drawVelocitySpark(ctx, x, y, vx, vy, len, thickness, coreCol, glowCol, alpha) {
+  if (alpha <= 0.015 || len <= 1) return;
+  const speed = Math.hypot(vx, vy) || 1;
+  const nx = vx / speed;
+  const ny = vy / speed;
+  const tx = x - nx * len;
+  const ty = y - ny * len;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  const gOuter = ctx.createLinearGradient(x, y, tx, ty);
+  gOuter.addColorStop(0, glowCol);
+  gOuter.addColorStop(0.45, glowCol);
+  gOuter.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = clamp01(alpha) * 0.62;
+  ctx.strokeStyle = gOuter;
+  ctx.lineWidth = thickness * 2.6;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(tx, ty);
+  ctx.stroke();
+
+  const gCore = ctx.createLinearGradient(x, y, x - nx * len * 0.65, y - ny * len * 0.65);
+  gCore.addColorStop(0, coreCol);
+  gCore.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = clamp01(alpha) * 0.96;
+  ctx.strokeStyle = gCore;
+  ctx.lineWidth = Math.max(1.1, thickness);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - nx * len * 0.65, y - ny * len * 0.65);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** 电影景深柔焦光斑（平滑高斯径向衰减，用于殿堂浮尘/余烬散景） */
+function drawBokehMote(ctx, x, y, r, innerCol, outerCol, alpha) {
+  if (alpha <= 0.015 || r <= 1) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = clamp01(alpha);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, innerCol);
+  g.addColorStop(0.38, outerCol);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** 柔和椭圆体积光晕（替代一切硬边 fillRect 光柱与生硬几何底光） */
+function drawSoftRadialGlow(ctx, x, y, rx, ry, rot, innerCol, midCol, alpha, blend = 'screen') {
+  if (alpha <= 0.01 || rx <= 2 || ry <= 2) return;
+  ctx.save();
+  ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  ctx.scale(1, ry / rx);
+  ctx.globalCompositeOperation = blend;
+  ctx.globalAlpha = clamp01(alpha);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, innerCol);
+  g.addColorStop(0.42, midCol);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** 顿帧命中闪白 + 暖色镜头冲光（0..1 局部进度） */
+function drawImpactFlash(ctx, cx, cy, t, midRgba, maxAlpha = 0.68) {
+  if (t <= 0 || t >= 1) return;
+  const flash = Math.pow(1 - t, 2.6) * maxAlpha;
+  if (flash <= 0.01) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = clamp01(flash);
+  const r = 180 + easeOutExpo(t) * 620;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, 'rgba(255, 253, 245, 0.98)');
+  g.addColorStop(0.24, midRgba);
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1440, 810);
+  ctx.restore();
+}
+
+/** 全屏奥义适配窗口（实战 1440×810 全屏 / 预览弹窗 1020×478 舞台自动完整取景不裁头） */
+function cinemaStage(isPv, dir) {
+  if (isPv) {
+    return {
+      vx: 210, vy: 173, vw: 1020, vh: 478,
+      cx: 720, cy: 412,
+      heroBaseX: dir > 0 ? 495 : (1440 - 495),
+      heroY: 444,
+      heroSz: 445,
+      targetX: dir > 0 ? 945 : (1440 - 945),
+      targetY: 418,
+      scale: 0.72,
+    };
+  }
+  return {
+    vx: 0, vy: 0, vw: 1440, vh: 810,
+    cx: 720, cy: 405,
+    heroBaseX: dir > 0 ? 520 : (1440 - 520),
+    heroY: 472,
+    heroSz: 650,
+    targetX: dir > 0 ? 960 : (1440 - 960),
+    targetY: 405,
+    scale: 1.0,
+  };
+}
+
+/** 绘制全屏异空间 16:9 领域背景（自动适配全屏与预览弹窗，附缓推进运镜、环境体积光与电影暗角） */
+function drawCinemaDomainBg(ctx, bgIm, p, sceneAl, camJx, camJy, isPv, opts = {}) {
+  if (sceneAl <= 0.01) return;
+  const st = cinemaStage(isPv, 1);
+  const {
+    baseFill = '#07050b',
+    glow1 = 'rgba(255, 224, 150, 0.24)',
+    glow2 = 'rgba(120, 40, 140, 0.14)',
+    vigRgba = 'rgba(6, 4, 10, 0.68)',
+    zoomAmt = 0.12,
+  } = opts;
+  ctx.save();
+  ctx.globalAlpha = clamp01(sceneAl);
+  ctx.fillStyle = baseFill;
+  ctx.fillRect(st.vx - 60, st.vy - 60, st.vw + 120, st.vh + 120);
+  if (bgIm) {
+    const ar = (bgIm.naturalWidth || 1440) / (bgIm.naturalHeight || 810);
+    let drawW = st.vw;
+    let drawH = drawW / ar;
+    if (drawH < st.vh) {
+      drawH = st.vh;
+      drawW = drawH * ar;
+    }
+    const z = 1.0 + clamp01(p / 0.80) * zoomAmt;
+    const bw = drawW * z;
+    const bh = drawH * z;
+    ctx.drawImage(
+      bgIm,
+      st.cx - bw * 0.5 + camJx * 0.45,
+      st.cy - bh * 0.5 + camJy * 0.45,
+      bw,
+      bh,
+    );
+  }
+  drawSoftRadialGlow(ctx, st.cx, st.cy - 20 * st.scale, 460 * st.scale, 320 * st.scale, 0, glow1, glow2, sceneAl);
+  const vig = ctx.createRadialGradient(st.cx, st.cy, 210 * st.scale, st.cx, st.cy, 860 * st.scale);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, vigRgba);
+  ctx.fillStyle = vig;
+  ctx.fillRect(st.vx - 40, st.vy - 40, st.vw + 80, st.vh + 80);
+  ctx.restore();
+}
+
+/** 全屏奥义上下影院级描金黑边（兼容全屏与预览窗） */
+function drawCinemaLetterbox(ctx, W, H, amount, goldColor = 'rgba(246, 205, 118, 0.82)', isPv = false) {
+  const vx = isPv ? 210 : 0;
+  const vy = isPv ? 173 : 0;
+  const vw = isPv ? 1020 : W;
+  const vh = isPv ? 478 : H;
+  const barH = (isPv ? 18 : 42) * clamp01(amount);
+  if (barH <= 1) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 4, 8, 0.95)';
+  ctx.fillRect(vx, vy, vw, barH);
+  ctx.fillRect(vx, vy + vh - barH, vw, barH);
+  ctx.strokeStyle = goldColor;
+  ctx.lineWidth = isPv ? 1.2 : 1.6;
+  ctx.beginPath();
+  ctx.moveTo(vx, vy + barH); ctx.lineTo(vx + vw, vy + barH);
+  ctx.moveTo(vx, vy + vh - barH); ctx.lineTo(vx + vw, vy + vh - barH);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** 3D 翻飞手绘贴图散射（真实空气阻力 + 重力下坠 + 立体翻面压扁 + 非均匀有机角度） */
+function drawPaintedDebris(ctx, spriteIm, cx, cy, count, u, opts = {}) {
+  if (!spriteIm || u <= 0 || u >= 1) return;
+  const {
+    seed = 1,
+    minDist = 90,
+    maxDist = 310,
+    minSize = 18,
+    maxSize = 52,
+    gravity = 115,
+    windX = 0,
+    drag = 3.2,
+    fade = 1,
+    coneDir = 0,
+    coneSpread = Math.PI * 2,
+  } = opts;
+  const move = 1 - Math.exp(-drag * u);
+  const lifeAlpha = (u < 0.08 ? u / 0.08 : Math.pow(1 - clamp01((u - 0.15) / 0.85), 1.45)) * fade;
+  if (lifeAlpha <= 0.01) return;
+  const ar = spriteIm.naturalHeight / (spriteIm.naturalWidth || 1);
+  for (let i = 0; i < count; i++) {
+    const s = seed * 31.7 + i * 13.91;
+    const h0 = hash(s);
+    const h1 = hash(s + 1.3);
+    const h2 = hash(s + 2.7);
+    const h3 = hash(s + 4.1);
+    const h4 = hash(s + 5.9);
+    const ang = coneSpread >= Math.PI * 2
+      ? (h0 * Math.PI * 2 + (h1 - 0.5) * 0.9)
+      : (coneDir + (h0 - 0.5) * coneSpread);
+    const dist = (minDist + h1 * (maxDist - minDist)) * move;
+    const px = cx + Math.cos(ang) * dist + windX * u * (0.4 + h2 * 0.8);
+    const py = cy + Math.sin(ang) * dist * 0.82 + gravity * u * u * (0.55 + h3 * 0.7);
+    const sz = minSize + h2 * (maxSize - minSize);
+    const rot = ang + (h3 - 0.5) * 2.2 + u * (3.2 + h4 * 4.5) * (i % 2 ? 1 : -1);
+    const flipScale = 0.28 + 0.72 * Math.abs(Math.cos(u * (5.5 + h4 * 6.0) + s));
+    const al = lifeAlpha * (0.68 + h4 * 0.32);
+    ctx.save();
+    ctx.globalAlpha = clamp01(al);
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    ctx.scale(1, flipScale);
+    ctx.drawImage(spriteIm, -sz * 0.5, -sz * ar * 0.5, sz, sz * ar);
+    ctx.restore();
+  }
+}
+
 /** 确定性伪随机（零抖动帧间复现粒子轨迹） */
 function hash(n) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
   return s - Math.floor(s);
 }
 
-function fighterXY(side) {
+function fighterXY(side, isPreview = false) {
+  if (isPreview) return side === 1 ? { x: 426, y: 472 } : { x: 1014, y: 472 };
   return side === 1 ? { x: 315, y: 445 } : { x: 1125, y: 445 };
 }
 
 /* ============================================================================
- * 零、27 张金皮高清贴图按需缓存与绘制工具
+ * 零、金皮高清贴图按需缓存与绘制工具
  * ========================================================================== */
 
 const _spriteCache = new Map();
-const MAX_GOLD_SPRITES = 42;
+const MAX_GOLD_SPRITES = 128;
 
 function isCompatMode() {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('compat');
@@ -123,14 +478,86 @@ function getDeityWebp(name) {
   return (im && im.complete && im.naturalWidth > 0) ? im : null;
 }
 
-/** 预加载指定金皮所需的全部普攻 / 大招 / 追击贴图，确保首帧 0 延迟 */
+function getGoldWebp(name) {
+  if (!name) return null;
+  const im = _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+  return (im && im.complete && im.naturalWidth > 0) ? im : null;
+}
+
+// Extra transparent layers for the gallery, glasshouse and ballroom.
+const SCENE_LAYERS = [
+  ...PINGYANG_GALA_FULLULT_SPRITE_NAMES,
+  ...XIEDAOYUN_BLUEROSE_FULLULT_SPRITE_NAMES,
+  ...XISHI_MODERN_FULLULT_SPRITE_NAMES,
+];
+function sceneImage(id,key){
+  if(id==='@target')return _ensureImg('practice','../图片/立绘/常规/hanxin.webp');
+  if(id==='+')return getGoldAtkImg(key);
+  return getGoldWebp(id);
+}
 export function preloadGoldSkinSprites(goldKey) {
+  sceneImage('@target');
+  for(const name of SCENE_LAYERS)if(name.startsWith(goldKey+'_'))getGoldWebp(name);
   if (!GOLD_SKIN_KEYS.has(goldKey)) return;
   if (goldKey === 'newton_deity') {
     if (NEWTON_DEITY_SPRITES_READY) {
       for (const name of NEWTON_DEITY_SPRITE_NAMES) {
         _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
       }
+    }
+    return;
+  }
+  if (goldKey === 'wuzetian_mingtang') {
+    for (const name of WUZETIAN_MINGTANG_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+    }
+    return;
+  }
+  if (goldKey === 'dugujialuo_queen') {
+    for (const name of DUGU_QUEEN_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+    }
+    return;
+  }
+  if (goldKey === 'yangyuhuan_nocturne') {
+    for (const name of YYH_NOCTURNE_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+    }
+    return;
+  }
+  if (goldKey === 'yangyuhuan_elf') {
+    _ensureImg(`atk:${goldKey}`, atkVfxImg(goldKey));
+    for (const name of YYH_ELF_FULLULT_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+    }
+    return;
+  }
+  if (goldKey === 'wangzhaojun_witch') {
+    _ensureImg(`atk:${goldKey}`, atkVfxImg(goldKey));
+    _ensureImg('atk:wangzhaojun_witch_owl', atkVfxImg('wangzhaojun_witch_owl'));
+    for (const name of WZJ_WITCH_FULLULT_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+    }
+    return;
+  }
+  if (goldKey === 'diaochan_fallen') {
+    _ensureImg(`atk:${goldKey}`, atkVfxImg(goldKey));
+    for (const name of DC_FALLEN_FULLULT_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+    }
+    return;
+  }
+  if (goldKey === 'zhouyu_asura') {
+    _ensureImg(`atk:${goldKey}`, atkVfxImg(goldKey));
+    for (const name of ZY_ASURA_FULLULT_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
+    }
+    return;
+  }
+  if (goldKey === 'zhugeliang_dragon') {
+    _ensureImg(`atk:${goldKey}`, atkVfxImg(goldKey));
+    for (const name of ZGL_DRAGON_FULLULT_SPRITE_NAMES) {
+      _ensureImg(`webp:${name}`, `../图片/特效/大招/${name}.webp`);
     }
     return;
   }
@@ -192,7 +619,7 @@ function drawSpriteFit(ctx, im, x, y, targetW, opts = {}) {
 }
 
 /* ============================================================================
- * 一、精细化手绘矢量粒子绘制基元（与 27 张高清贴图相辅相成）
+ * 一、精细化手绘矢量粒子绘制基元（与 高清贴图相辅相成）
  * ========================================================================== */
 
 function drawBat(ctx, x, y, size, flap, rot, alpha) {
@@ -739,19 +1166,6 @@ function drawGardenia(ctx, x, y, r, rot, alpha) {
   ctx.restore();
 }
 
-function drawMacaron(ctx, x, y, size, rot, col, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.globalAlpha = clamp01(alpha);
-  ctx.fillStyle = col;
-  ctx.beginPath(); ctx.ellipse(0, -size * 0.28, size * 0.65, size * 0.30, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0, size * 0.28, size * 0.65, size * 0.30, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fffbeb';
-  ctx.fillRect(-size * 0.60, -size * 0.10, size * 1.20, size * 0.20);
-  ctx.restore();
-}
 
 function drawObsidianFeather(ctx, x, y, len, rot, goldTip, alpha) {
   if (alpha <= 0.01) return;
@@ -776,39 +1190,6 @@ function drawObsidianFeather(ctx, x, y, len, rot, goldTip, alpha) {
   ctx.moveTo(-len * 0.48, 0);
   ctx.quadraticCurveTo(0, -len * 0.04, len * 0.44, -len * 0.02);
   ctx.stroke();
-  ctx.restore();
-}
-
-function drawShatteredHalo(ctx, x, y, r, rot, alpha) {
-  if (alpha <= 0.01 || r <= 4) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.globalAlpha = clamp01(alpha);
-  ctx.strokeStyle = '#fbbf24';
-  ctx.shadowColor = '#f59e0b';
-  ctx.shadowBlur = 16;
-  ctx.lineWidth = 3.2;
-  // 断裂的哥特棘刺金环（留出顶部残缺裂口）
-  ctx.beginPath(); ctx.arc(0, 0, r, -1.25, Math.PI * 1.48); ctx.stroke();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#fef08a';
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.84, -1.20, Math.PI * 1.45); ctx.stroke();
-  // 太阳棘刺射线
-  ctx.fillStyle = '#fde68a';
-  for (let i = 0; i < 16; i++) {
-    const ang = -1.2 + (i / 15) * (Math.PI * 1.85);
-    const sp = i % 2 === 0 ? r * 0.42 : r * 0.24;
-    ctx.save();
-    ctx.rotate(ang);
-    ctx.beginPath();
-    ctx.moveTo(r * 0.96, -3.5);
-    ctx.lineTo(r + sp, 0);
-    ctx.lineTo(r * 0.96, 3.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
   ctx.restore();
 }
 
@@ -845,169 +1226,6 @@ function drawGoldButterfly(ctx, x, y, size, flap, rot, alpha) {
   ctx.restore();
 }
 
-function drawGoldenApple(ctx, x, y, r, rot, pulse, alpha) {
-  if (alpha <= 0.01 || r <= 2) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.globalAlpha = clamp01(alpha);
-
-  // 圣果柔光晕轮
-  const haloR = r * (2.2 + pulse * 0.7);
-  const hg = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, haloR);
-  hg.addColorStop(0, 'rgba(255, 253, 235, 0.85)');
-  hg.addColorStop(0.45, 'rgba(253, 224, 71, 0.45)');
-  hg.addColorStop(1, 'rgba(245, 158, 11, 0)');
-  ctx.fillStyle = hg;
-  ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
-
-  ctx.rotate(rot);
-  // 立体流金苹果主体
-  const ag = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.08, 0, 0, r * 1.15);
-  ag.addColorStop(0, '#fffef2');
-  ag.addColorStop(0.32, '#fef08a');
-  ag.addColorStop(0.70, '#f59e0b');
-  ag.addColorStop(1, '#92400e');
-  ctx.fillStyle = ag;
-  ctx.strokeStyle = 'rgba(255, 251, 235, 0.88)';
-  ctx.lineWidth = Math.max(1.2, r * 0.06);
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 0.72);
-  ctx.bezierCurveTo(r * 0.55, -r * 1.08, r * 1.12, -r * 0.42, r * 0.88, r * 0.36);
-  ctx.bezierCurveTo(r * 0.68, r * 0.96, r * 0.22, r * 1.04, 0, r * 0.84);
-  ctx.bezierCurveTo(-r * 0.22, r * 1.04, -r * 0.68, r * 0.96, -r * 0.88, r * 0.36);
-  ctx.bezierCurveTo(-r * 1.12, -r * 0.42, -r * 0.55, -r * 1.08, 0, -r * 0.72);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 苹果果蒂与鎏金嫩叶
-  ctx.strokeStyle = '#78350f';
-  ctx.lineWidth = Math.max(1.5, r * 0.09);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 0.74);
-  ctx.quadraticCurveTo(r * 0.08, -r * 1.12, r * 0.22, -r * 1.24);
-  ctx.stroke();
-  ctx.fillStyle = '#fef08a';
-  ctx.beginPath();
-  ctx.moveTo(r * 0.06, -r * 0.96);
-  ctx.quadraticCurveTo(r * 0.56, -r * 1.32, r * 0.74, -r * 0.92);
-  ctx.quadraticCurveTo(r * 0.40, -r * 0.78, r * 0.06, -r * 0.96);
-  ctx.fill();
-
-  // 高光星芒
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.34, -r * 0.28, r * 0.16, r * 0.28, -0.45, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawWoodlandFairy(ctx, x, y, size, flap, rot, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.globalAlpha = clamp01(alpha);
-
-  // 精灵周身星辉光晕
-  const ag = ctx.createRadialGradient(0, 0, 1, 0, 0, size * 1.45);
-  ag.addColorStop(0, 'rgba(255, 253, 240, 0.92)');
-  ag.addColorStop(0.42, 'rgba(253, 224, 138, 0.48)');
-  ag.addColorStop(1, 'rgba(245, 158, 11, 0)');
-  ctx.fillStyle = ag;
-  ctx.beginPath(); ctx.arc(0, 0, size * 1.45, 0, Math.PI * 2); ctx.fill();
-
-  // 四片半透明流光精灵翼（高频轻振）
-  const wf = 0.42 + Math.abs(Math.sin(flap)) * 0.68;
-  for (const s of [-1, 1]) {
-    ctx.save();
-    ctx.scale(s * wf, 1);
-    ctx.fillStyle = 'rgba(254, 249, 195, 0.78)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.lineWidth = 0.9;
-    // 上翼
-    ctx.beginPath();
-    ctx.moveTo(0, -size * 0.08);
-    ctx.bezierCurveTo(size * 0.45, -size * 0.92, size * 1.28, -size * 0.56, size * 0.95, -size * 0.04);
-    ctx.quadraticCurveTo(size * 0.48, size * 0.08, 0, -size * 0.08);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // 下翼
-    ctx.beginPath();
-    ctx.moveTo(0, size * 0.04);
-    ctx.bezierCurveTo(size * 0.52, size * 0.06, size * 0.88, size * 0.54, size * 0.44, size * 0.68);
-    ctx.quadraticCurveTo(size * 0.16, size * 0.44, 0, size * 0.04);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // 纤细发光精灵剪影（头 + 拖曳裙摆光尾）
-  ctx.fillStyle = '#fffef5';
-  ctx.beginPath();
-  ctx.arc(0, -size * 0.24, size * 0.17, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-size * 0.12, -size * 0.08);
-  ctx.quadraticCurveTo(0, -size * 0.12, size * 0.12, -size * 0.08);
-  ctx.lineTo(size * 0.22, size * 0.56);
-  ctx.quadraticCurveTo(0, size * 0.72, -size * 0.22, size * 0.56);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawGoldenVortex(ctx, cx, cy, maxR, phase, dir, alpha) {
-  if (alpha <= 0.01 || maxR <= 8) return;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.globalAlpha = clamp01(alpha);
-
-  // 底层金色旋涡辉光核心（吞没目标的璀璨光幕）
-  const cg = ctx.createRadialGradient(0, 0, maxR * 0.06, 0, 0, maxR * 1.15);
-  cg.addColorStop(0, 'rgba(255, 253, 235, 0.78)');
-  cg.addColorStop(0.32, 'rgba(253, 224, 71, 0.46)');
-  cg.addColorStop(0.68, 'rgba(245, 158, 11, 0.22)');
-  cg.addColorStop(1, 'rgba(217, 119, 6, 0)');
-  ctx.fillStyle = cg;
-  ctx.beginPath(); ctx.arc(0, 0, maxR * 1.15, 0, Math.PI * 2); ctx.fill();
-
-  // 8 道由宽渐细的流金绸带螺旋臂（实体渐变绸带，绝非粗硬线条）
-  const arms = 8;
-  for (let a = 0; a < arms; a++) {
-    const baseAng = (a / arms) * Math.PI * 2 + phase * dir;
-    ctx.save();
-    const steps = 20;
-    const outerPts = [];
-    const innerPts = [];
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps;
-      const r = maxR * (0.12 + 0.92 * t);
-      const ang = baseAng + t * 2.45 * dir;
-      const halfW = (1 - t * 0.78) * Math.sin(Math.min(1, t * 2.4) * Math.PI * 0.5) * (maxR * 0.095);
-      const cosA = Math.cos(ang);
-      const sinA = Math.sin(ang);
-      outerPts.push([cosA * (r + halfW), sinA * (r + halfW) * 0.84]);
-      innerPts.push([cosA * Math.max(4, r - halfW), sinA * Math.max(4, r - halfW) * 0.84]);
-    }
-    const rg = ctx.createRadialGradient(0, 0, maxR * 0.1, 0, 0, maxR);
-    rg.addColorStop(0, 'rgba(255, 254, 240, 0.82)');
-    rg.addColorStop(0.45, a % 2 === 0 ? 'rgba(253, 224, 71, 0.62)' : 'rgba(254, 243, 199, 0.56)');
-    rg.addColorStop(0.85, 'rgba(245, 158, 11, 0.24)');
-    rg.addColorStop(1, 'rgba(245, 158, 11, 0)');
-    ctx.fillStyle = rg;
-    ctx.beginPath();
-    outerPts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
-    for (let idx = innerPts.length - 1; idx >= 0; idx--) ctx.lineTo(innerPts[idx][0], innerPts[idx][1]);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
 function drawGinkgoLeaf(ctx, x, y, size, rot, alpha) {
   if (alpha <= 0.01) return;
   ctx.save();
@@ -1035,52 +1253,6 @@ function drawGinkgoLeaf(ctx, x, y, size, rot, alpha) {
   ctx.moveTo(0, size * 0.45);
   ctx.lineTo(0, size * 0.82);
   ctx.stroke();
-  ctx.restore();
-}
-
-function drawImperialBagua(ctx, x, y, rx, ry, rot, alpha) {
-  if (alpha <= 0.01 || rx <= 4) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, ry / Math.max(1, rx));
-  ctx.rotate(rot);
-  ctx.globalAlpha = clamp01(alpha);
-  ctx.strokeStyle = '#f59e0b';
-  ctx.shadowColor = '#fbbf24';
-  ctx.shadowBlur = 16;
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    const px = Math.cos(a) * rx;
-    const py = Math.sin(a) * rx;
-    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.stroke();
-  ctx.strokeStyle = '#fef08a';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.arc(0, 0, rx * 0.76, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
-  ctx.lineWidth = 2.2;
-  for (let i = 0; i < 8; i++) {
-    ctx.save();
-    ctx.rotate((i / 8) * Math.PI * 2);
-    ctx.translate(0, -rx * 0.86);
-    for (let b = 0; b < 3; b++) {
-      const yy = (b - 1) * 6;
-      const split = ((i >> b) & 1) === 1;
-      ctx.beginPath();
-      if (split) {
-        ctx.moveTo(-12, yy); ctx.lineTo(-2.5, yy);
-        ctx.moveTo(2.5, yy); ctx.lineTo(12, yy);
-      } else {
-        ctx.moveTo(-12, yy); ctx.lineTo(12, yy);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
   ctx.restore();
 }
 
@@ -2253,10 +2425,11 @@ function drawSeraphBeamShot(ctx, beamIm, gateIm, bx, by, tx, ty, u, alpha) {
 }
 
 /* ============================================================================
- * 二、12 款金皮大招「高清贴图 + 精细粒子」融合编排
+ * 二、金皮大招「高清贴图 + 精细粒子」融合编排
  * ========================================================================== */
 
 export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extra = {}, drawShockwave = null) {
+  if (playScene(ctx,goldKey,p,dir,hitCount,extra,id=>sceneImage(id,goldKey),isCompatMode())) return true;
   const W = 1440;
   const H = 810;
   const flip = dir < 0;
@@ -2274,19 +2447,11 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
   const tintMap = {
     libai_dracula: `rgba(24, 4, 14, ${dimA})`,
     caocao_santa: `rgba(8, 18, 36, ${dimA})`,
-    pingyang_gala: `rgba(26, 18, 6, ${dimA * 0.85})`,
     huoqubing_erlang: `rgba(8, 20, 28, ${dimA})`,
     guanyu_odin: `rgba(6, 14, 28, ${dimA * 1.1})`,
     qinliangyu_racer: `rgba(18, 8, 12, ${dimA * 0.9})`,
-    zhouyu_asura: `rgba(26, 5, 4, ${dimA * 1.15})`,
-    xiedaoyun_bluerose: `rgba(6, 12, 34, ${dimA})`,
     modu_cowboy: `rgba(32, 16, 4, ${dimA * 0.9})`,
-    wangzhaojun_witch: `rgba(20, 8, 36, ${dimA * 1.05})`,
     huamulan_maid: `rgba(28, 16, 6, ${dimA * 0.72})`,
-    xishi_modern: `rgba(10, 22, 16, ${dimA * 0.88})`,
-    diaochan_fallen: `rgba(20, 4, 14, ${dimA * 1.08})`,
-    yangyuhuan_elf: `rgba(24, 20, 8, ${dimA * 0.78})`,
-    zhugeliang_dragon: `rgba(10, 10, 14, ${dimA * 1.06})`,
     liuxiu_agent: `rgba(5, 11, 22, ${dimA * 1.08})`,
     mengtian_pharaoh: `rgba(26, 16, 4, ${dimA * 1.04})`,
     zhaoyun_knight: `rgba(6, 16, 36, ${dimA * 1.06})`,
@@ -2407,56 +2572,6 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
     return true;
   }
 
-  /* ---------- 3. 平阳昭公主 · 金宴暗锋（高清巴洛克准星锁敌 + 高清香槟金连射弹幕 + 气泡兰花瓣） ---------- */
-  if (goldKey === 'pingyang_gala') {
-    const retIm = getGoldUltImg('pingyang_gala');
-    const bulletIm = getGoldAtkImg('pingyang_gala');
-    const shots = Math.max(5, Math.min(10, hitCount || 5));
-    const lockT = clamp01(p / 0.28);
-    const retA = p < 0.88 ? Math.min(1, p * 6) * (p > 0.74 ? (0.88 - p) / 0.14 : 1) : 0;
-    if (retIm && retA > 0.01) {
-      const sz = 495 - easeOutCubic(lockT) * 125;
-      drawSpriteFit(ctx, retIm, dst.x, dst.y - 8, sz, {
-        rot: p * 0.9 * dir, alpha: retA * 0.95, glow: 'rgba(251, 191, 36, 0.78)', glowBlur: 20,
-      });
-    }
-
-    for (let i = 0; i < shots; i++) {
-      const t0 = 0.20 + (i / shots) * 0.44;
-      const st = clamp01((p - t0) / 0.17);
-      const oy = (hash(i * 5.7) - 0.5) * 155;
-      const ty = dst.y + oy;
-      if (st > 0 && st < 1) {
-        const sx = src.x + dir * 130;
-        const sy = src.y - 24;
-        const bx = sx + (dst.x - sx) * easeOutCubic(st);
-        const by = sy + (ty - sy) * easeOutCubic(st);
-        // 弹道倾角按“朝目标方向的偏角”计算：左侧(y向下为正)朝右偏转为正，右侧镜像后取反，
-        // 否则 P2 时 atan2 落在 π 附近，再叠加 π 镜像会得到接近整圈的错误旋转，弹头会朝向施法者。
-        const tilt = Math.atan2(ty - sy, Math.abs(dst.x - sx));
-        if (bulletIm) {
-          drawSpriteFit(ctx, bulletIm, bx, by, 370, {
-            flipX: flip, rot: (flip ? -1 : 1) * tilt * 0.35, alpha: Math.sin(st * Math.PI), glow: 'rgba(253, 224, 138, 0.85)',
-          });
-        }
-        drawShellCasing(ctx, src.x + dir * 40 - dir * st * 66, src.y - 44 - Math.sin(st * Math.PI) * 58 + st * 42, st * 12 + i, 1 - st * 0.6);
-      }
-      const bt = clamp01((p - (t0 + 0.12)) / 0.42);
-      if (bt > 0 && bt < 1) {
-        const ba = 1 - bt;
-        waveFn(ctx, dst.x, ty, 24 + easeOutCubic(bt) * 110, ba * 0.85, '#fde68a');
-        for (let k = 0; k < 5; k++) {
-          const ang = (k / 5) * Math.PI * 2 + i * 1.1;
-          const dist = easeOutCubic(bt) * (50 + hash(i * 11 + k) * 98);
-          const px = dst.x + Math.cos(ang) * dist;
-          const py = ty + Math.sin(ang) * dist - bt * 48;
-          if (k % 2 === 0) drawChampagneBubble(ctx, px, py, 5 + hash(k + i) * 7, ba);
-          else drawPetal(ctx, px, py, 9, ang + bt * 3, '#fef3c7', '#f59e0b', ba);
-        }
-      }
-    }
-    return true;
-  }
 
   /* ---------- 4. 霍去病 · 二郎真君（一段：高清雷霆哮天犬扑杀 → 二段：高清苍穹金瞳神雷三尖刀劈落） ---------- */
   if (goldKey === 'huoqubing_erlang') {
@@ -2618,166 +2733,6 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
     return true;
   }
 
-  /* ---------- 7. 周瑜 · 修罗炼狱（14朵彼岸花破土 + 高清炼狱魔剑彼岸花海垂直劈爆） ---------- */
-  if (goldKey === 'zhouyu_asura') {
-    const ultIm = getGoldUltImg('zhouyu_asura');
-    const atkIm = getGoldAtkImg('zhouyu_asura');
-    const haloFade = p > 0.80 ? clamp01((0.98 - p) / 0.18) : 1;
-
-    // 一段：14 朵赤红彼岸花与一记修罗黑焰斩起手引燃
-    const bloomT = clamp01((p - 0.04) / 0.38);
-    for (let i = 0; i < 14; i++) {
-      const s = i * 6.41;
-      const fx = dst.x + (hash(s) - 0.5) * 400;
-      const fy = dst.y + 115 - easeOutCubic(bloomT) * (50 + hash(s + 1) * 185);
-      const fr = (20 + hash(s + 2) * 22) * easeOutBack(clamp01(bloomT * 1.3 - hash(s + 3) * 0.3));
-      drawSpiderLily(ctx, fx, fy, Math.max(0, fr), p * 0.8 + s, haloFade * clamp01(bloomT * 2) * 0.88);
-    }
-    const preSlash = clamp01((p - 0.06) / 0.34);
-    if (atkIm && preSlash > 0 && preSlash < 1) {
-      drawSpriteFit(ctx, atkIm, dst.x - dir * (1 - preSlash) * 120, dst.y + 10, 560, {
-        flipX: !flip, alpha: Math.sin(preSlash * Math.PI), glow: 'rgba(220, 38, 38, 0.82)',
-      });
-    }
-
-    // 二段：高清炼狱熔岩魔剑 + 佛珠彼岸花海轰然劈落引爆！
-    const cleaveT = clamp01((p - 0.34) / 0.64);
-    if (cleaveT > 0 && cleaveT < 1) {
-      const ca = cleaveT < 0.22 ? cleaveT / 0.22 : (cleaveT > 0.78 ? (1 - cleaveT) / 0.22 : 1);
-      const plunge = easeOutBack(Math.min(1, cleaveT * 2.4));
-      if (ultIm) {
-        drawSpriteFit(ctx, ultIm, dst.x, dst.y - 44 - (1 - Math.min(1, plunge)) * 220, 560, {
-          targetH: 590 + plunge * 95, flipX: flip, alpha: ca, glow: 'rgba(239, 68, 68, 0.88)', glowBlur: 26,
-        });
-      }
-      if (cleaveT > 0.20) {
-        const bt = clamp01((cleaveT - 0.20) / 0.76);
-        const ba = 1 - bt;
-        waveFn(ctx, dst.x, dst.y + 24, 75 + easeOutCubic(bt) * 340, ba, '#ef4444');
-        waveFn(ctx, dst.x, dst.y + 24, 45 + easeOutCubic(bt) * 230, ba * 0.85, '#f97316');
-        for (let i = 0; i < 24; i++) {
-          const s = i * 8.17;
-          const ang = hash(s) * Math.PI * 2;
-          const dist = easeOutCubic(bt) * (95 + hash(s + 1) * 265);
-          drawPetal(ctx, dst.x + Math.cos(ang) * dist, dst.y + Math.sin(ang) * dist - bt * 75, 9 + hash(s + 2) * 6, ang + p * 5, '#dc2626', '#fbbf24', ba);
-        }
-      }
-    }
-    return true;
-  }
-
-  /* ---------- 8. 谢道韫 · 蓝蔷薇（继承原版「×」字四影高速交叉突刺 + 宝石蓝蔷薇花雨冰封） ---------- */
-  if (goldKey === 'xiedaoyun_bluerose') {
-    const atkIm = getGoldAtkImg('xiedaoyun_bluerose');
-    const ultIm = getGoldUltImg('xiedaoyun_bluerose');
-    // 若重绘后的蓝蔷薇四影横版贴图（宽>高*1.25）已就位，则四段均以高速虚影沿「×」字斜穿突刺！
-    const hasPhantomUlt = !!(ultIm && ultIm.naturalWidth > ultIm.naturalHeight * 1.25);
-    const passes = [
-      { dly: 0.03, dur: 0.30, sx: -360, sy: -215, ex: 360, ey: 215, rot: 0.54, flipX: false },
-      { dly: 0.20, dur: 0.30, sx: 360, sy: -215, ex: -360, ey: 215, rot: -0.54, flipX: true },
-      { dly: 0.37, dur: 0.30, sx: -360, sy: 215, ex: 360, ey: -215, rot: -0.54, flipX: false },
-      { dly: 0.54, dur: 0.32, sx: 360, sy: 215, ex: -360, ey: -215, rot: 0.54, flipX: true },
-    ];
-    for (let pi = 0; pi < passes.length; pi++) {
-      const ps = passes[pi];
-      const pt = clamp01((p - ps.dly) / ps.dur);
-      if (pt <= 0) continue;
-      const ease = easeOutCubic(pt);
-      const afterDur = Math.max(0, p - (ps.dly + ps.dur));
-      const trailFade = pt < 1 ? 1 : clamp01(1 - afterDur / 0.36);
-
-      // 沿突刺已划过的路径铺洒蓝蔷薇花瓣、折射冰晶、柔和寒雾与四角星芒（彻底取代生硬粗直线）
-      if (trailFade > 0.02) {
-        const dx = ps.ex - ps.sx;
-        const dy = ps.ey - ps.sy;
-        const pathAng = Math.atan2(dy, dx);
-        const nx = -Math.sin(pathAng);
-        const ny = Math.cos(pathAng);
-        const reached = pt < 1 ? ease : 1;
-
-        // 1. 贴身羽化霜雾星尘尾迹（仅在当前虚影后方流动，柔和消散）
-        if (pt < 1) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (let m = 0; m < 10; m++) {
-            const backU = reached - m * 0.042;
-            if (backU < 0.02) break;
-            const mx = dst.x + ps.sx + dx * backU + nx * Math.sin(m * 1.7 + pi) * 10;
-            const my = dst.y + ps.sy + dy * backU + ny * Math.sin(m * 1.7 + pi) * 10;
-            const mr = 22 + (10 - m) * 2.4;
-            const ma = (1 - m / 10) * 0.24 * Math.sin(pt * Math.PI);
-            const g = ctx.createRadialGradient(mx, my, 0, mx, my, mr);
-            g.addColorStop(0, `rgba(219, 234, 254, ${ma})`);
-            g.addColorStop(0.55, `rgba(59, 130, 246, ${ma * 0.55})`);
-            g.addColorStop(1, 'rgba(37, 99, 235, 0)');
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(mx, my, mr, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-
-        // 2. 沿剑路绽放飘散的蓝蔷薇花瓣 + 菱形冰晶 + 冰蓝星辉粒子带
-        const count = 14;
-        for (let k = 0; k < count; k++) {
-          const u = (k + 0.35) / count;
-          if (u > reached) break;
-          const seed = pi * 73.1 + k * 11.7;
-          const bornAge = pt < 1 ? (reached - u) * 0.55 : (1 - u) * 0.45 + afterDur * 1.15;
-          const pa = clamp01(1 - bornAge * 1.35) * trailFade;
-          if (pa <= 0.03) continue;
-          const drift = (hash(seed) - 0.5) * 44 + Math.sin(seed + bornAge * 6) * 14 * bornAge;
-          const along = (hash(seed + 1) - 0.5) * 18;
-          const px = dst.x + ps.sx + dx * u + nx * drift + Math.cos(pathAng) * along;
-          const py = dst.y + ps.sy + dy * u + ny * drift + Math.sin(pathAng) * along - bornAge * 16;
-          if (k % 3 === 0) {
-            drawIceShard(ctx, px, py, 11 + hash(seed + 2) * 9, 3.6 + hash(seed + 3) * 1.8, pathAng + (hash(seed + 4) - 0.5) * 0.5, '#dbeafe', pa * 0.92);
-          } else if (k % 3 === 1) {
-            drawPetal(ctx, px, py, 7 + hash(seed + 2) * 5.5, pathAng + bornAge * 5 + seed, k % 2 ? '#1d4ed8' : '#3b82f6', '#dbeafe', pa * 0.95);
-          } else {
-            drawFourPointStar(ctx, px, py, 5.5 + hash(seed + 2) * 5, bornAge * 4 + seed, '#bfdbfe', pa * 0.9);
-          }
-        }
-      }
-
-      if (pt >= 1) continue;
-      const x = dst.x + ps.sx + (ps.ex - ps.sx) * ease;
-      const y = dst.y + ps.sy + (ps.ey - ps.sy) * ease;
-      const alpha = pt < 0.16 ? pt / 0.16 : (pt > 0.74 ? (1 - pt) / 0.26 : 1);
-      const dashIm = hasPhantomUlt ? ultIm : atkIm;
-      if (dashIm) {
-        drawSpriteFit(ctx, dashIm, x, y, hasPhantomUlt ? 700 : 540, {
-          flipX: ps.flipX, rot: ps.rot, alpha, glow: 'rgba(59, 130, 246, 0.92)', glowBlur: 22,
-        });
-      }
-      if (pt >= 0.34 && pt <= 0.78) {
-        const bt = clamp01((pt - 0.34) / 0.44);
-        waveFn(ctx, dst.x, dst.y, 38 + easeOutCubic(bt) * 205, (1 - bt) * 0.88, '#60a5fa');
-      }
-    }
-    // 漫天蓝蔷薇花瓣与冰晶棱钻随四影交叉爆散
-    const stormT = clamp01((p - 0.16) / 0.82);
-    if (stormT > 0) {
-      const fa = Math.sin(stormT * Math.PI);
-      for (let i = 0; i < 38; i++) {
-        const s = i * 5.73;
-        const ang = hash(s) * Math.PI * 2 + stormT * 2.4 * dir;
-        const rad = 42 + easeOutCubic(stormT) * (130 + hash(s + 1) * 225);
-        const px = dst.x + Math.cos(ang) * rad;
-        const py = dst.y + Math.sin(ang) * rad * 0.76 - stormT * 34;
-        if (i % 4 === 0) drawIceShard(ctx, px, py, 14, 4.8, ang, '#bfdbfe', fa);
-        else drawPetal(ctx, px, py, 8.5 + hash(s + 2) * 7, ang + p * 6, i % 2 ? '#1d4ed8' : '#3b82f6', '#dbeafe', fa);
-      }
-    }
-    if (p >= 0.66) {
-      const ft = clamp01((p - 0.66) / 0.34);
-      waveFn(ctx, dst.x, dst.y, 54 + easeOutCubic(ft) * 285, (1 - ft) * 0.96, '#93c5fd');
-      waveFn(ctx, dst.x, dst.y, 34 + easeOutCubic(ft) * 195, (1 - ft) * 0.90, '#ffffff');
-    }
-    return true;
-  }
-
   /* ---------- 9. 冒顿单于 · 西部牛仔（套索锁敌 + 6发高清左轮炽弹扇击 + 高清荒野雄鹰连射风暴） ---------- */
   if (goldKey === 'modu_cowboy') {
     const atkIm = getGoldAtkImg('modu_cowboy');
@@ -2826,76 +2781,6 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
     return true;
   }
 
-  /* ---------- 10. 王昭君 · 紫夜魔女（星穹魔法阵 + 高清紫夜魔药浪 + 4~5只高清雪白仓鸮齐射 + 虹彩泡影） ---------- */
-  if (goldKey === 'wangzhaojun_witch') {
-    const waveIm = getGoldAtkImg('wangzhaojun_witch');
-    const owlIm = getGoldAtkImg('wangzhaojun_witch_owl');
-
-    // 紫夜六芒星魔法阵
-    const ringA = Math.sin(clamp01(p / 0.92) * Math.PI);
-    ctx.save();
-    ctx.translate(dst.x, dst.y + 68);
-    ctx.scale(1, 0.34);
-    ctx.rotate(p * 1.4);
-    ctx.globalAlpha = ringA * 0.82;
-    ctx.strokeStyle = '#c084fc';
-    ctx.shadowColor = '#a855f7';
-    ctx.shadowBlur = 16;
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 198, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(0, 0, 154, 0, Math.PI * 2); ctx.stroke();
-    for (let s = 0; s < 2; s++) {
-      ctx.beginPath();
-      for (let v = 0; v <= 3; v++) {
-        const a = (v / 3) * Math.PI * 2 + s * Math.PI;
-        if (v === 0) ctx.moveTo(Math.cos(a) * 154, Math.sin(a) * 154);
-        else ctx.lineTo(Math.cos(a) * 154, Math.sin(a) * 154);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 高清星紫魔药波浪铺底
-    const wT = clamp01((p - 0.04) / 0.72);
-    if (waveIm && wT > 0 && wT < 1) {
-      const wx = src.x + (dst.x - src.x) * easeOutCubic(Math.min(1, wT * 1.2));
-      drawSpriteFit(ctx, waveIm, wx, dst.y + 18, 720, {
-        flipX: flip, alpha: Math.sin(wT * Math.PI) * 0.85, glow: 'rgba(192, 132, 252, 0.82)',
-      });
-    }
-
-    // 5 只高清星辉雪白仓鸮沿错峰弧线俯冲齐射！
-    for (let i = 0; i < 5; i++) {
-      const t0 = 0.06 + i * 0.11;
-      const ot = clamp01((p - t0) / 0.48);
-      if (ot <= 0 || ot >= 1) continue;
-      const arcY = -175 + i * 68;
-      const ox = src.x + (dst.x + dir * 105 - src.x) * easeInOutQuad(ot);
-      const oy = src.y + arcY * Math.sin(ot * Math.PI) + (dst.y - src.y) * ot;
-      const oa = Math.sin(ot * Math.PI);
-      if (owlIm) {
-        drawSpriteFit(ctx, owlIm, ox, oy, 330 + (i === 2 ? 60 : 0), {
-          flipX: flip, rot: (arcY < 0 ? 0.12 : -0.10) * dir * (ot - 0.35), alpha: oa, glow: 'rgba(216, 180, 254, 0.88)',
-        });
-      }
-      if (ot > 0.60) waveFn(ctx, dst.x, dst.y + (i - 2) * 22, 34 + (ot - 0.60) * 320, (1 - ot) * 2.2, '#c084fc');
-    }
-
-    // 26 颗虹彩魔药泡泡 + 闪烁四角金星
-    for (let i = 0; i < 26; i++) {
-      const s = i * 7.83;
-      const bt = clamp01((p - hash(s) * 0.3) / 0.7);
-      if (bt <= 0) continue;
-      const bx = dst.x + (hash(s + 1) - 0.5) * 420 + Math.sin(bt * 6 + s) * 24;
-      const by = dst.y + 110 - bt * (160 + hash(s + 2) * 220);
-      const ba = Math.sin(bt * Math.PI);
-      if (i % 3 === 0) drawFourPointStar(ctx, bx, by, 9 + hash(s + 3) * 8, p * 4 + s, '#fde68a', ba);
-      else drawIridescentBubble(ctx, bx, by, 6 + hash(s + 4) * 11, p * 8 + s, ba * 0.88);
-    }
-    return true;
-  }
 
   /* ---------- 11. 花木兰 · 兔子女仆（高清琥珀红茶巨浪 + 双高清红领结白兔银盘冲浪夹击 + 草莓冰块薄荷） ---------- */
   if (goldKey === 'huamulan_maid') {
@@ -2944,296 +2829,6 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
         waveFn(ctx, dst.x, endY, 42 + easeOutCubic(imp) * 205, 1 - imp, '#f59e0b');
         drawFourPointStar(ctx, dst.x + (b ? 45 : -45), endY - 22, 22 * (1 - imp) + 6, p * 8, '#fef08a', 1 - imp);
       }
-    }
-    return true;
-  }
-
-  /* ---------- 12. 西施 · 三时茶话（全景时钟场地金→血色切换 + 镜像时钟茶浪旋涡 + 白栀子马卡龙） ---------- */
-  if (goldKey === 'xishi_modern') {
-    const ultIm = getGoldUltImg('xishi_modern');
-    const atkIm = getGoldAtkImg('xishi_modern');
-    const fieldIm = getGoldUltImg('xishi_modern_field');
-    const surgeIm = getGoldUltImg('xishi_modern_field_surge');
-    const dialT = clamp01(p / 0.34);
-    const dialFade = p > 0.78 ? clamp01((0.98 - p) / 0.20) : 1;
-
-    // 底部全战场时钟领域随大招推进由「复古鎏金」渐染切换为「血色狂涌」
-    const surgeMix = clamp01((p - 0.40) / 0.34);
-    const fFade = p > 0.86 ? clamp01((1 - p) / 0.14) : clamp01(p / 0.08);
-    if (fieldIm && surgeMix < 0.99) {
-      drawSpriteFit(ctx, fieldIm, W * 0.5, H - 220, W * 0.98, { alpha: fFade * (1 - surgeMix) * 0.82 });
-    }
-    if (surgeIm && surgeMix > 0.01) {
-      drawSpriteFit(ctx, surgeIm, W * 0.5, H - 220, W * 0.98, {
-        alpha: fFade * surgeMix * 0.94, glow: 'rgba(244, 63, 94, 0.72)', glowBlur: 22,
-      });
-    }
-
-    // 两侧陪衬咬合旋转黄铜齿轮
-    drawBrassGear(ctx, dst.x - 210, dst.y + 78, 64, 12, -p * 3.1, '#eab308', dialT * dialFade * 0.72);
-    drawBrassGear(ctx, dst.x + 210, dst.y - 88, 54, 10, p * 3.5, '#fde047', dialT * dialFade * 0.72);
-
-    // 前置高清琥珀茶浪丝带拂向敌方
-    const ribT = clamp01((p - 0.04) / 0.54);
-    if (atkIm && ribT > 0 && ribT < 1) {
-      const rx = src.x + (dst.x - src.x) * easeOutCubic(ribT);
-      drawSpriteFit(ctx, atkIm, rx, dst.y + 6, 620, {
-        flipX: flip, alpha: Math.sin(ribT * Math.PI) * 0.90, glow: 'rgba(251, 191, 36, 0.78)',
-      });
-    }
-
-    // 主体：高清鎏金机械时钟茶浪旋涡镜像对齐（茶浪自西施方向涌入敌身时钟阵，绝不冲出画外！）
-    const mainT = clamp01((p - 0.14) / 0.82);
-    if (ultIm && mainT > 0 && mainT < 1) {
-      const ma = mainT < 0.20 ? mainT / 0.20 : (mainT > 0.76 ? (1 - mainT) / 0.24 : 1);
-      const sc = easeOutBack(Math.min(1, mainT * 2.0));
-      drawSpriteFit(ctx, ultIm, dst.x - dir * 82, dst.y - 8, 540 + sc * 210, {
-        flipX: !flip, alpha: ma * 0.96, glow: 'rgba(244, 63, 94, 0.72)', glowBlur: 24,
-      });
-    }
-
-    // 白栀子花与马卡龙旋舞
-    const macCols = ['#86efac', '#fda4af', '#fde68a', '#c4b5fd'];
-    const teaT = clamp01((p - 0.14) / 0.78);
-    if (teaT > 0 && teaT < 1) {
-      const ta = Math.sin(teaT * Math.PI);
-      for (let i = 0; i < 20; i++) {
-        const s = i * 5.29;
-        const ang = (i / 20) * Math.PI * 2 + p * 2.2;
-        const rad = 65 + easeOutCubic(teaT) * (135 + hash(s) * 155);
-        const px = dst.x + Math.cos(ang) * rad;
-        const py = dst.y + Math.sin(ang) * rad * 0.72;
-        if (i % 3 === 0) drawMacaron(ctx, px, py, 14, ang + p * 3, macCols[i % macCols.length], ta);
-        else drawGardenia(ctx, px, py, 13 + hash(s + 1) * 8, ang + p * 2, ta);
-      }
-      waveFn(ctx, dst.x, dst.y + 10, 72 + easeOutCubic(teaT) * 295, ta, '#f59e0b');
-    }
-    return true;
-  }
-
-  /* ---------- 13. 貂蝉 · 堕落之翼（碎裂金棘光环 + 三段堕羽绯绫交斩 + 暗金彩窗翼涡） ---------- */
-  if (goldKey === 'diaochan_fallen') {
-    const ultIm = getGoldUltImg('diaochan_fallen');
-    const atkIm = getGoldAtkImg('diaochan_fallen');
-
-    // 碎裂金棘光环在敌方头顶展开缓转并滴落金芒
-    const haloA = Math.sin(clamp01(p / 0.90) * Math.PI);
-    drawShatteredHalo(ctx, dst.x, dst.y - 116, 108 + easeOutCubic(clamp01(p * 1.5)) * 42, p * 0.55 * dir, haloA * 0.92);
-
-    // 三段堕羽交叉掠斩（呼应闭月莲华 3 段伤害）
-    const slashes = [
-      { t0: 0.10, rot: -0.42 * dir, ox: -22, oy: -34, flipY: false },
-      { t0: 0.30, rot: 0.38 * dir, ox: 20, oy: 18, flipY: true },
-      { t0: 0.50, rot: -0.10 * dir, ox: 0, oy: -4, flipY: false },
-    ];
-    for (const sl of slashes) {
-      const ct = clamp01((p - sl.t0) / 0.28);
-      if (ct <= 0 || ct >= 1) continue;
-      const ca = Math.sin(ct * Math.PI);
-      if (atkIm) {
-        drawSpriteFit(ctx, atkIm, dst.x + sl.ox + dir * (ct - 0.5) * 95, dst.y + sl.oy, 450 + ct * 90, {
-          flipX: flip, flipY: sl.flipY, rot: sl.rot, alpha: ca, glow: 'rgba(225, 29, 72, 0.88)',
-        });
-      } else {
-        for (let k = -3; k <= 3; k++) {
-          const fx = dst.x + sl.ox + Math.cos(sl.rot) * (k * 44 + (ct - 0.5) * 140 * dir);
-          const fy = dst.y + sl.oy + Math.sin(sl.rot) * (k * 44 + (ct - 0.5) * 140 * dir);
-          drawObsidianFeather(ctx, fx, fy, 34 - Math.abs(k) * 3, sl.rot + (k * 0.14), k % 2 === 0, ca * 0.95);
-        }
-      }
-      waveFn(ctx, dst.x, dst.y, 52 + easeOutCubic(ct) * 175, ca * 0.78, '#e11d48');
-    }
-
-    // 主体：堕落羽翼暗金风暴在敌方中心骤然绽放
-    const bloomT = clamp01((p - 0.24) / 0.72);
-    if (bloomT > 0 && bloomT < 1) {
-      const ba = bloomT < 0.22 ? bloomT / 0.22 : (bloomT > 0.74 ? (1 - bloomT) / 0.26 : 1);
-      const sc = easeOutBack(Math.min(1, bloomT * 1.9));
-      if (ultIm) {
-        drawSpriteFit(ctx, ultIm, dst.x, dst.y - 10, 580 + sc * 195, {
-          flipX: flip, rot: bloomT * 1.15 * dir, alpha: ba * 0.96, glow: 'rgba(245, 158, 11, 0.72)', glowBlur: 24,
-        });
-      }
-      for (let i = 0; i < 26; i++) {
-        const s = i * 6.41;
-        const ang = (i / 26) * Math.PI * 2 + p * 2.4 * dir;
-        const rad = 52 + easeOutCubic(bloomT) * (155 + hash(s) * 155);
-        const px = dst.x + Math.cos(ang) * rad;
-        const py = dst.y + Math.sin(ang) * rad * 0.78;
-        if (i % 5 === 0) drawFourPointStar(ctx, px, py, 10 + hash(s + 1) * 7, p * 4 + s, '#fef08a', ba);
-        else drawObsidianFeather(ctx, px, py, 24 + hash(s + 2) * 16, ang + p * 2.5, i % 3 === 0, ba);
-      }
-      waveFn(ctx, dst.x, dst.y, 70 + easeOutCubic(bloomT) * 280, ba * 0.85, '#fbbf24');
-    }
-    return true;
-  }
-
-  /* ---------- 14. 杨玉环 · 精灵仙踪（掷出金苹果 → 群精灵四面飞来 → 化作璀璨金色漩涡吞没目标） ---------- */
-  if (goldKey === 'yangyuhuan_elf') {
-    const ultIm = getGoldUltImg('yangyuhuan_elf');
-    const appleX = dst.x;
-    const appleY = dst.y - 26;
-
-    // 阶段一（0.00 ~ 0.36）：自杨玉环掌心高抛掷出璀璨金苹果，拖曳香槟星尘弧光
-    const tossT = clamp01(p / 0.34);
-    if (p < 0.52) {
-      const startX = src.x + dir * 70;
-      const startY = src.y - 42;
-      const u = easeOutCubic(tossT);
-      const ax = startX + (appleX - startX) * u;
-      const ay = startY + (appleY - startY) * u - Math.sin(tossT * Math.PI) * 195;
-
-      // 抛物线金粉星尘拖尾
-      if (tossT < 1) {
-        for (let k = 1; k <= 12; k++) {
-          const tu = Math.max(0, tossT - k * 0.028);
-          const eu = easeOutCubic(tu);
-          const tx = startX + (appleX - startX) * eu;
-          const ty = startY + (appleY - startY) * eu - Math.sin(tu * Math.PI) * 195;
-          drawFourPointStar(ctx, tx, ty, (13 - k * 0.8), p * 6 + k, k % 2 ? '#fef08a' : '#fffbeb', (1 - k / 13) * 0.88);
-        }
-      }
-
-      // 落点召唤金环：苹果到位悬停并绽放召唤圣光，唤来满屏精灵
-      const hoverT = clamp01((p - 0.30) / 0.22);
-      const apAlpha = p < 0.42 ? 1 : clamp01((0.52 - p) / 0.10);
-      drawGoldenApple(ctx, ax, ay, 24 + hoverT * 12, tossT * 4.5 * dir, hoverT, apAlpha);
-      if (hoverT > 0) {
-        waveFn(ctx, appleX, appleY, 30 + easeOutCubic(hoverT) * 210, (1 - hoverT) * 0.92, '#fef08a');
-      }
-    }
-
-    // 阶段二（0.22 ~ 0.66）：26 只发光林间小精灵从四面八方振翅疾飞汇聚向金苹果
-    const swarmT = clamp01((p - 0.20) / 0.44);
-    if (swarmT > 0 && swarmT < 1) {
-      for (let i = 0; i < 26; i++) {
-        const s = i * 7.31;
-        const delay = hash(s) * 0.24;
-        const ft = clamp01((swarmT - delay) / (1 - delay));
-        if (ft <= 0 || ft >= 1) continue;
-        // 环绕整个画布边缘起飞
-        const edgeAng = (i / 26) * Math.PI * 2 + hash(s + 1) * 0.35;
-        const startR = 520 + hash(s + 2) * 320;
-        const sx = dst.x + Math.cos(edgeAng) * startR;
-        const sy = dst.y + Math.sin(edgeAng) * startR * 0.68;
-        // 弧线向内旋卷汇入目标
-        const u = easeInOutQuad(ft);
-        const swirlAng = edgeAng + u * 2.1 * dir;
-        const curR = startR * (1 - u) + (32 + hash(s + 3) * 58) * u;
-        const fx = dst.x + Math.cos(swirlAng) * curR;
-        const fy = dst.y - 12 + Math.sin(swirlAng) * curR * 0.72;
-        const fa = ft < 0.15 ? ft / 0.15 : (ft > 0.85 ? (1 - ft) / 0.15 : 1);
-
-        // 精灵身后飞洒 3 粒星尘光点
-        for (let d = 1; d <= 3; d++) {
-          const du = Math.max(0, u - d * 0.045);
-          const da = edgeAng + du * 2.1 * dir;
-          const dr = startR * (1 - du) + (32 + hash(s + 3) * 58) * du;
-          drawFourPointStar(ctx, dst.x + Math.cos(da) * dr, dst.y - 12 + Math.sin(da) * dr * 0.72, 6 - d * 1.1, p * 5 + d, '#fef9c3', fa * (0.72 - d * 0.18));
-        }
-        drawWoodlandFairy(ctx, fx, fy, 15 + hash(s + 4) * 8, p * 34 + s, swirlAng * 0.15, fa * 0.96);
-      }
-    }
-
-    // 阶段三（0.42 ~ 1.00）：群精灵汇合化作巨大璀璨金色漩涡将敌方彻底吞没！
-    const vorT = clamp01((p - 0.42) / 0.58);
-    if (vorT > 0 && vorT < 1) {
-      const va = vorT < 0.16 ? vorT / 0.16 : (vorT > 0.74 ? (1 - vorT) / 0.26 : 1);
-      const expand = easeOutBack(Math.min(1, vorT * 1.9));
-      const vorR = 130 + expand * 195;
-
-      // 核心流金丝光螺旋漩涡
-      drawGoldenVortex(ctx, dst.x, dst.y - 10, vorR, vorT * 5.8, dir, va * 0.96);
-
-      // 叠加高清黄金圣果花冠贴图在漩涡正中旋转绽放
-      if (ultIm) {
-        drawSpriteFit(ctx, ultIm, dst.x, dst.y - 10, 420 + expand * 210, {
-          rot: vorT * 1.85 * dir, alpha: va * 0.92, glow: 'rgba(254, 240, 138, 0.88)', glowBlur: 28,
-        });
-      }
-
-      // 24 只小精灵与香槟金蝶化入高速旋转的漩涡外环吞噬目标
-      for (let i = 0; i < 24; i++) {
-        const s = i * 5.19;
-        const ring = i % 3;
-        const ang = (i / 24) * Math.PI * 2 + vorT * (5.2 + ring * 1.8) * dir;
-        const rad = (72 + ring * 68 + hash(s) * 42) * (0.55 + expand * 0.55);
-        const px = dst.x + Math.cos(ang) * rad;
-        const py = dst.y - 10 + Math.sin(ang) * rad * 0.74;
-        if (i % 2 === 0) {
-          drawWoodlandFairy(ctx, px, py, 14 + hash(s + 1) * 7, p * 38 + s, ang + Math.PI * 0.5 * dir, va);
-        } else if (i % 4 === 1) {
-          drawGoldButterfly(ctx, px, py, 16 + hash(s + 2) * 8, p * 26 + s, ang * 0.25, va * 0.94);
-        } else {
-          drawFourPointStar(ctx, px, py, 9 + hash(s + 3) * 6, p * 5 + s, '#fffbeb', va);
-        }
-      }
-
-      // 呼应霓裳羽衣 2 段爆发的金色双脉冲光波
-      const hit1 = clamp01((vorT - 0.14) / 0.36);
-      if (hit1 > 0 && hit1 < 1) {
-        waveFn(ctx, dst.x, dst.y - 10, 60 + easeOutCubic(hit1) * 285, (1 - hit1) * 0.92, '#fde047');
-      }
-      const hit2 = clamp01((vorT - 0.48) / 0.44);
-      if (hit2 > 0 && hit2 < 1) {
-        waveFn(ctx, dst.x, dst.y - 10, 75 + easeOutCubic(hit2) * 340, (1 - hit2) * 0.95, '#fef08a');
-      }
-    }
-    return true;
-  }
-
-  /* ---------- 15. 诸葛亮 · 御龙九霄（金雨墨岚 + 鎏金八卦大阵 + 玄金神龙扑击 + 满天银杏） ---------- */
-  if (goldKey === 'zhugeliang_dragon') {
-    const ultIm = getGoldUltImg('zhugeliang_dragon');
-
-    // 细密斜落金雨丝
-    const rainA = Math.sin(clamp01(p / 0.92) * Math.PI) * 0.42;
-    ctx.save();
-    ctx.globalAlpha = rainA;
-    ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 1.4;
-    for (let i = 0; i < 36; i++) {
-      const s = i * 7.13;
-      const u = (p * 1.8 + hash(s)) % 1;
-      const rx = hash(s + 1) * W;
-      const ry = u * (H + 120) - 60;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 18 * dir, ry + 54);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 敌方脚下展开旋转玄金八卦龙印大阵 + 自身护盾金环
-    const arrA = Math.sin(clamp01(p / 0.90) * Math.PI);
-    drawImperialBagua(ctx, dst.x, dst.y + 74, 150 + easeOutCubic(clamp01(p * 1.5)) * 70, 52 + easeOutCubic(clamp01(p * 1.5)) * 22, p * 1.35 * dir, arrA * 0.92);
-    drawImperialBagua(ctx, src.x, src.y + 78, 92, 30, -p * 1.6 * dir, arrA * 0.56);
-
-    // 主体：玄金九霄神龙自诸葛亮方向盘旋呼啸扑杀敌方
-    const lungeT = clamp01((p - 0.08) / 0.80);
-    if (lungeT > 0 && lungeT < 1) {
-      const la = lungeT < 0.16 ? lungeT / 0.16 : (lungeT > 0.76 ? (1 - lungeT) / 0.24 : 1);
-      const dx = src.x + dir * 180 + (dst.x - (src.x + dir * 180)) * easeOutCubic(Math.min(1, lungeT * 1.45));
-      if (ultIm) {
-        drawSpriteFit(ctx, ultIm, dx, dst.y - 26, 740 + lungeT * 135, {
-          flipX: flip, alpha: la * 0.98, glow: 'rgba(245, 158, 11, 0.80)', glowBlur: 24,
-        });
-      }
-      if (lungeT > 0.24 && lungeT < 0.78) {
-        const boltA = Math.sin(((lungeT - 0.24) / 0.54) * Math.PI);
-        drawLightningBolt(ctx, dst.x - dir * 110, dst.y - 290, dst.x + dir * 20, dst.y + 52, 41 + Math.floor(p * 16), 3.6, '#fffbeb', '#f59e0b', boltA * 0.92, 11);
-      }
-      waveFn(ctx, dst.x, dst.y + 10, 72 + easeOutCubic(lungeT) * 295, la * 0.82, '#f59e0b');
-    }
-
-    // 28 枚满天飞舞黄金银杏叶
-    for (let i = 0; i < 28; i++) {
-      const s = i * 4.91;
-      const u = clamp01((p - hash(s) * 0.18) / 0.82);
-      if (u <= 0 || u >= 1) continue;
-      const gx = src.x + (dst.x - src.x) * easeOutCubic(u) + (hash(s + 1) - 0.5) * 340 + Math.sin(u * 6 + s) * 40;
-      const gy = 95 + hash(s + 2) * 520 + u * 110;
-      drawGinkgoLeaf(ctx, gx, gy, 14 + hash(s + 3) * 10, p * 4.5 + s, Math.sin(u * Math.PI) * 0.94);
     }
     return true;
   }
@@ -4459,6 +4054,219 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
     return true;
   }
 
+
+  /* ---------- 22. 独孤伽罗 · 红心女皇（奇幻异界传说金皮 · 4 幕影院级全屏奥义：哥特玫瑰穹顶王座展开 → 女皇执牌特写与五连红心牌扇 → 绯红酒浪与炽焰王牌贯杀 → 顿帧闪白 + 巴洛克红心爆碎 + 3D 翻飞天鹅绒玫瑰瓣归场！） ---------- */
+  if (goldKey === 'dugujialuo_queen') {
+    const isPv = !!(extra && extra.isPreview);
+    const st = cinemaStage(isPv, dir);
+    const bgIm = getGoldWebp('dugu_queen_domain_bg');
+    const cutinIm = getGoldWebp('dugu_queen_cutin');
+    const aceIm = getGoldWebp('dugu_queen_card_ace');
+    const fanIm = getGoldWebp('dugu_queen_card_fan');
+    const crestIm = getGoldWebp('dugu_queen_crest');
+    const slashIm = getGoldWebp('dugu_queen_slash');
+    const burstIm = getGoldWebp('dugu_queen_burst');
+    const roseIm = getGoldWebp('dugu_queen_rose');
+
+    const sceneIn = easeOutCubic(clamp01(p / 0.08));
+    const sceneOut = p > 0.72 ? clamp01((0.90 - p) / 0.18) : 1;
+    const sceneAl = sceneIn * sceneOut;
+    const tailFade = p > 0.88 ? clamp01((1 - p) / 0.12) : 1;
+    const focusBoost = clamp01(((extra && extra.duguFocusConsumed) || 0) / 4);
+
+    let camJx = 0;
+    let camJy = 0;
+    let camZoom = 1;
+    if (p >= 0.55 && p <= 0.76) {
+      const it = clamp01((p - 0.55) / 0.21);
+      const env = Math.pow(1 - it, 2.0);
+      camJx = Math.sin(p * 330) * (15 + focusBoost * 7) * env;
+      camJy = Math.cos(p * 380) * (11 + focusBoost * 5) * env;
+      camZoom = 1 + (0.042 + focusBoost * 0.018) * env;
+    }
+
+    ctx.save();
+    if (camZoom > 1.0005) {
+      ctx.translate(st.cx + camJx, st.cy + camJy);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-st.cx, -st.cy);
+    }
+
+    // 第 1 幕（0.00 -> 0.90）：全屏哥特玫瑰穹顶红心王座殿堂
+    drawCinemaDomainBg(ctx, bgIm, p, sceneAl, camJx, camJy, isPv, {
+      baseFill: '#090407',
+      glow1: 'rgba(225, 29, 72, 0.30)',
+      glow2: 'rgba(136, 19, 55, 0.16)',
+      vigRgba: 'rgba(8, 2, 5, 0.68)',
+      zoomAmt: 0.13,
+    });
+    if (crestIm && sceneAl > 0.01) {
+      const crestAl = (p < 0.56 ? 0.36 : 0.36 * clamp01((0.76 - p) / 0.20)) * sceneAl;
+      drawSpriteFit(ctx, crestIm, st.cx, st.cy + 16 * st.scale, (560 + p * 85) * st.scale, {
+        rot: p * 0.45 * dir, alpha: crestAl, blend: 'screen',
+      });
+    }
+
+    if (p < 0.11) {
+      drawImpactFlash(ctx, st.cx, st.cy, p / 0.11, 'rgba(190, 18, 60, 0.58)', 0.46);
+    }
+
+    // 第 2 幕（0.08 -> 0.51）：红心女皇特写登场 + 五连红心牌扇 + 指尖炽焰王牌 A
+    if (p >= 0.08 && p <= 0.51) {
+      const cu = clamp01((p - 0.08) / 0.43);
+      const slideIn = easeOutExpo(clamp01((p - 0.08) / 0.14));
+      const slideOut = p > 0.41 ? easeInQuad(clamp01((p - 0.41) / 0.10)) : 0;
+      const cutAl = (1 - slideOut) * easeOutCubic(clamp01((p - 0.08) / 0.07)) * sceneAl;
+      const heroX = st.heroBaseX - dir * (1 - slideIn) * 240 * st.scale - dir * slideOut * 180 * st.scale;
+      const heroY = st.heroY;
+
+      if (fanIm) {
+        const fanIn = easeOutBack(clamp01((p - 0.11) / 0.16));
+        drawSoftRadialGlow(ctx, heroX, heroY - 56 * st.scale, 360 * st.scale, 260 * st.scale, 0, 'rgba(254, 215, 170, 0.34)', 'rgba(190, 18, 60, 0.24)', cutAl);
+        drawSpriteFit(ctx, fanIm, heroX - 18 * dir * st.scale, heroY - 76 * st.scale, 650 * st.scale * (0.72 + 0.28 * fanIn), {
+          flipX: dir < 0, rot: (-0.06 + cu * 0.08) * dir, alpha: cutAl * 0.94,
+        });
+      }
+
+      if (cutinIm) {
+        drawSpriteFit(ctx, cutinIm, heroX, heroY - 12 * st.scale, st.heroSz * (0.95 + cu * 0.06), {
+          flipX: dir < 0, alpha: cutAl,
+        });
+      }
+
+      if (p >= 0.17 && p <= 0.46) {
+        const au = clamp01((p - 0.17) / 0.29);
+        const aceX = heroX + 245 * dir * st.scale;
+        const aceY = (st.cy - 33 * st.scale) - Math.sin(au * Math.PI) * 18 * st.scale;
+        const aceAl = (au < 0.22 ? au / 0.22 : (p > 0.40 ? clamp01((0.46 - p) / 0.06) : 1)) * sceneAl;
+        const scCnt = isCompatMode() ? 8 : 14;
+        for (let i = 0; i < scCnt; i++) {
+          const s = i * 11.7 + 3.1;
+          const ang = hash(s) * Math.PI * 2;
+          const lu = clamp01(au * 1.4 - hash(s + 1) * 0.42);
+          if (lu <= 0 || lu >= 1) continue;
+          const r = (185 + hash(s + 2) * 120) * st.scale * (1 - easeInQuad(lu));
+          const sx = aceX + Math.cos(ang) * r;
+          const sy = aceY + Math.sin(ang) * r;
+          drawVelocitySpark(ctx, sx, sy, -Math.cos(ang) * 180, -Math.sin(ang) * 180, 18 + lu * 32, 1.7, '#fffbeb', 'rgba(244, 63, 94, 0.90)', Math.sin(lu * Math.PI) * 0.86 * aceAl);
+        }
+        drawSoftRadialGlow(ctx, aceX, aceY, 175 * st.scale, 195 * st.scale, 0, 'rgba(255, 240, 195, 0.52)', 'rgba(225, 29, 72, 0.34)', aceAl);
+        if (aceIm) {
+          drawSpriteFit(ctx, aceIm, aceX, aceY, (220 + easeOutExpo(au) * 65) * st.scale * (1 + focusBoost * 0.14), {
+            rot: (0.14 - au * 0.24) * dir, alpha: aceAl,
+          });
+        }
+      }
+    }
+
+    // 第 3 幕（0.41 -> 0.64）：炽焰王牌 A 与绯红酒浪撕裂长空贯杀锁定中心
+    if (p >= 0.41 && p <= 0.64) {
+      const lu = clamp01((p - 0.41) / 0.16);
+      const lOut = p > 0.56 ? clamp01((0.64 - p) / 0.08) : 1;
+      const startX = st.vx + (dir > 0 ? st.vw * 0.22 : st.vw * 0.78);
+      const targetX = st.targetX;
+      const targetY = st.targetY;
+      const curX = startX + (targetX - startX) * easeInExpo(lu);
+      const curY = (st.cy - 10 * st.scale) + (targetY - (st.cy - 10 * st.scale)) * easeOutCubic(lu);
+
+      if (crestIm) {
+        const lockU = easeOutExpo(clamp01((p - 0.42) / 0.14));
+        const lockAl = (1 - (p > 0.56 ? clamp01((p - 0.56) / 0.08) : 0)) * sceneAl;
+        drawSpriteFit(ctx, crestIm, targetX, targetY, (680 - lockU * 240) * st.scale, {
+          rot: lockU * 1.1 * dir, alpha: lockAl * 0.92,
+        });
+      }
+
+      if (slashIm) {
+        const sw = (540 + easeOutExpo(lu) * 580) * st.scale;
+        const midX = (startX + curX) * 0.5;
+        drawSoftRadialGlow(ctx, midX, curY, sw * 0.46, 130 * st.scale, 0, 'rgba(255, 224, 150, 0.32)', 'rgba(225, 29, 72, 0.28)', lOut * sceneAl);
+        drawSpriteFit(ctx, slashIm, midX, curY, sw, {
+          flipX: dir < 0, rot: 0.04 * dir, alpha: easeOutCubic(lu) * lOut * 0.98,
+        });
+      }
+
+      if (aceIm && p <= 0.58) {
+        drawSpriteFit(ctx, aceIm, curX, curY, (275 + lu * 80) * st.scale, {
+          rot: (0.28 + lu * 0.85) * dir, alpha: lOut,
+        });
+      }
+    }
+
+    // 第 4 幕（0.55 -> 1.00）：王座裁决轰爆 + 巴洛克碎牌玫瑰爆裂 + 景深 3D 玫瑰瓣归场
+    if (p >= 0.55) {
+      const bt = clamp01((p - 0.55) / 0.45);
+      const blendToArena = easeInOutQuad(clamp01((p - 0.68) / 0.18));
+      const impactX = st.targetX * (1 - blendToArena) + dst.x * blendToArena;
+      const impactY = st.targetY * (1 - blendToArena) + dst.y * blendToArena;
+
+      drawImpactFlash(ctx, impactX, impactY, clamp01(bt / 0.24), 'rgba(225, 29, 72, 0.72)', 0.78);
+
+      const bAl = (bt < 0.08 ? bt / 0.08 : Math.pow(1 - (bt - 0.08) / 0.92, 1.35)) * tailFade;
+      if (burstIm) {
+        const bw = (360 + easeOutExpo(bt) * 560) * st.scale * (1 + focusBoost * 0.14);
+        drawSpriteFit(ctx, burstIm, impactX, impactY, bw * 0.88, { rot: -bt * 0.28 * dir, alpha: bAl * 0.94 });
+        drawSpriteFit(ctx, burstIm, impactX, impactY, bw * 1.12, { rot: bt * 0.42 * dir, alpha: bAl * 0.74, blend: 'screen' });
+      }
+      if (crestIm && bt < 0.55) {
+        const crU = bt / 0.55;
+        drawSpriteFit(ctx, crestIm, impactX, impactY, (440 + easeOutExpo(crU) * 360) * st.scale, {
+          rot: crU * 0.85 * dir, alpha: Math.pow(1 - crU, 1.6) * 0.62, blend: 'screen',
+        });
+      }
+
+      const spCnt = isCompatMode() ? 14 : 28;
+      const move = 1 - Math.exp(-3.6 * bt);
+      const spAl = Math.pow(1 - bt, 1.25) * tailFade;
+      for (let i = 0; i < spCnt; i++) {
+        const s = i * 19.7 + 7.4;
+        const ang = hash(s) * Math.PI * 2;
+        const spd = (190 + hash(s + 1) * 420) * st.scale;
+        const px = impactX + Math.cos(ang) * spd * move;
+        const py = impactY + Math.sin(ang) * spd * 0.75 * move + 70 * bt * bt * st.scale;
+        const vx = Math.cos(ang) * spd * Math.exp(-3.6 * bt);
+        const vy = Math.sin(ang) * spd * 0.75 * Math.exp(-3.6 * bt) + 140 * bt;
+        drawVelocitySpark(ctx, px, py, vx, vy, 16 + (1 - bt) * (32 + hash(s + 2) * 38), 1.5 + hash(s + 3) * 1.8, '#fffef8', i % 3 === 0 ? 'rgba(244, 63, 94, 0.94)' : 'rgba(251, 191, 36, 0.94)', spAl * (0.62 + hash(s + 4) * 0.38));
+      }
+
+      drawPaintedDebris(ctx, aceIm, impactX, impactY, isCompatMode() ? 4 : 8, bt, {
+        seed: 71, minDist: 140 * st.scale, maxDist: 440 * st.scale, minSize: 48 * st.scale, maxSize: 96 * st.scale, gravity: 140 * st.scale, windX: 55 * dir * st.scale, drag: 2.6, fade: tailFade,
+      });
+      drawPaintedDebris(ctx, roseIm, impactX, impactY, isCompatMode() ? 12 : 24, bt, {
+        seed: 93, minDist: 110 * st.scale, maxDist: 520 * st.scale, minSize: 22 * st.scale, maxSize: 64 * st.scale, gravity: 115 * st.scale, windX: 85 * dir * st.scale, drag: 2.3, fade: tailFade,
+      });
+    }
+
+    const ambCnt = isCompatMode() ? 6 : 12;
+    for (let i = 0; i < ambCnt; i++) {
+      const s = i * 29.3 + 1.9;
+      const startT = hash(s) * 0.32;
+      const au = clamp01((p - startT) / 0.68);
+      if (au <= 0 || au >= 1) continue;
+      const aa = Math.sin(au * Math.PI) * tailFade;
+      const isFore = i < 4;
+      const px = st.vx + (dir > 0 ? 0.07 : 0.93) * st.vw + dir * au * (isFore ? 1.05 : 0.68) * st.vw + (hash(s + 1) - 0.5) * 260 * st.scale;
+      const py = st.vy + (0.14 + hash(s + 2) * 0.72) * st.vh + Math.sin(au * 4.8 + s) * 34 * st.scale + au * 50 * st.scale;
+      if (i % 2 === 0 && roseIm) {
+        const rsz = (isFore ? (66 + hash(s + 3) * 34) : (26 + hash(s + 3) * 20)) * st.scale;
+        const ar = roseIm.naturalHeight / (roseIm.naturalWidth || 1);
+        ctx.save();
+        ctx.globalAlpha = aa * (isFore ? 0.58 : 0.88);
+        ctx.translate(px, py);
+        ctx.rotate(au * 4.0 * (i % 2 ? 1 : -1) + s);
+        ctx.scale(1, 0.32 + 0.68 * Math.abs(Math.cos(au * 6.5 + s)));
+        ctx.drawImage(roseIm, -rsz * 0.5, -rsz * ar * 0.5, rsz, rsz * ar);
+        ctx.restore();
+      } else {
+        drawBokehMote(ctx, px, py, (isFore ? 24 : 10) * st.scale, 'rgba(255,244,210,0.88)', 'rgba(225,29,72,0.34)', aa * (isFore ? 0.34 : 0.58));
+      }
+    }
+
+    ctx.restore();
+    drawCinemaLetterbox(ctx, W, H, sceneAl, 'rgba(246, 200, 108, 0.86)', isPv);
+    return true;
+  }
+
   return false;
 }
 
@@ -4473,6 +4281,14 @@ export class GoldStageFxEngine {
     this._effects = [];
     this._rafId = 0;
     this._running = false;
+    this._previewMode = false;
+  }
+
+  setPreviewMode(on) {
+    this._previewMode = !!on;
+    if (this._canvas) {
+      this._canvas.classList.toggle('preview-mode', this._previewMode);
+    }
   }
 
   clear() {
@@ -4526,8 +4342,9 @@ export class GoldStageFxEngine {
   playAttack(goldKey, fromSide, toSide, extra = {}) {
     if (!GOLD_SKIN_KEYS.has(goldKey) || !this._canvas) return false;
     preloadGoldSkinSprites(goldKey);
-    const src = fighterXY(fromSide);
-    const dst = fighterXY(toSide);
+    const isPreview = !!(extra.isPreview || this._previewMode);
+    const src = fighterXY(fromSide, isPreview);
+    const dst = fighterXY(toSide, isPreview);
     const dir = dst.x >= src.x ? 1 : -1;
     const flip = dir < 0;
 
@@ -5197,13 +5014,244 @@ export class GoldStageFxEngine {
       return true;
     }
 
+    if (goldKey === 'wuzetian_mingtang') {
+      const haloIm = getGoldWebp('wuzetian_mingtang_halo');
+      const beamIm = getGoldWebp('wuzetian_mingtang_beam');
+      const burstIm = getGoldWebp('wuzetian_mingtang_burst');
+      const petalIm = getGoldWebp('wuzetian_mingtang_petal');
+      this._push(640, (ctx, p) => {
+        const fade = p > 0.78 ? clamp01((1 - p) / 0.22) : 1;
+        const muzzleX = src.x + 114 * dir;
+        const muzzleY = src.y - 32;
+        if (p < 0.46 && haloIm) {
+          const ha = Math.sin(clamp01(p / 0.46) * Math.PI) * 0.92;
+          drawSoftRadialGlow(ctx, muzzleX, muzzleY, 95, 110, 0, 'rgba(255, 236, 170, 0.46)', 'rgba(220, 38, 38, 0.18)', ha);
+          ctx.save();
+          ctx.translate(muzzleX, muzzleY);
+          ctx.scale(0.32, 1);
+          drawSpriteFit(ctx, haloIm, 0, 0, 175 + p * 55, { rot: p * 3.4 * dir, alpha: ha, blend: 'screen' });
+          ctx.restore();
+        }
+        if (p <= 0.60) {
+          const u = easeOutExpo(clamp01(p / 0.36));
+          const ba = (p > 0.44 ? clamp01((0.60 - p) / 0.16) : 1) * fade;
+          const bx1 = dst.x - 10 * dir;
+          const curX = muzzleX + (bx1 - muzzleX) * u;
+          const bw = Math.max(190, Math.abs(curX - muzzleX) + 120);
+          const midX = (muzzleX + curX) * 0.5;
+          drawSoftRadialGlow(ctx, midX, muzzleY, bw * 0.46, 56, 0, 'rgba(255, 232, 150, 0.30)', 'rgba(220, 38, 38, 0.16)', ba);
+          if (beamIm) {
+            drawSpriteFit(ctx, beamIm, midX, muzzleY, bw, { flipX: dir < 0, alpha: ba * 0.98 });
+          }
+          for (let i = 0; i < 6; i++) {
+            const s = i * 8.3 + 1.1;
+            const pu = clamp01(u - hash(s) * 0.34);
+            if (pu <= 0) continue;
+            const px = muzzleX + (bx1 - muzzleX) * pu;
+            const py = muzzleY + (hash(s + 1) - 0.5) * 64 + Math.sin(pu * 8 + s) * 14;
+            drawVelocitySpark(ctx, px, py, dir * 240, (hash(s + 2) - 0.5) * 50, 26 + hash(s + 3) * 20, 1.5, '#fffef5', 'rgba(251, 191, 36, 0.88)', ba * 0.82);
+          }
+        }
+        if (p >= 0.32) {
+          const bt = clamp01((p - 0.32) / 0.68);
+          drawImpactFlash(ctx, dst.x, dst.y - 10, clamp01(bt / 0.32), 'rgba(251, 146, 60, 0.55)', 0.44);
+          const ba = Math.pow(1 - bt, 1.25) * fade;
+          if (burstIm) {
+            const sz = 165 + easeOutExpo(bt) * 215;
+            drawSpriteFit(ctx, burstIm, dst.x, dst.y - 8, sz * 0.82, { rot: -bt * 0.4 * dir, alpha: ba * 0.86 });
+            drawSpriteFit(ctx, burstIm, dst.x, dst.y - 8, sz * 1.06, { rot: bt * 0.55 * dir, alpha: ba * 0.68, blend: 'screen' });
+          }
+          const spCnt = isCompatMode() ? 7 : 14;
+          const mv = 1 - Math.exp(-3.8 * bt);
+          for (let i = 0; i < spCnt; i++) {
+            const s = i * 15.7 + 2.4;
+            const ang = hash(s) * Math.PI * 2;
+            const spd = 90 + hash(s + 1) * 165;
+            const px = dst.x + Math.cos(ang) * spd * mv;
+            const py = dst.y - 8 + Math.sin(ang) * spd * 0.78 * mv + 34 * bt * bt;
+            drawVelocitySpark(ctx, px, py, Math.cos(ang) * spd, Math.sin(ang) * spd * 0.78, 12 + (1 - bt) * 24, 1.4, '#fffef5', i % 3 === 0 ? 'rgba(239, 68, 68, 0.88)' : 'rgba(251, 191, 36, 0.90)', ba);
+          }
+          drawPaintedDebris(ctx, petalIm, dst.x, dst.y - 8, isCompatMode() ? 5 : 9, bt, {
+            seed: 44, minDist: 60, maxDist: 195, minSize: 18, maxSize: 38, gravity: 85, windX: 40 * dir, drag: 3.1, fade,
+          });
+        }
+      });
+      return true;
+    }
+
+    if (goldKey === 'dugujialuo_queen') {
+      const crestIm = getGoldWebp('dugu_queen_crest');
+      const aceIm = getGoldWebp('dugu_queen_card_ace');
+      const slashIm = getGoldWebp('dugu_queen_slash');
+      const burstIm = getGoldWebp('dugu_queen_burst');
+      const roseIm = getGoldWebp('dugu_queen_rose');
+      this._push(660, (ctx, p) => {
+        const fade = p > 0.78 ? clamp01((1 - p) / 0.22) : 1;
+        const muzzleX = src.x + 112 * dir;
+        const muzzleY = src.y - 26;
+        if (p < 0.42 && crestIm) {
+          const ca = Math.sin(clamp01(p / 0.42) * Math.PI) * 0.92;
+          drawSoftRadialGlow(ctx, muzzleX, muzzleY, 90, 105, 0, 'rgba(255, 224, 165, 0.40)', 'rgba(225, 29, 72, 0.24)', ca);
+          ctx.save();
+          ctx.translate(muzzleX, muzzleY);
+          ctx.scale(0.32, 1);
+          drawSpriteFit(ctx, crestIm, 0, 0, 175 + p * 48, { rot: p * 3.0 * dir, alpha: ca, blend: 'screen' });
+          ctx.restore();
+        }
+        if (p <= 0.58) {
+          const u = easeOutExpo(clamp01(p / 0.36));
+          const sa = (p > 0.44 ? clamp01((0.58 - p) / 0.14) : 1) * fade;
+          const bx1 = dst.x - 8 * dir;
+          const curX = muzzleX + (bx1 - muzzleX) * u;
+          const sw = Math.max(210, Math.abs(curX - muzzleX) + 145);
+          const midX = (muzzleX + curX) * 0.5;
+          drawSoftRadialGlow(ctx, midX, muzzleY, sw * 0.44, 62, 0, 'rgba(255, 224, 165, 0.28)', 'rgba(225, 29, 72, 0.22)', sa);
+          if (slashIm) {
+            drawSpriteFit(ctx, slashIm, midX, muzzleY, sw, { flipX: dir < 0, alpha: sa * 0.98 });
+          }
+          if (aceIm) {
+            drawSpriteFit(ctx, aceIm, curX, muzzleY - 4, 128 + u * 26, { rot: (0.2 + u * 1.4) * dir, alpha: sa });
+          }
+        }
+        if (p >= 0.32) {
+          const bt = clamp01((p - 0.32) / 0.68);
+          drawImpactFlash(ctx, dst.x, dst.y - 8, clamp01(bt / 0.30), 'rgba(225, 29, 72, 0.58)', 0.46);
+          const ba = Math.pow(1 - bt, 1.25) * fade;
+          if (burstIm) {
+            const sz = 175 + easeOutExpo(bt) * 230;
+            drawSpriteFit(ctx, burstIm, dst.x, dst.y - 6, sz * 0.86, { rot: -bt * 0.35 * dir, alpha: ba * 0.90 });
+            drawSpriteFit(ctx, burstIm, dst.x, dst.y - 6, sz * 1.08, { rot: bt * 0.48 * dir, alpha: ba * 0.68, blend: 'screen' });
+          }
+          const spCnt = isCompatMode() ? 7 : 14;
+          const mv = 1 - Math.exp(-3.8 * bt);
+          for (let i = 0; i < spCnt; i++) {
+            const s = i * 16.3 + 5.1;
+            const ang = hash(s) * Math.PI * 2;
+            const spd = 95 + hash(s + 1) * 175;
+            const px = dst.x + Math.cos(ang) * spd * mv;
+            const py = dst.y - 6 + Math.sin(ang) * spd * 0.78 * mv + 38 * bt * bt;
+            drawVelocitySpark(ctx, px, py, Math.cos(ang) * spd, Math.sin(ang) * spd * 0.78, 12 + (1 - bt) * 26, 1.45, '#fffef5', i % 3 === 0 ? 'rgba(244, 63, 94, 0.92)' : 'rgba(251, 191, 36, 0.90)', ba);
+          }
+          drawPaintedDebris(ctx, roseIm, dst.x, dst.y - 6, isCompatMode() ? 6 : 11, bt, {
+            seed: 88, minDist: 65, maxDist: 215, minSize: 18, maxSize: 42, gravity: 90, windX: 45 * dir, drag: 3.0, fade,
+          });
+        }
+      });
+      return true;
+    }
+
+    if (goldKey === 'yangyuhuan_nocturne') {
+      const crescentIm = getGoldWebp('yyh_nocturne_crescent');
+      const atkIm = getGoldWebp('yyh_nocturne_atk');
+      const burstIm = getGoldWebp('yyh_nocturne_burst');
+      const shardIm = getGoldWebp('yyh_nocturne_shard');
+      const roseIm = getGoldWebp('yyh_nocturne_rose');
+      this._push(660, (ctx, p) => {
+        const fade = p > 0.78 ? clamp01((1 - p) / 0.22) : 1;
+        const muzzleX = src.x + 110 * dir;
+        const muzzleY = src.y - 24;
+        if (p < 0.44 && crescentIm) {
+          const ca = Math.sin(clamp01(p / 0.44) * Math.PI) * 0.90;
+          drawSoftRadialGlow(ctx, muzzleX, muzzleY, 88, 102, 0, 'rgba(243, 232, 255, 0.38)', 'rgba(168, 85, 247, 0.26)', ca);
+          ctx.save();
+          ctx.translate(muzzleX, muzzleY);
+          ctx.scale(0.36, 1);
+          drawSpriteFit(ctx, crescentIm, 0, 0, 165 + p * 44, { flipX: dir < 0, alpha: ca, blend: 'screen' });
+          ctx.restore();
+        }
+        if (p <= 0.60) {
+          const u = easeOutExpo(clamp01(p / 0.36));
+          const sa = (p > 0.45 ? clamp01((0.60 - p) / 0.15) : 1) * fade;
+          const bx1 = dst.x - 8 * dir;
+          const curX = muzzleX + (bx1 - muzzleX) * u;
+          const sw = Math.max(210, Math.abs(curX - muzzleX) + 145);
+          const midX = (muzzleX + curX) * 0.5;
+          drawSoftRadialGlow(ctx, midX, muzzleY, sw * 0.44, 62, 0, 'rgba(255, 240, 200, 0.30)', 'rgba(168, 85, 247, 0.24)', sa);
+          if (atkIm) {
+            drawSpriteFit(ctx, atkIm, midX, muzzleY, sw, { flipX: dir < 0, alpha: sa * 0.98 });
+          }
+          for (let i = 0; i < 6; i++) {
+            const s = i * 9.3 + 1.4;
+            const pu = clamp01(u - hash(s) * 0.34);
+            if (pu <= 0) continue;
+            const px = muzzleX + (bx1 - muzzleX) * pu;
+            const py = muzzleY + (hash(s + 1) - 0.5) * 62 + Math.sin(pu * 8 + s) * 14;
+            drawVelocitySpark(ctx, px, py, dir * 230, (hash(s + 2) - 0.5) * 50, 24 + hash(s + 3) * 20, 1.5, '#fffef8', i % 2 ? 'rgba(251, 191, 36, 0.90)' : 'rgba(192, 132, 252, 0.92)', sa * 0.84);
+          }
+        }
+        if (p >= 0.32) {
+          const bt = clamp01((p - 0.32) / 0.68);
+          drawImpactFlash(ctx, dst.x, dst.y - 8, clamp01(bt / 0.30), 'rgba(192, 132, 252, 0.58)', 0.46);
+          const ba = Math.pow(1 - bt, 1.25) * fade;
+          if (burstIm) {
+            const sz = 175 + easeOutExpo(bt) * 230;
+            drawSpriteFit(ctx, burstIm, dst.x, dst.y - 6, sz * 0.86, { rot: -bt * 0.35 * dir, alpha: ba * 0.90 });
+            drawSpriteFit(ctx, burstIm, dst.x, dst.y - 6, sz * 1.08, { rot: bt * 0.48 * dir, alpha: ba * 0.68, blend: 'screen' });
+          }
+          const spCnt = isCompatMode() ? 7 : 14;
+          const mv = 1 - Math.exp(-3.8 * bt);
+          for (let i = 0; i < spCnt; i++) {
+            const s = i * 16.7 + 4.3;
+            const ang = hash(s) * Math.PI * 2;
+            const spd = 95 + hash(s + 1) * 175;
+            const px = dst.x + Math.cos(ang) * spd * mv;
+            const py = dst.y - 6 + Math.sin(ang) * spd * 0.78 * mv + 34 * bt * bt;
+            drawVelocitySpark(ctx, px, py, Math.cos(ang) * spd, Math.sin(ang) * spd * 0.78, 12 + (1 - bt) * 26, 1.45, '#fffef8', i % 3 === 0 ? 'rgba(251, 191, 36, 0.92)' : 'rgba(192, 132, 252, 0.94)', ba);
+          }
+          drawPaintedDebris(ctx, shardIm, dst.x, dst.y - 6, isCompatMode() ? 4 : 7, bt, {
+            seed: 47, minDist: 55, maxDist: 190, minSize: 16, maxSize: 36, gravity: 95, windX: 35 * dir, drag: 3.0, fade,
+          });
+          drawPaintedDebris(ctx, roseIm, dst.x, dst.y - 6, isCompatMode() ? 5 : 9, bt, {
+            seed: 73, minDist: 60, maxDist: 210, minSize: 18, maxSize: 40, gravity: 85, windX: 45 * dir, drag: 2.9, fade,
+          });
+        }
+      });
+      return true;
+    }
+
     return false;
   }
 
   /** 金皮专属受击/暴击散射微粒 */
-  playBurst(goldKey, targetSide, isCrit = false) {
+  playBurst(goldKey, targetSide, isCrit = false, extra = {}) {
     if (!GOLD_SKIN_KEYS.has(goldKey) || !this._canvas) return;
-    const dst = fighterXY(targetSide);
+    const isPreview = !!(extra.isPreview || this._previewMode);
+    const dst = fighterXY(targetSide, isPreview);
+    const paintedBurstMap = {
+      wuzetian_mingtang: { im: 'wuzetian_mingtang_petal', accent: 'rgba(251, 191, 36, 0.92)', seed: 37 },
+      dugujialuo_queen: { im: 'dugu_queen_rose', accent: 'rgba(244, 63, 94, 0.92)', seed: 59 },
+      yangyuhuan_nocturne: { im: 'yyh_nocturne_rose', im2: 'yyh_nocturne_shard', accent: 'rgba(192, 132, 252, 0.94)', seed: 71 },
+      diaochan_fallen: { im: 'dc_fallen_feather', accent: 'rgba(225, 29, 72, 0.94)', seed: 83 },
+      zhouyu_asura: { im: 'zy_asura_lily', accent: 'rgba(239, 68, 68, 0.94)', seed: 97 },
+    };
+    if (paintedBurstMap[goldKey]) {
+      const cfg = paintedBurstMap[goldKey];
+      const debrisIm = getGoldWebp(cfg.im);
+      const debrisIm2 = cfg.im2 ? getGoldWebp(cfg.im2) : null;
+      const sparkCnt = isCrit ? 16 : 9;
+      const debrisCnt = isCrit ? 11 : 6;
+      this._push(isCrit ? 540 : 400, (ctx, p) => {
+        const mv = 1 - Math.exp(-3.8 * p);
+        const a = Math.pow(1 - p, 1.3);
+        for (let i = 0; i < sparkCnt; i++) {
+          const s = i * 13.7 + (isCrit ? 7 : 2);
+          const ang = hash(s) * Math.PI * 2;
+          const spd = (isCrit ? 120 : 80) + hash(s + 1) * (isCrit ? 150 : 95);
+          const px = dst.x + Math.cos(ang) * spd * mv;
+          const py = dst.y + Math.sin(ang) * spd * 0.8 * mv + 30 * p * p;
+          drawVelocitySpark(ctx, px, py, Math.cos(ang) * spd, Math.sin(ang) * spd * 0.8, 10 + (1 - p) * (isCrit ? 24 : 16), 1.4, '#fffef5', i % 2 === 0 ? cfg.accent : 'rgba(251, 191, 36, 0.90)', a);
+        }
+        drawPaintedDebris(ctx, debrisIm, dst.x, dst.y, debrisCnt, p, {
+          seed: cfg.seed + (isCrit ? 19 : 0), minDist: 45, maxDist: isCrit ? 195 : 130, minSize: 16, maxSize: isCrit ? 38 : 28, gravity: 75, drag: 3.1, fade: 1,
+        });
+        if (debrisIm2) {
+          drawPaintedDebris(ctx, debrisIm2, dst.x, dst.y, isCrit ? 6 : 3, p, {
+            seed: cfg.seed + 41, minDist: 42, maxDist: isCrit ? 175 : 115, minSize: 14, maxSize: isCrit ? 32 : 24, gravity: 88, drag: 3.0, fade: 1,
+          });
+        }
+      });
+      return;
+    }
     const count = isCrit ? 18 : 10;
     this._push(isCrit ? 520 : 380, (ctx, p) => {
       const a = 1 - p;
@@ -5293,6 +5341,10 @@ export class GoldStageFxEngine {
           case 'newton_deity':
             if (i % 2 === 0) drawFourPointStar(ctx, px, py, 10 + (isCrit ? 4 : 0), p * 5 + i, i % 4 ? '#fef08a' : '#fffbeb', a);
             else drawPetal(ctx, px, py, 8 + (isCrit ? 3 : 0), ang + p * 4, '#ef4444', '#fde68a', a);
+            break;
+          case 'wuzetian_mingtang':
+            if (i % 2 === 0) drawPetal(ctx, px, py, 9 + (isCrit ? 4 : 0), ang + p * 4, '#dc2626', '#fde68a', a);
+            else drawFourPointStar(ctx, px, py, 10 + (isCrit ? 4 : 0), p * 5 + i, '#fef08a', a);
             break;
         }
       }

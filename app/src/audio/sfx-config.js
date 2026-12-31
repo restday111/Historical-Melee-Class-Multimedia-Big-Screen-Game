@@ -1,14 +1,74 @@
-/**
- * 全真棚录战斗音效库、实测波形静音裁剪表、12 英杰普攻/绝招多轨编排与实录战鼓 BGM 配置
- * 彻底告别低质电子合成音（biubiubiu），所有 SFX_TRIM 均由 Electron 实测波形 startAt 精确标定。
- */
+/** 角色普攻、绝招与战斗音效。传说皮肤采用独立拟音，所有时间偏移以秒计。 */
 
 export const BGM_URLS = Object.freeze([
   '../音效/音乐/battle_bgm.mp3',
   '../音效/音乐/battle_bgm2.mp3',
 ]);
 
+// Original score stems. Each belongs to exactly one ultimate.
+export const ULT_MUSIC = Object.freeze({
+  pingyang_gala:         { ms: 2790, gain: 1.06 },
+  zhouyu_asura:          { ms: 2900, gain: 0.99 },
+  wangzhaojun_witch:     { ms: 2890, gain: 1.05 },
+  diaochan_fallen:       { ms: 2990, gain: 1.04 },
+  zhugeliang_dragon:     { ms: 2780, gain: 1.01 },
+  wuzetian_mingtang:     { ms: 2890, gain: 0.84 },
+  yangyuhuan_elf:        { ms: 2900, gain: 0.97 },
+  yangyuhuan_nocturne:   { ms: 3000, gain: 0.82 },
+  dugujialuo_queen:      { ms: 2900, gain: 0.84 },
+});
 export const SFX_URLS = Object.freeze({
+  ...Object.fromEntries(Object.keys(ULT_MUSIC).map(k=>['music_'+k,'../音效/传说配乐/'+k+'.wav'])),
+  fx_libai_dracula: '../音效/传说/libai_dracula.wav',
+  fx_libai_dracula_hit: '../音效/传说/libai_dracula_hit.wav',
+  fx_caocao_santa: '../音效/传说/caocao_santa.wav',
+  fx_caocao_santa_hit: '../音效/传说/caocao_santa_hit.wav',
+  fx_pingyang_gala: '../音效/传说/pingyang_gala.wav',
+  fx_pingyang_gala_hit: '../音效/传说/pingyang_gala_hit.wav',
+  fx_huoqubing_erlang: '../音效/传说/huoqubing_erlang.wav',
+  fx_huoqubing_erlang_hit: '../音效/传说/huoqubing_erlang_hit.wav',
+  fx_guanyu_odin: '../音效/传说/guanyu_odin.wav',
+  fx_guanyu_odin_hit: '../音效/传说/guanyu_odin_hit.wav',
+  fx_qinliangyu_racer: '../音效/传说/qinliangyu_racer.wav',
+  fx_qinliangyu_racer_hit: '../音效/传说/qinliangyu_racer_hit.wav',
+  fx_zhouyu_asura: '../音效/传说/zhouyu_asura.wav',
+  fx_zhouyu_asura_hit: '../音效/传说/zhouyu_asura_hit.wav',
+  fx_xiedaoyun_bluerose: '../音效/传说/xiedaoyun_bluerose.wav',
+  fx_xiedaoyun_bluerose_hit: '../音效/传说/xiedaoyun_bluerose_hit.wav',
+  fx_modu_cowboy: '../音效/传说/modu_cowboy.wav',
+  fx_modu_cowboy_hit: '../音效/传说/modu_cowboy_hit.wav',
+  fx_wangzhaojun_witch: '../音效/传说/wangzhaojun_witch.wav',
+  fx_wangzhaojun_witch_hit: '../音效/传说/wangzhaojun_witch_hit.wav',
+  fx_huamulan_maid: '../音效/传说/huamulan_maid.wav',
+  fx_huamulan_maid_hit: '../音效/传说/huamulan_maid_hit.wav',
+  fx_xishi_modern: '../音效/传说/xishi_modern.wav',
+  fx_xishi_modern_hit: '../音效/传说/xishi_modern_hit.wav',
+  fx_diaochan_fallen: '../音效/传说/diaochan_fallen.wav',
+  fx_diaochan_fallen_hit: '../音效/传说/diaochan_fallen_hit.wav',
+  fx_yangyuhuan_elf: '../音效/传说/yangyuhuan_elf.wav',
+  fx_yangyuhuan_elf_hit: '../音效/传说/yangyuhuan_elf_hit.wav',
+  fx_yangyuhuan_nocturne: '../音效/传说/yangyuhuan_nocturne.wav',
+  fx_yangyuhuan_nocturne_hit: '../音效/传说/yangyuhuan_nocturne_hit.wav',
+  fx_zhugeliang_dragon: '../音效/传说/zhugeliang_dragon.wav',
+  fx_zhugeliang_dragon_hit: '../音效/传说/zhugeliang_dragon_hit.wav',
+  fx_liuxiu_agent: '../音效/传说/liuxiu_agent.wav',
+  fx_liuxiu_agent_hit: '../音效/传说/liuxiu_agent_hit.wav',
+  fx_mengtian_pharaoh: '../音效/传说/mengtian_pharaoh.wav',
+  fx_mengtian_pharaoh_hit: '../音效/传说/mengtian_pharaoh_hit.wav',
+  fx_zhaoyun_knight: '../音效/传说/zhaoyun_knight.wav',
+  fx_zhaoyun_knight_hit: '../音效/传说/zhaoyun_knight_hit.wav',
+  fx_yinlihua_seraph_open: '../音效/传说/yinlihua_seraph_open.wav',
+  fx_yinlihua_seraph: '../音效/传说/yinlihua_seraph.wav',
+  fx_yinlihua_seraph_hit: '../音效/传说/yinlihua_seraph_hit.wav',
+  fx_newton_deity: '../音效/传说/newton_deity.wav',
+  fx_newton_deity_hit: '../音效/传说/newton_deity_hit.wav',
+  fx_newton_deity_full: '../音效/传说/newton_deity_full.wav',
+  fx_wuzetian_mingtang: '../音效/传说/wuzetian_mingtang.wav',
+  fx_wuzetian_mingtang_hit: '../音效/传说/wuzetian_mingtang_hit.wav',
+  fx_dugujialuo_queen: '../音效/传说/dugujialuo_queen.wav',
+  fx_dugujialuo_queen_hit: '../音效/传说/dugujialuo_queen_hit.wav',
+  fx_gala_shot: '../音效/传说/gala_shot.wav',
+  fx_gala_final: '../音效/传说/gala_final.wav',
   sword_strike:    '../音效/新音效/sword_strike.mp3',
   sword_whoosh:    '../音效/新音效/sword_whoosh.mp3',
   metal_whoosh:    '../音效/新音效/metal_whoosh.mp3',
@@ -42,48 +102,12 @@ export const SFX_URLS = Object.freeze({
   ui_chime:        '../音效/新音效/ui_chime.mp3',
   crowd_win:       '../音效/新音效/crowd_win.mp3',
   war_drum:        '../音效/战斗/warDrum.mp3',
-  pistol_shot:     '../音效/新音效/pistol_shot.mp3',
-  deagle_shot:     '../音效/新音效/deagle_shot.mp3',
-  revolver_shot:   '../音效/新音效/revolver_shot.mp3',
-  revolver_fan:    '../音效/新音效/revolver_fan.mp3',
-  revolver_spin:   '../音效/新音效/revolver_spin.mp3',
-  santa_sleigh:    '../音效/新音效/santa_sleigh.mp3',
-  jingle_bells:    '../音效/新音效/jingle_bells_chorus.wav',
-  westminster:     '../音效/新音效/westminster_strike.wav',
-  racer_driveby:   '../音效/新音效/racer_driveby.mp3',
   clock_tick:      '../音效/新音效/clock_tick.mp3',
-  tea_clink:       '../音效/新音效/tea_clink.mp3',
-  maid_ice_drop:   '../音效/新音效/maid_ice_drop.mp3',
-  maid_ice_pour:   '../音效/新音效/maid_ice_pour.mp3',
-  maid_service:    '../音效/新音效/maid_service.mp3',
-  witch_wand:      '../音效/新音效/witch_wand.mp3',
-  witch_fairy:     '../音效/新音效/witch_fairy.mp3',
-  lightning_blast: '../音效/新音效/lightning_blast.mp3',
   lightning_whip:  '../音效/新音效/lightning_whip.mp3',
   crystal_glitter: '../音效/新音效/crystal_glitter.mp3',
-  bluerose_violin: '../音效/新音效/bluerose_violin.wav',
   saber_cut:       '../音效/新音效/saber_cut.mp3',
-  asura_fireball:  '../音效/新音效/asura_fireball.mp3',
-  asura_smash:     '../音效/新音效/asura_smash.mp3',
-  asura_hit:       '../音效/新音效/asura_hit.mp3',
-  yyh_elf_atk:     '../音效/新音效/yangyuhuan_elf_atk.wav',
-  yyh_elf_ult:     '../音效/新音效/yangyuhuan_elf_ult.wav',
-  dc_fallen_atk:   '../音效/新音效/diaochan_fallen_atk.wav',
-  dc_fallen_ult:   '../音效/新音效/diaochan_fallen_ult.wav',
-  zg_dragon_atk:   '../音效/新音效/zhugeliang_dragon_atk.wav',
-  zg_dragon_ult:   '../音效/新音效/zhugeliang_dragon_ult.wav',
-  lx_agent_ult:    '../音效/新音效/liuxiu_agent_ult.wav',
-  mt_pharaoh_atk:  '../音效/新音效/mengtian_pharaoh_atk.wav',
-  mt_pharaoh_ult:  '../音效/新音效/mengtian_pharaoh_ult.wav',
-  zy_knight_atk:   '../音效/新音效/zhaoyun_knight_atk.wav',
-  zy_knight_ult:   '../音效/新音效/zhaoyun_knight_ult.wav',
-  ylh_seraph_atk:  '../音效/新音效/yinlihua_seraph_atk.wav',
-  ylh_seraph_beam: '../音效/新音效/yinlihua_seraph_beam.wav',
-  ylh_seraph_pillar: '../音效/新音效/yinlihua_seraph_pillar.wav',
-  ylh_seraph_ult:  '../音效/新音效/yinlihua_seraph_ult.wav',
-  nw_deity_atk:      '../音效/新音效/newton_deity_atk.wav',
-  nw_deity_ult:      '../音效/新音效/newton_deity_ult.wav',
-  nw_deity_ult_full: '../音效/新音效/newton_deity_ult_full.wav',
+  ylh_seraph_beam: '../音效/传说/yinlihua_seraph_beam.wav',
+  ylh_seraph_pillar: '../音效/传说/yinlihua_seraph_pillar.wav',
 });
 
 /** 实测前导静音与主锤起音裁剪偏移（秒），确保每条音效 0ms 瞬发且自然收尾 */
@@ -123,52 +147,16 @@ export const SFX_TRIM = Object.freeze({
   ui_chime: 0.03,
   crowd_win: 0.48,
   war_drum: 0.01,
-  pistol_shot: 0.00,
-  deagle_shot: 0.00,
-  revolver_shot: 0.00,
-  revolver_fan: 0.00,
-  revolver_spin: 0.00,
-  santa_sleigh: 0.06,
-  jingle_bells: 0.00,
-  westminster: 0.00,
-  racer_driveby: 0.72,
   clock_tick: 0.17,
-  tea_clink: 0.00,
-  maid_ice_drop: 0.01,
-  maid_ice_pour: 0.03,
-  maid_service: 0.00,
-  witch_wand: 0.02,
-  witch_fairy: 0.88,
-  lightning_blast: 2.08,
   lightning_whip: 0.06,
   crystal_glitter: 0.80,
-  bluerose_violin: 0.00,
   saber_cut: 0.02,
-  asura_fireball: 0.20,
-  asura_smash: 0.06,
-  asura_hit: 0.05,
-  yyh_elf_atk: 0.00,
-  yyh_elf_ult: 0.00,
-  dc_fallen_atk: 0.00,
-  dc_fallen_ult: 0.00,
-  zg_dragon_atk: 0.00,
-  zg_dragon_ult: 0.00,
-  lx_agent_ult: 0.00,
-  mt_pharaoh_atk: 0.00,
-  mt_pharaoh_ult: 0.00,
-  zy_knight_atk: 0.00,
-  zy_knight_ult: 0.00,
-  ylh_seraph_atk: 0.00,
   ylh_seraph_beam: 0.00,
   ylh_seraph_pillar: 0.00,
-  ylh_seraph_ult: 0.00,
-  nw_deity_atk: 0.00,
-  nw_deity_ult: 0.00,
-  nw_deity_ult_full: 0.00,
 });
 
 /**
- * 12 英杰专属普攻棚录多轨编排：[sfxKey, delayMs, vol, rate, maxDurMs, fadeMs?]
+ * 英杰专属普攻棚录多轨编排：[sfxKey, delayMs, vol, rate, maxDurMs, fadeMs?]
  * maxDurMs = 0 表示完整自然播放到底绝不截断；仅超长素材设 maxDurMs 并配长柔和淡出。
  */
 export const ATK_REAL_LAYERS = Object.freeze({
@@ -285,7 +273,7 @@ export const ATK_REAL_LAYERS = Object.freeze({
 });
 
 /**
- * 12 英杰专属大招棚录多轨编排：[sfxKey, delayMs, vol, rate, maxDurMs, fadeMs?]
+ * 英杰专属大招棚录多轨编排：[sfxKey, delayMs, vol, rate, maxDurMs, fadeMs?]
  * 全部短中音轨自然播完不强截，长音轨配 1.0s~1.6s 柔和渐弱淡出。
  */
 export const ULT_REAL_LAYERS = Object.freeze({
@@ -769,170 +757,34 @@ export const ULT_REAL_LAYERS = Object.freeze({
   ],
 });
 
-/**
- * 12 款金皮专属普攻棚录多轨混音（key: `${heroId}_${skinId}`）
- * 纯净战斗爽感原则：全部对齐真枪实录的干脆利落标准，零动物怪叫、零突兀噪音。
- */
-export const GOLD_ATK_LAYERS = Object.freeze({
-  // 李白·永夜诗爵：极脆西洋银细剑疾斩
-  libai_dracula:      [['saber_cut', 20, 1.38, 1.12, 0]],
-  // 曹操·圣诞送礼：纯净清脆圣诞雪橇银铃轻摇
-  caocao_santa:       [['santa_sleigh', 0, 1.32, 1.08, 650, 260]],
-  // 平阳昭公主·金宴暗锋：纯净单发 9mm 现代手枪实录
-  pingyang_gala:      [['pistol_shot', 35, 1.42, 1.00, 0]],
-  // 霍去病·二郎真君：极脆天眼神雷瞬劈
-  huoqubing_erlang:   [['lightning_whip', 25, 1.38, 1.04, 0]],
-  // 关羽·奥丁圣战：沉厚雷枪贯刺电鸣
-  guanyu_odin:        [['lightning_whip', 30, 1.38, 0.76, 0]],
-  // 秦良玉·雪狐领航：纯净超跑高速掠过呼啸
-  qinliangyu_racer:   [['racer_driveby', 0, 1.38, 1.16, 900, 340]],
-  // 周瑜·修罗炼狱：炼狱火球骤燃 + 重剑金铁劈击
-  zhouyu_asura:       [['asura_fireball', 0, 1.24, 1.04, 820, 340], ['asura_smash', 120, 1.34, 0.94, 0]],
-  // 谢道韫·蓝蔷薇：纯净清脆的西洋细剑斩击声
-  xiedaoyun_bluerose: [['saber_cut', 0, 1.38, 1.28, 0]],
-  // 冒顿单于·西部牛仔：纯净单发经典左轮手枪实录
-  modu_cowboy:        [['revolver_shot', 35, 1.45, 1.00, 0]],
-  // 王昭君·紫夜魔女：纯净梦幻魔杖星尘挥扫
-  wangzhaojun_witch:  [['witch_wand', 0, 1.42, 1.04, 880, 340]],
-  // 花木兰·兔子女仆：清脆冰块落杯声
-  huamulan_maid:      [['maid_ice_drop', 10, 1.32, 1.06, 780, 300]],
-  // 西施·三时茶话：古董怀表清脆滴答 + 水晶茶杯轻碰
-  xishi_modern:       [['clock_tick', 0, 1.85, 1.04, 0], ['tea_clink', 135, 1.24, 1.06, 0]],
-  // 貂蝉·堕落之翼：暗黑羽翼轻拂 + 锋利堕羽银切 + 哥特小调拨弦余韵（零电子音）
-  diaochan_fallen:    [['dc_fallen_atk', 0, 1.44, 1.00, 0]],
-  // 杨玉环·精灵仙踪：纯原声森林竖琴上行琶音 + 轻柔丝带拂风（零电子音）
-  yangyuhuan_elf:     [['yyh_elf_atk', 0, 1.46, 1.00, 0]],
-  // 诸葛亮·御龙九霄：折扇黑金岚风 + 古筝五声疾扫 + 金雷脆劈
-  zhugeliang_dragon:  [['zg_dragon_atk', 0, 1.44, 1.00, 0]],
-  // 刘秀·王牌特工：干脆利落的双枪二连点射
-  liuxiu_agent:       [['pistol_shot', 15, 1.38, 1.02, 360, 160], ['pistol_shot', 135, 1.40, 0.98, 0]],
-  // 蒙恬·曜沙法老：埃及弗里吉亚乌德/竖琴急扫 + 黄金双刃战斧破风重劈 + 青铜圣盾余鸣
-  mengtian_pharaoh:   [['mt_pharaoh_atk', 0, 1.46, 1.00, 0]],
-  // 赵云·苍穹龙骑：三连龙翼蓝晶圣枪贯穿 + 棱镜水晶泛音琶音
-  zhaoyun_knight:     [['zy_knight_atk', 0, 1.46, 1.00, 0]],
-  // 阴丽华·星翼机蝶：光翼推进升空 + 机蝶全息航迹晶鸣 + 六边形炮口锁定音
-  yinlihua_seraph:    [['ylh_seraph_atk', 0, 1.46, 1.00, 0]],
-  // 牛顿·神明与我：宏伟教堂管风琴与唱诗班属五度起手 → 辉煌大调全音栓+巴黎圣母院级青铜主钟+定音鼓重落
-  newton_deity:       [['nw_deity_atk', 0, 1.48, 1.00, 0]],
-});
-
-/**
- * 12 款金皮专属大招棚录多轨混音（key: `${heroId}_${skinId}`）
- * 干净、精准卡拍、纯正适配：无怪异低噪、无违和过门音乐、无动物怪叫。
- */
-export const GOLD_ULT_LAYERS = Object.freeze({
-  // 李白·永夜诗爵：极度干脆的四连西洋银细剑高速交叉连斩 + 终结重斩
-  libai_dracula: [
-    ['saber_cut', 80, 1.26, 1.14, 380, 160],
-    ['saber_cut', 280, 1.30, 1.22, 380, 160],
-    ['saber_cut', 480, 1.34, 1.30, 380, 160],
-    ['saber_cut', 700, 1.46, 0.96, 0],
-  ],
-  // 曹操·圣诞送礼：正宗《铃儿响叮当》「叮叮当、叮叮当、铃儿响叮当」经典副歌旋律！
-  caocao_santa: [
-    ['jingle_bells', 0, 1.46, 1.00, 0],
-  ],
-  // 平阳昭公主·金宴暗锋：纯净四连发 9mm 手枪精准点射 + 沙漠之鹰重弹收尾
-  pingyang_gala: [
-    ['pistol_shot', 120, 1.34, 1.00, 420, 220],
-    ['pistol_shot', 270, 1.36, 1.03, 420, 220],
-    ['pistol_shot', 420, 1.38, 0.98, 420, 220],
-    ['pistol_shot', 570, 1.40, 1.04, 420, 220],
-    ['deagle_shot', 740, 1.48, 1.00, 0],
-  ],
-  // 霍去病·二郎真君：两记极脆天眼神雷鞭劈 + 九霄高压神雷轰顶劈爆
-  huoqubing_erlang: [
-    ['lightning_whip', 80, 1.34, 1.12, 420, 180],
-    ['lightning_whip', 380, 1.38, 1.00, 420, 180],
-    ['lightning_blast', 680, 1.50, 1.04, 1800, 720],
-  ],
-  // 关羽·奥丁圣战：神枪破空蓄力疾啸 + 永恒之枪苍穹神雷贯地劈爆
-  guanyu_odin: [
-    ['metal_whoosh', 60, 1.30, 0.84, 0],
-    ['lightning_blast', 560, 1.52, 0.92, 1850, 760],
-    ['metal_explosion', 680, 1.24, 0.88, 1400, 620],
-  ],
-  // 秦良玉·雪狐领航：三段干净凌厉、速度递进的超跑疾驰音爆漂移掠过
-  qinliangyu_racer: [
-    ['racer_driveby', 0, 1.28, 1.24, 700, 260],
-    ['racer_driveby', 330, 1.34, 1.12, 740, 280],
-    ['racer_driveby', 660, 1.46, 0.96, 1550, 580],
-  ],
-  // 周瑜·修罗炼狱：炼狱火海爆燃 + 修罗巨剑劈裂金铁 + 震撼炼狱重爆
-  zhouyu_asura: [
-    ['asura_fireball', 60, 1.34, 0.96, 1150, 450],
-    ['asura_smash', 560, 1.48, 0.88, 0],
-    ['asura_hit', 620, 1.44, 0.92, 1600, 660],
-  ],
-  // 谢道韫·蓝蔷薇：维瓦尔第《四季·冬》优雅冷艳独奏小提琴 + 初版四连极脆西洋细剑斩击 + 空灵晶鸣收尾
-  xiedaoyun_bluerose: [
-    ['bluerose_violin', 0, 1.46, 1.00, 0],
-    ['saber_cut', 80, 1.06, 1.28, 340, 150],
-    ['saber_cut', 280, 1.12, 1.36, 340, 150],
-    ['saber_cut', 480, 1.18, 1.24, 340, 150],
-    ['saber_cut', 680, 1.28, 1.42, 380, 160],
-    ['ui_chime', 820, 1.32, 1.44, 0],
-  ],
-  // 冒顿单于·西部牛仔：极短左轮拨仓起手 + 五连左轮扇击 + 经典左轮荒野回声终结弹
-  modu_cowboy: [
-    ['revolver_spin', 0, 1.18, 1.00, 0],
-    ['revolver_fan', 190, 1.34, 1.02, 380, 200],
-    ['revolver_fan', 310, 1.36, 0.99, 380, 200],
-    ['revolver_fan', 430, 1.38, 1.03, 380, 200],
-    ['revolver_fan', 550, 1.40, 0.98, 380, 200],
-    ['revolver_fan', 670, 1.42, 1.01, 380, 200],
-    ['revolver_shot', 810, 1.52, 0.98, 0],
-  ],
-  // 王昭君·紫夜魔女：纯净梦幻魔杖星辉凝聚 + 璀璨水晶魔法星尘绽放
-  wangzhaojun_witch: [
-    ['witch_wand', 0, 1.36, 1.04, 860, 340],
-    ['crystal_glitter', 340, 1.38, 1.08, 1100, 440],
-    ['witch_fairy', 680, 1.44, 1.04, 1750, 720],
-  ],
-  // 花木兰·兔子女仆：琥珀冰茶畅快倾倒 + 清脆冰块落杯 + 俏皮咖啡厅服务铃「叮！」收尾
-  huamulan_maid: [
-    ['maid_ice_pour', 0, 1.36, 1.04, 1150, 400],
-    ['maid_ice_drop', 520, 1.34, 1.06, 860, 320],
-    ['maid_service', 820, 1.36, 1.02, 0],
-  ],
-  // 西施·三时茶话：经典威斯敏斯特大本钟到点报时旋律 → 沉浑压迫整点大钟「当——！」
-  xishi_modern: [
-    ['westminster', 0, 1.50, 1.00, 0],
-  ],
-  // 貂蝉·堕落之翼：哥特和声小调暗黑竖琴 + 堕落巨翼破风 → 三段锋利堕羽交叉斩 → 深沉大教堂古铜镇钟
-  diaochan_fallen: [
-    ['dc_fallen_ult', 0, 1.48, 1.00, 0],
-  ],
-  // 杨玉环·精灵仙踪：纯原声竖琴掷出金苹果 → 两个八度仙境竖琴滑音唤来群精灵 → 暖金童话和弦漩涡绽放（零电子音）
-  yangyuhuan_elf: [
-    ['yyh_elf_ult', 0, 1.50, 1.00, 0],
-  ],
-  // 诸葛亮·御龙九霄：帝王战鼓 + 五声古筝风暴疾扫 → 九霄黑金神雷轰击 → 恢宏青铜古钟余韵
-  zhugeliang_dragon: [
-    ['zg_dragon_ult', 0, 1.48, 1.00, 0],
-  ],
-  // 刘秀·王牌特工：全新独立电影级战术电台女声「Missile away!」+ 现代导弹弹射喷射多普勒俯冲 → 独立核爆冲击波与蘑菇云气浪（零复用原皮爆炸与回声）
-  liuxiu_agent: [
-    ['lx_agent_ult', 0, 1.52, 1.00, 0],
-  ],
-  // 蒙恬·曜沙法老：埃及神殿战鼓与弗里吉亚竖琴大琶音 → 阿努比斯破沙扑袭 → 黄金金字塔镇压与太阳神钟长鸣
-  mengtian_pharaoh: [
-    ['mt_pharaoh_ult', 0, 1.50, 1.00, 0],
-  ],
-  // 赵云·苍穹龙骑：圣殿竖琴辉煌起手 → 七段蓝晶圣枪左右交错音爆穿刺 → 琉璃圣龙俯冲砸地晶爆与大圣堂钟鸣
-  zhaoyun_knight: [
-    ['zy_knight_ult', 0, 1.50, 1.00, 0],
-  ],
-  // 阴丽华·星翼机蝶：光翼超载升空竖琴扫弦 → 三机蝶立体锁定清鸣 → 四连粒子激光交叉点射与棱镜星爆钟鸣
-  yinlihua_seraph: [
-    ['ylh_seraph_ult', 0, 1.50, 1.00, 0],
-  ],
-  // 牛顿·神明与我（常规质量 & 试看）：哥特大教堂32尺管风琴全音栓 + 48人教堂混声唱诗班四步圣咏 → 皮卡第大调双青铜主钟震落
-  newton_deity: [
-    ['nw_deity_ult', 0, 1.52, 1.00, 0],
-  ],
-  // 牛顿·神明与我（满质量+30 全屏奥义）：修道院低声圣咏展开 → 神谕钟融合合唱冲顶 + 定音鼓滚奏 → 65ms抽真空静默 → 创世满栓管风琴与大合唱超新星轰鸣
-  newton_deity_full: [
-    ['nw_deity_ult_full', 0, 1.56, 1.00, 0],
-  ],
-});
+// Gold sound sets have no shared attack or ultimate layers.
+const legends = [
+  "libai_dracula",
+  "caocao_santa",
+  "pingyang_gala",
+  "huoqubing_erlang",
+  "guanyu_odin",
+  "qinliangyu_racer",
+  "zhouyu_asura",
+  "xiedaoyun_bluerose",
+  "modu_cowboy",
+  "wangzhaojun_witch",
+  "huamulan_maid",
+  "xishi_modern",
+  "diaochan_fallen",
+  "yangyuhuan_elf",
+  "yangyuhuan_nocturne",
+  "zhugeliang_dragon",
+  "liuxiu_agent",
+  "mengtian_pharaoh",
+  "zhaoyun_knight",
+  "yinlihua_seraph",
+  "newton_deity",
+  "wuzetian_mingtang",
+  "dugujialuo_queen"
+];
+function tracks(names,suffix,gain) {
+  return Object.freeze(Object.fromEntries(names.map(name=>[name,[['fx_'+name+suffix,0,gain,1,0]]])));
+}
+export const GOLD_ATK_LAYERS = tracks(legends,'_hit',.86);
+export const GOLD_ULT_LAYERS = tracks([...legends,'newton_deity_full'],'',1.02);

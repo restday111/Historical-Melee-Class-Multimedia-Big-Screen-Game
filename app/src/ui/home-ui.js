@@ -1,3 +1,4 @@
+import { goldScore } from '../vfx/legend-scenes.js';
 /**
  * 首页选人、模式说明与角色图鉴（适配 8 英雄精品展陈 + 绝招直览）
  */
@@ -107,7 +108,26 @@ export function createHomeUI(ctx) {
   let previewCharId = '';
   let previewSide = 1;
   let previewIsBoss = false;
+  let previewSkinId = 'default';
+  let previewFromDex = false;
   let previewFormTimer = null;
+  let previewAtkTimer = null;
+  const dexSkinMap = Object.create(null);
+
+  const VP_ANIM_CLASSES = [
+    'moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend',
+    'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult',
+    'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate',
+    'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult',
+    'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult',
+    'airborne-lift', 'airborne-slam',
+    'vp-atk-melee', 'vp-atk-leap', 'vp-atk-blink', 'vp-atk-backstab',
+    'vp-atk-arrow', 'vp-atk-cast', 'vp-dummy-hit',
+  ];
+
+  function getDexSkin(heroId) {
+    return resolveHeroSkin(heroId, dexSkinMap[heroId] || 'default').id;
+  }
 
   function resolveHero(id, fallbackIdx = 0) {
     return ACTIVE_HERO_MAP[id] || HEROES[fallbackIdx] || HEROES[0];
@@ -196,17 +216,34 @@ export function createHomeUI(ctx) {
   }
 
   function dexCard(c, kind) {
+    const skins = kind === 'hero' ? getHeroSkins(c.id) : [];
+    const curSkinId = kind === 'hero' ? getDexSkin(c.id) : 'default';
+    const curSkin = kind === 'hero' ? resolveHeroSkin(c.id, curSkinId) : null;
+    const isGoldSel = !!(curSkin && curSkin.tier === 'gold');
+    const skinBar = (kind === 'hero' && skins.length > 1)
+      ? `<div class="dex-skins">${skins.map((sk) => {
+        const isGold = sk.tier === 'gold';
+        const cls = `dex-skin-pill${sk.id === curSkin.id ? ' on' : ''}${isGold ? ' is-gold' : ''}`;
+        return `<button type="button" class="${cls}" data-dex-skin="${escHtml(sk.id)}" data-hero="${escHtml(c.id)}" title="${escHtml(sk.name)}${isGold ? '（传说金皮）' : ''}">${sk.id !== 'default' ? '<i class="sk-star">✦</i>' : ''}<span>${escHtml(sk.name)}</span></button>`;
+      }).join('')}</div>`
+      : '';
     const pasBox = c.pas
       ? `<div class="dex-pas"><em>被动</em><b>${escHtml(c.pas.n)}</b><p>${escHtml(c.pas.d)}</p></div>`
       : '';
     const ultBox = c.ult
       ? `<div class="dex-ult"><div class="dex-ult-head"><em>绝招</em><b>${escHtml(c.ult.n)}</b>`
-        + `<button type="button" class="dex-vfx-btn" data-vfx="${escHtml(c.id)}" data-kind="${escHtml(kind)}">▶ 预览特效</button></div>`
+        + '<div class="dex-vfx-acts">'
+        + (kind === 'hero' ? `<button type="button" class="dex-vfx-btn atk" data-vfx-atk="${escHtml(c.id)}">⚔ 普攻</button>` : '')
+        + `<button type="button" class="dex-vfx-btn" data-vfx="${escHtml(c.id)}" data-kind="${escHtml(kind)}">▶ 绝招</button>`
+        + '</div></div>'
         + `<p>${escHtml(c.ult.d || '')}</p>`
         + (kind === 'hero' ? ultNumRow(c) : '') + '</div>'
       : '<div class="dex-ult"><em>杂兵</em><b>无绝招</b><p>仅普通反击，充能 2 次释放「猛攻」（2 倍伤害）。</p></div>';
-    return `<div class="dex-item ${kind}${c.villain ? ' is-villain' : ''}${c.world ? ' is-world' : ''}">`
-      + `<div class="dex-por">${portraitImgHtml(c)}</div>`
+    return `<div class="dex-item ${kind}${c.villain ? ' is-villain' : ''}${c.world ? ' is-world' : ''}${isGoldSel ? ' is-gold-sel' : ''}" data-dex-card="${escHtml(c.id)}">`
+      + '<div class="dex-left">'
+      + `<div class="dex-por${kind === 'hero' ? ' clickable' : ''}"${kind === 'hero' ? ` data-dex-preview="${escHtml(c.id)}" title="点击查看立绘与皮肤预览"` : ''}>${portraitImgHtml(c, curSkinId)}</div>`
+      + (kind === 'hero' ? `<button type="button" class="dex-skin-view-btn" data-dex-preview="${escHtml(c.id)}">皮肤预览</button>` : '')
+      + '</div>'
       + '<div class="dex-main">'
       + `<div class="dex-name"><b>${escHtml(c.name)}</b>`
       + (c.villain ? '<span class="dex-villain">反派</span>' : '')
@@ -214,7 +251,27 @@ export function createHomeUI(ctx) {
       + (c.era ? `<span>${escHtml(c.era)}</span>` : (c.en ? `<span>${escHtml(c.en)}</span>` : ''))
       + (c.tag ? `<i class="dex-tag">${escHtml(c.tag)}</i>` : '') + '</div>'
       + (c.bio ? `<div class="dex-bio">${escHtml(c.bio)}</div>` : '')
-      + pasBox + ultBox + '</div></div>';
+      + skinBar + pasBox + ultBox + '</div></div>';
+  }
+
+  function updateDexCardSkin(heroId, skinId) {
+    const c = HERO_MAP[heroId];
+    if (!c) return;
+    const resolved = resolveHeroSkin(heroId, skinId);
+    dexSkinMap[heroId] = resolved.id;
+    const card = document.querySelector(`#dexHero .dex-item[data-dex-card="${heroId}"]`);
+    if (!card) return;
+    card.classList.toggle('is-gold-sel', resolved.tier === 'gold');
+    const por = card.querySelector('.dex-por');
+    if (por) {
+      por.innerHTML = portraitImgHtml(c, resolved.id);
+      por.classList.remove('por-pop');
+      void por.offsetWidth;
+      por.classList.add('por-pop');
+    }
+    card.querySelectorAll('[data-dex-skin]').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.dexSkin === resolved.id);
+    });
   }
 
   function buildDex() {
@@ -232,58 +289,200 @@ export function createHomeUI(ctx) {
     if (body) body.scrollTop = 0;
   }
 
-  function previewUltVfx(charId, side = 1, forceBoss = false) {
-    const isBoss = forceBoss ? !!FOE_MAP[charId] : (!HERO_MAP[charId] && !!FOE_MAP[charId]);
-    const c = isBoss ? FOE_MAP[charId] : (HERO_MAP[charId] || FOE_MAP[charId]);
-    if (!c) return;
+  function clearPreviewMotion() {
     if (previewFormTimer) {
       clearTimeout(previewFormTimer);
       previewFormTimer = null;
     }
+    if (previewAtkTimer) {
+      clearTimeout(previewAtkTimer);
+      previewAtkTimer = null;
+    }
+    document.getElementById('vpLeft')?.classList.remove(...VP_ANIM_CLASSES);
+    document.getElementById('vpRight')?.classList.remove(...VP_ANIM_CLASSES);
+  }
+
+  function renderPreviewSkinBar(charId, activeSkinId, isBoss) {
+    const bar = document.getElementById('vpSkinBar');
+    if (!bar) return;
+    if (isBoss) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    const skins = getHeroSkins(charId);
+    if (skins.length <= 1) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    bar.style.display = 'flex';
+    bar.innerHTML = skins.map((sk) => {
+      const isGold = sk.tier === 'gold';
+      const cls = `vp-skin-pill${sk.id === activeSkinId ? ' on' : ''}${isGold ? ' is-gold' : ''}`;
+      return `<button type="button" class="${cls}" data-vp-skin="${escHtml(sk.id)}" title="${escHtml(sk.name)}${isGold ? '（传说金皮）' : ''}">${sk.id !== 'default' ? '<i class="sk-star">✦</i>' : ''}<span>${escHtml(sk.name)}</span></button>`;
+    }).join('');
+  }
+
+  function mountPreviewStage(charId, side, isBoss, skinId, mode = 'ult', animateSwap = false) {
+    const c = isBoss ? FOE_MAP[charId] : (HERO_MAP[charId] || FOE_MAP[charId]);
+    if (!c) return null;
+    const u = c.ult || { n: '绝招', d: '' };
+    const resolvedSkin = !isBoss ? resolveHeroSkin(charId, skinId) : null;
+    const effSkinId = resolvedSkin ? resolvedSkin.id : 'default';
+    const isGoldSkin = !!(resolvedSkin && resolvedSkin.tier === 'gold');
+    const isClassicSkin = !!(resolvedSkin && resolvedSkin.id !== 'default' && !isGoldSkin);
+
     previewCharId = charId;
     previewSide = side;
     previewIsBoss = isBoss;
-    const u = c.ult || { n: '绝招', d: '' };
-    const skinId = (!isBoss && ctx.getSkin) ? ctx.getSkin(side, charId) : 'default';
-    const skinObj = (!isBoss && skinId !== 'default') ? resolveHeroSkin(charId, skinId) : null;
-    const isGoldSkin = !!(skinObj && skinObj.tier === 'gold');
-    document.getElementById('vpSub').textContent = isGoldSkin
-      ? `${c.name} · ${skinObj.name} · 金皮专属视听预览`
-      : `${c.name} · 专属绝招视听预览`;
-    document.getElementById('vpTitle').textContent = u.n;
-    document.getElementById('vpDesc').textContent = u.d || '';
-    const artHtml = charImgHtml(c, skinId);
-    const dummyHtml = '<div class="vp-dummy">木桩目标</div>';
+    previewSkinId = effSkinId;
+
+    const skinTag = isGoldSkin
+      ? `${resolvedSkin.series || '传说'} · ${resolvedSkin.name}（金皮）`
+      : (isClassicSkin ? `${resolvedSkin.series || '经典'} · ${resolvedSkin.name}` : '原皮');
+    const modeLabel = mode === 'atk'
+      ? '普攻特效视听预览'
+      : (mode === 'skin' ? '立绘与皮肤预览' : (isGoldSkin ? '金皮专属绝招预览' : '专属绝招视听预览'));
+
+    document.getElementById('vpSub').textContent = isBoss
+      ? `${c.name} · ${modeLabel}`
+      : `${c.name} · ${skinTag} · ${modeLabel}`;
+    document.getElementById('vpTitle').textContent = mode === 'atk'
+      ? '普通攻击'
+      : (mode === 'skin' ? `${c.name} · ${resolvedSkin ? resolvedSkin.name : '原皮'}` : u.n);
+    document.getElementById('vpDesc').textContent = mode === 'atk'
+      ? (c.pas ? `被动【${c.pas.n}】：${c.pas.d}` : '普通攻击特效与音效演示。')
+      : (mode === 'skin'
+        ? (c.bio || `${c.name}立绘与皮肤展示，可点击右侧按钮试看普攻或绝招特效。`)
+        : (u.d || ''));
+
+    const atkBtn = document.getElementById('vpPlayAtk');
+    if (atkBtn) {
+      atkBtn.style.display = isBoss ? 'none' : '';
+      atkBtn.classList.toggle('is-active', mode === 'atk');
+    }
+    const ultBtn = document.getElementById('vpReplay');
+    if (ultBtn) {
+      ultBtn.textContent = mode === 'ult' ? '↻ 重播绝招' : '✦ 绝招特效';
+    }
+
+    renderPreviewSkinBar(charId, effSkinId, isBoss);
+
     const leftNode = document.getElementById('vpLeft');
     const rightNode = document.getElementById('vpRight');
-    // 左侧 P1 从左侧起手，右侧 P2 与 Boss 从右侧起手（立绘、变身/升空/隐身动画与绝招弹道必须落在同一侧）
     const actorSide = (isBoss || side === 2) ? 2 : 1;
     const actorNode = actorSide === 2 ? rightNode : leftNode;
     const dummyNode = actorSide === 2 ? leftNode : rightNode;
-    leftNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult', 'airborne-lift', 'airborne-slam');
-    rightNode.classList.remove('moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult', 'airborne-lift', 'airborne-slam');
-    actorNode.innerHTML = artHtml;
-    dummyNode.innerHTML = dummyHtml;
+
+    clearPreviewMotion();
+    actorNode.innerHTML = charImgHtml(c, effSkinId);
+    dummyNode.innerHTML = '<div class="vp-dummy">木桩目标</div>';
+    if (animateSwap) {
+      actorNode.classList.remove('skin-pop');
+      void actorNode.offsetWidth;
+      actorNode.classList.add('skin-pop');
+    }
+
+    const gk = !isBoss ? getGoldSkinKey(charId, effSkinId) : '';
+    if (gk) preloadGoldSkinSprites(gk);
+    ctx.audio.preloadForChars([charId], [effSkinId]);
     toggleOverlay('vfxPreviewModal', true);
-    ctx.audio.preloadForChars([charId], [skinId]);
-    ctx.audio.playUlt(charId, skinId);
+    return { c, u, effSkinId, actorSide, actorNode, dummyNode };
+  }
+
+  function mapPreviewAtkClass(anim) {
+    if (anim === 'backstab') return 'vp-atk-backstab';
+    if (anim === 'blink' || anim === 'sushi' || anim === 'zhaoyun' || anim === 'saladin') return 'vp-atk-blink';
+    if (anim === 'leap' || anim === 'behemoth') return 'vp-atk-leap';
+    if (anim === 'arrow' || anim === 'pipa' || anim === 'xishi') return 'vp-atk-arrow';
+    if (anim === 'charge' || anim === 'wolfdragon' || anim === 'edict' || anim === 'dragblade'
+      || anim === 'flurry' || anim === 'raid' || anim === 'shieldbash' || anim === 'vengeance'
+      || anim === 'usurp' || anim === 'liubei' || anim === 'sunquan' || anim === 'yuefei'
+      || anim === 'hannibal' || anim === 'joan') {
+      return 'vp-atk-melee';
+    }
+    return 'vp-atk-cast';
+  }
+
+  function previewSkinShowcase(charId, side = 1, overrideSkinId = null, fromDex = false) {
+    const c = HERO_MAP[charId];
+    if (!c) return;
+    ctx.vfx.stop(); ctx.audio.stopUltAudio();
+    ctx.battleUI.stopAttackPreview();
+    previewFromDex = !!fromDex;
+    const skinId = overrideSkinId != null
+      ? overrideSkinId
+      : (fromDex ? getDexSkin(charId) : (ctx.getSkin ? ctx.getSkin(side, charId) : 'default'));
+    mountPreviewStage(charId, side, false, skinId, 'skin', true);
+  }
+
+  function previewAtkVfx(charId, side = 1, overrideSkinId = null, fromDex = false) {
+    const c = HERO_MAP[charId];
+    if (!c) return;
+    ctx.vfx.stop(); ctx.audio.stopUltAudio();
+    ctx.battleUI.stopAttackPreview();
+    previewFromDex = !!fromDex;
+    const skinId = overrideSkinId != null
+      ? overrideSkinId
+      : (fromDex ? getDexSkin(charId) : (ctx.getSkin ? ctx.getSkin(side, charId) : 'default'));
+    const info = mountPreviewStage(charId, side, false, skinId, 'atk', false);
+    if (!info) return;
+    const { actorSide, actorNode, dummyNode, effSkinId } = info;
+    const res = ctx.battleUI.playAttackPreview(charId, effSkinId, actorSide, {
+      onImpact() {
+        dummyNode.classList.remove('vp-dummy-hit');
+        void dummyNode.offsetWidth;
+        dummyNode.classList.add('vp-dummy-hit');
+      },
+    });
+    const atkCls = mapPreviewAtkClass(res && res.anim);
+    actorNode.classList.remove(...VP_ANIM_CLASSES);
+    void actorNode.offsetWidth;
+    actorNode.classList.add(atkCls);
+    previewAtkTimer = setTimeout(() => {
+      previewAtkTimer = null;
+      actorNode.classList.remove(atkCls);
+      dummyNode.classList.remove('vp-dummy-hit');
+    }, ((res && res.dur) || 720) + 120);
+  }
+
+  function previewUltVfx(charId, side = 1, forceBoss = false, overrideSkinId = null, fromDex = false) {
+    const isBoss = forceBoss ? !!FOE_MAP[charId] : (!HERO_MAP[charId] && !!FOE_MAP[charId]);
+    const c = isBoss ? FOE_MAP[charId] : (HERO_MAP[charId] || FOE_MAP[charId]);
+    if (!c) return;
+    ctx.battleUI.stopAttackPreview();
+    previewFromDex = !!fromDex;
+    const skinId = isBoss
+      ? 'default'
+      : (overrideSkinId != null
+        ? overrideSkinId
+        : (fromDex ? getDexSkin(charId) : (ctx.getSkin ? ctx.getSkin(side, charId) : 'default')));
+    const info = mountPreviewStage(charId, side, isBoss, skinId, 'ult', false);
+    if (!info) return;
+    const { u, effSkinId, actorSide, actorNode, dummyNode } = info;
+
     const waves = charId === 'pingyang'
       ? 8
       : (charId === 'qinliangyu' ? 3 : ((u.e && u.e.hits && u.e.hits.length) || 5));
-    const vfxMs = charId === 'sushi'
-      ? 1960
-      : (charId === 'songyingxing'
-        ? 2020
-        : ((charId === 'yinlihua' && skinId === 'seraph')
-          ? 2150
-          : ((charId === 'newton' && skinId === 'deity') ? 1920 : 1850)));
-    ctx.vfx.play(charId, actorSide, actorSide === 1 ? 2 : 1, vfxMs, true, waves, { skinId });
+    const cine = goldScore(charId+'_'+effSkinId,waves);
+    ctx.audio.playUlt(charId, effSkinId, {hits:waves});
+    const battleDurations = {libai_dracula:2400,huoqubing_erlang:1920,guanyu_odin:1680};
+    const vfxMs = cine?.ms || battleDurations[charId+'_'+effSkinId] || (charId==='dugujialuo' && effSkinId==='queen' ? 2500 : 0)
+      || (charId === 'sushi'
+        ? 1960
+        : (charId === 'songyingxing'
+          ? 2020
+          : ((charId === 'yinlihua' && effSkinId === 'seraph')
+            ? 2150
+            : ((charId === 'newton' && effSkinId === 'deity') ? 1920 : 1850))));
+    ctx.vfx.play(charId, actorSide, actorSide === 1 ? 2 : 1, vfxMs, true, waves, { skinId: effSkinId });
     // 妺喜大招试看：在双帛漩涡回卷爆开的瞬间（~1240ms）华丽切换为蓝态立绘！
     if (charId === 'moxi' && !isBoss) {
       previewFormTimer = setTimeout(() => {
         previewFormTimer = null;
         if (previewCharId !== 'moxi') return;
-        actorNode.innerHTML = charImgHtml(c, skinId, 'blue');
+        actorNode.innerHTML = charImgHtml(c, effSkinId, 'blue');
         actorNode.classList.add('moxi-blue-aura');
         actorNode.classList.remove('skin-pop');
         void actorNode.offsetWidth;
@@ -307,7 +506,7 @@ export function createHomeUI(ctx) {
       }, 1480);
     } else if (charId === 'zhaoyun' && !isBoss) {
       // 赵云大招试看：本体化作银影（或苍穹龙骑圣光）隐身七探穿插，木桩挑空后重摔砸地
-      const vanishCls = skinId === 'knight' ? 'zhaoyun-knight-vanish' : 'zhaoyun-vanish';
+      const vanishCls = effSkinId === 'knight' ? 'zhaoyun-knight-vanish' : 'zhaoyun-vanish';
       actorNode.classList.add(vanishCls);
       dummyNode.classList.add('airborne-lift');
       previewFormTimer = setTimeout(() => {
@@ -320,7 +519,7 @@ export function createHomeUI(ctx) {
           actorNode.classList.remove('zhaoyun-vanish', 'zhaoyun-knight-vanish');
         }, 380);
       }, 1340);
-    } else if (charId === 'mengtian' && skinId === 'pharaoh' && !isBoss) {
+    } else if (charId === 'mengtian' && effSkinId === 'pharaoh' && !isBoss) {
       actorNode.classList.add('mengtian-pharaoh-ult');
       previewFormTimer = setTimeout(() => {
         previewFormTimer = null;
@@ -342,13 +541,13 @@ export function createHomeUI(ctx) {
         actorNode.classList.remove('sunquan-ult-rise');
       }, 1680);
     } else if (charId === 'yinlihua' && !isBoss) {
-      const ylhCls = skinId === 'seraph' ? 'yinlihua-seraph-ult' : 'yinlihua-levitate';
+      const ylhCls = effSkinId === 'seraph' ? 'yinlihua-seraph-ult' : 'yinlihua-levitate';
       actorNode.classList.add(ylhCls);
       previewFormTimer = setTimeout(() => {
         previewFormTimer = null;
         if (previewCharId !== 'yinlihua') return;
         actorNode.classList.remove('yinlihua-levitate', 'yinlihua-seraph-ult');
-      }, skinId === 'seraph' ? 2150 : 1680);
+      }, effSkinId === 'seraph' ? 2150 : 1680);
     } else if (charId === 'huatuo' && !isBoss) {
       actorNode.classList.add('huatuo-ult-cast');
       previewFormTimer = setTimeout(() => {
@@ -384,7 +583,7 @@ export function createHomeUI(ctx) {
         if (previewCharId !== 'xiaochuo') return;
         actorNode.classList.remove('xiaochuo-ult');
       }, 1850);
-    } else if (charId === 'newton' && skinId === 'deity' && !isBoss) {
+    } else if (charId === 'newton' && effSkinId === 'deity' && !isBoss) {
       actorNode.classList.add('newton-deity-ult');
       previewFormTimer = setTimeout(() => {
         previewFormTimer = null;
@@ -395,14 +594,9 @@ export function createHomeUI(ctx) {
   }
 
   function closeVfxPreview() {
-    if (previewFormTimer) {
-      clearTimeout(previewFormTimer);
-      previewFormTimer = null;
-    }
-    const cls = ['moxi-blue-aura', 'skin-pop', 'sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult', 'airborne-lift', 'airborne-slam'];
-    document.getElementById('vpLeft')?.classList.remove(...cls);
-    document.getElementById('vpRight')?.classList.remove(...cls);
-    ctx.vfx.stop();
+    clearPreviewMotion();
+    ctx.vfx.stop(); ctx.audio.stopUltAudio();
+    ctx.battleUI.stopAttackPreview();
     toggleOverlay('vfxPreviewModal', false);
   }
 
@@ -413,7 +607,6 @@ export function createHomeUI(ctx) {
         box.innerHTML = ROSTER_HEROES.map((c) => {
           const isWip = !c.enabled && !!c.preview;
           const isWorld = !!c.world;
-          const best = isWip ? 0 : ctx.recBest(c.id);
           const skins = getHeroSkins(c.id);
           const hasSkins = skins.length > 1;
           const curSkin = ctx.getSkin ? ctx.getSkin(p, c.id) : 'default';
@@ -425,7 +618,6 @@ export function createHomeUI(ctx) {
             + portraitImgHtml(c, curSkin)
             + '</span>'
             + `<span class="th-name">${escHtml(c.name)}</span>`
-            + (best ? `<b class="rec-badge">${best}</b>` : '')
             + '</button>';
         }).join('');
       }
@@ -726,9 +918,6 @@ export function createHomeUI(ctx) {
     document.querySelectorAll('.thumb').forEach((t) => {
       t.classList.toggle('on', ctx.cfg[`p${t.dataset.p}`] === t.dataset.id);
     });
-    document.querySelectorAll('.thumbs').forEach((b) => {
-      b.classList.toggle('showrec', ctx.cfg.mode === 'endless');
-    });
   }
 
   function applyModeUI() {
@@ -740,7 +929,6 @@ export function createHomeUI(ctx) {
     stage.classList.remove('endless-mode', 'endless');
     document.getElementById('metaVs')?.classList.remove('hide');
     document.getElementById('metaFoe')?.classList.add('hide');
-    document.querySelectorAll('.thumbs').forEach((b) => b.classList.remove('showrec'));
 
     syncStartBtnState();
 
@@ -769,7 +957,6 @@ export function createHomeUI(ctx) {
         const isWip = !!PREVIEW_HERO_MAP[id];
         if (!isWip) ctx.saveCfg();
         refreshSelection();
-        if (ctx.cfg.mode === 'endless') applyModeUI();
         if (id !== RANDOM_HERO_ID && !isWip) {
           ctx.audio.preloadForChars([id], [ctx.getSkin(p, id)]);
         }
@@ -816,21 +1003,7 @@ export function createHomeUI(ctx) {
       ctx.settingsUI.switchTab('bank');
     });
 
-    // 模式切换委托
-    document.getElementById('modeRow')?.addEventListener('click', (e) => {
-      const b = e.target.closest('.mode-btn');
-      if (!b || ctx.cfg.mode === b.dataset.mode) return;
-      ctx.cfg.mode = b.dataset.mode;
-      ctx.saveCfg();
-      ctx.battleUI.setupIdle();
-      applyModeUI();
-      ctx.audio.pick();
-      if (b.dataset.mode === 'endless' && ctx.getEndlessSave()) {
-        setTimeout(() => ctx.battleUI.askResume(), 240);
-      }
-    });
-
-    // 图鉴事件委托
+    // 图鉴事件委托（皮肤即时切换 / 立绘与皮肤预览 / 普攻与绝招特效预览）
     document.getElementById('openDex')?.addEventListener('click', () => {
       buildDex();
       switchDex('hero');
@@ -840,15 +1013,56 @@ export function createHomeUI(ctx) {
       b.addEventListener('click', () => switchDex(b.dataset.dex));
     });
     document.getElementById('dex')?.addEventListener('click', (ev) => {
+      const skinBtn = ev.target.closest('[data-dex-skin]');
+      if (skinBtn) {
+        updateDexCardSkin(skinBtn.dataset.hero, skinBtn.dataset.dexSkin);
+        ctx.audio.pick();
+        return;
+      }
+      const prevSkinBtn = ev.target.closest('[data-dex-preview]');
+      if (prevSkinBtn) {
+        const hid = prevSkinBtn.dataset.dexPreview;
+        previewSkinShowcase(hid, 1, getDexSkin(hid), true);
+        ctx.audio.pick();
+        return;
+      }
+      const atkBtn = ev.target.closest('[data-vfx-atk]');
+      if (atkBtn) {
+        const hid = atkBtn.dataset.vfxAtk;
+        previewAtkVfx(hid, 1, getDexSkin(hid), true);
+        return;
+      }
       const btn = ev.target.closest('[data-vfx]');
       if (!btn) return;
-      previewUltVfx(btn.dataset.vfx, 1, btn.dataset.kind === 'foe');
+      const isFoe = btn.dataset.kind === 'foe';
+      const hid = btn.dataset.vfx;
+      previewUltVfx(hid, 1, isFoe, isFoe ? 'default' : getDexSkin(hid), true);
     });
 
-    // 预览弹窗控制
+    // 预览弹窗控制（皮肤切换 / 普攻特效 / 绝招特效 / 关闭）
+    document.getElementById('vpSkinBar')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const btn = ev.target.closest('[data-vp-skin]');
+      if (!btn || !previewCharId || previewIsBoss) return;
+      const nextSkin = btn.dataset.vpSkin;
+      if (nextSkin === previewSkinId) return;
+      ctx.vfx.stop(); ctx.audio.stopUltAudio();
+      ctx.battleUI.stopAttackPreview();
+      if (previewFromDex) updateDexCardSkin(previewCharId, nextSkin);
+      mountPreviewStage(previewCharId, previewSide, false, nextSkin, 'skin', true);
+      ctx.audio.pick();
+    });
+    document.getElementById('vpPlayAtk')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (previewCharId && !previewIsBoss) {
+        previewAtkVfx(previewCharId, previewSide, previewSkinId, previewFromDex);
+      }
+    });
     document.getElementById('vpReplay')?.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      if (previewCharId) previewUltVfx(previewCharId, previewSide, previewIsBoss);
+      if (previewCharId) {
+        previewUltVfx(previewCharId, previewSide, previewIsBoss, previewSkinId, previewFromDex);
+      }
     });
     document.getElementById('vpClose')?.addEventListener('click', (ev) => {
       ev.stopPropagation();

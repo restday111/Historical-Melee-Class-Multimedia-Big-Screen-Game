@@ -1,10 +1,10 @@
 {
   "name": "lishi-daluandou-v2",
   "productName": "历史大乱斗",
-  "version": "1.0.4",
-  "description": "历史大乱斗 v1.0.4 · 精选八英杰·新中式重制版",
+  "version": "1.0.5",
+  "description": "历史大乱斗 · 新中式重制版",
   "main": "main.js",
   "private": true,
   "license": "UNLICENSED",
-  "build": 5
+  "build": 6
 }

@@ -2,9 +2,8 @@
  * Canvas 2D 专属绝招特效引擎（1440×810 舞台）
  *
  * 改进亮点：
- *   1. 按需懒加载 + LRU 上限（最多常驻 10 张已解码贴图），彻底消灭启动时一次性解码 29 张大图吃爆内存；
+ *   1. 按需懒加载 + LRU 上限（最多常驻 10 张已解码贴图）；
  *   2. 使用真实帧间隔 dt（带上限钳制），在高刷屏与软件渲染机上速度完全一致；
- *   3. 100% 完整保留全部 21 位英杰 + 8 位 Boss 的专属动画轨迹与视觉表现。
  */
 
 import { normalizeCharId, ultVfxImg, atkVfxImg } from '../data/id-migration.js';
@@ -1519,6 +1518,12 @@ export class UltVfxEngine {
     if (id === 'wangmang') {
       const stolenId = this._extra && this._extra.stolenFromId;
       if (stolenId && stolenId !== 'wangmang') {
+        if(this._extra.matchedTimeline){
+          const before=this._extra;
+          this._extra={...before,skinId:before.stolenSkinId};
+          try { this._renderEffect(ctx,stolenId,p,src,dst,dir) } finally { this._extra=before }
+          return;
+        }
         // 第 1 拍（0~0.26）：青铜古鼎篡印骤闪 + 金色篡位锁链从敌方扯出绝招核心
         if (p < 0.28) {
           const st = clamp01(p / 0.22);
@@ -4525,6 +4530,10 @@ export class UltVfxEngine {
     if (!this._canvas) return;
     this._charId = normalizeCharId(rawCharId);
     this._extra = { ...(extra || {}), isPreview: !!isPreview };
+    if(!isPreview && typeof document!=='undefined') {
+      const target = document.querySelector('#f'+foeSide+' img.art');
+      if(target?.complete && target.naturalWidth)this._extra.targetArt=target;
+    }
     const goldKey = getGoldSkinKey(this._charId, this._extra.skinId);
     if (goldKey) preloadGoldSkinSprites(goldKey);
     const stolenGoldKey = getGoldSkinKey(this._extra.stolenFromId, this._extra.stolenSkinId);

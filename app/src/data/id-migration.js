@@ -41,10 +41,6 @@ export function normalizeCharId(id) {
   return LEGACY_TO_ID[id] || id;
 }
 
-export function assetKeyOf(id) {
-  return normalizeCharId(id);
-}
-
 const WEBP_VFX_IDS = new Set(['wangxizhi', 'zhangsun']);
 const NO_SPRITE_VFX_IDS = new Set([
   'yinlihua', 'songyingxing', 'yuefei', 'shexiang', 'xiaochuo',
@@ -98,11 +94,6 @@ export function ultVfxImg(id) {
 export function atkVfxImg(id) {
   const norm = normalizeCharId(id);
   return `../图片/特效/普攻/${norm}.png`;
-}
-
-export function ultSfxUrl() {
-  // 旧版占位大招音频已全面升级为 sfx-config.js 棚录多轨编排
-  return '';
 }
 
 export function bossBgImg(id) {
