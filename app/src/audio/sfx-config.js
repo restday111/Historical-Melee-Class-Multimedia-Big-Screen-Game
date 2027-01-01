@@ -6,7 +6,35 @@ export const BGM_URLS = Object.freeze([
 ]);
 
 // Original score stems. Each belongs to exactly one ultimate.
+export const ULT_OFFSET_MS = Object.freeze({
+  libai_dracula: 462,
+  huoqubing_erlang: 631,
+  guanyu_odin: 467,
+  qinliangyu_racer: 610,
+  modu_cowboy: 737,
+  huamulan_maid: 569,
+  liuxiu_agent: 615,
+  mengtian_pharaoh: 560,
+  zhaoyun_knight: 723,
+});
 export const ULT_MUSIC = Object.freeze({
+  songyingxing_toy: { ms: 3400, gain: .91 },
+  mifei_abyss: { ms: 3400, gain: .91 },
+  shexiang_silk: { ms: 3400, gain: .91 },
+  goujian_ruin: { ms: 3400, gain: .91 },
+  sushi_lunar: { ms: 3400, gain: .91 },
+  shangguan_cinema: { ms: 3400, gain: .91 },
+  lvzhi_plume: { ms: 3400, gain: .91 },
+  wangxizhi_fold: { ms: 3400, gain: .91 },
+  huoqubing_erlang:      { ms: 3190, gain: 0.68 },
+  guanyu_odin:           { ms: 3190, gain: 0.82 },
+  qinliangyu_racer:      { ms: 3110, gain: 0.82 },
+  modu_cowboy:           { ms: 3140, gain: 1.03 },
+  huamulan_maid:         { ms: 3190, gain: 0.82 },
+  liuxiu_agent:          { ms: 3190, gain: 0.67 },
+  mengtian_pharaoh:      { ms: 3130, gain: 0.69 },
+  zhaoyun_knight:        { ms: 3200, gain: 0.9 },
+  yinlihua_seraph:       { ms: 3170, gain: 0.65 },
   pingyang_gala:         { ms: 2790, gain: 1.06 },
   zhouyu_asura:          { ms: 2900, gain: 0.99 },
   wangzhaojun_witch:     { ms: 2890, gain: 1.05 },
@@ -18,6 +46,27 @@ export const ULT_MUSIC = Object.freeze({
   dugujialuo_queen:      { ms: 2900, gain: 0.84 },
 });
 export const SFX_URLS = Object.freeze({
+  fx_songyingxing_toy: '../音效/传说/songyingxing_toy.wav',
+  fx_songyingxing_toy_hit: '../音效/传说/songyingxing_toy_hit.wav',
+  fx_mifei_abyss: '../音效/传说/mifei_abyss.wav',
+  fx_mifei_abyss_hit: '../音效/传说/mifei_abyss_hit.wav',
+  fx_shexiang_silk: '../音效/传说/shexiang_silk.wav',
+  fx_shexiang_silk_hit: '../音效/传说/shexiang_silk_hit.wav',
+  fx_goujian_ruin: '../音效/传说/goujian_ruin.wav',
+  fx_goujian_ruin_hit: '../音效/传说/goujian_ruin_hit.wav',
+  fx_sushi_lunar: '../音效/传说/sushi_lunar.wav',
+  fx_sushi_lunar_hit: '../音效/传说/sushi_lunar_hit.wav',
+  fx_shangguan_cinema: '../音效/传说/shangguan_cinema.wav',
+  fx_shangguan_cinema_hit: '../音效/传说/shangguan_cinema_hit.wav',
+  fx_lvzhi_plume: '../音效/传说/lvzhi_plume.wav',
+  fx_lvzhi_plume_hit: '../音效/传说/lvzhi_plume_hit.wav',
+  fx_wangxizhi_fold: '../音效/传说/wangxizhi_fold.wav',
+  fx_wangxizhi_fold_hit: '../音效/传说/wangxizhi_fold_hit.wav',
+  fx_toy_pop: '../音效/传说/toy_pop.wav',
+  fx_toy_stitch: '../音效/传说/toy_stitch.wav',
+  fx_fold_snap: '../音效/传说/fold_snap.wav',
+  fx_ruin_lock: '../音效/传说/ruin_lock.wav',
+  fx_ruin_break: '../音效/传说/ruin_break.wav',
   ...Object.fromEntries(Object.keys(ULT_MUSIC).map(k=>['music_'+k,'../音效/传说配乐/'+k+'.wav'])),
   fx_libai_dracula: '../音效/传说/libai_dracula.wav',
   fx_libai_dracula_hit: '../音效/传说/libai_dracula_hit.wav',
@@ -759,6 +808,7 @@ export const ULT_REAL_LAYERS = Object.freeze({
 
 // Gold sound sets have no shared attack or ultimate layers.
 const legends = [
+  'songyingxing_toy', 'mifei_abyss', 'shexiang_silk', 'goujian_ruin', 'sushi_lunar', 'shangguan_cinema', 'lvzhi_plume', 'wangxizhi_fold',
   "libai_dracula",
   "caocao_santa",
   "pingyang_gala",

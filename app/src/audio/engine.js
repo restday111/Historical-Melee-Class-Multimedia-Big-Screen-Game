@@ -1,7 +1,7 @@
 import { goldScore } from '../vfx/legend-scenes.js';
 /** Web Audio 混音，按角色预加载实录与独立拟音。 */
 
-import { ULT_MUSIC, ATK_REAL_LAYERS, BGM_URLS, GOLD_ATK_LAYERS, GOLD_ULT_LAYERS, SFX_TRIM, SFX_URLS, ULT_REAL_LAYERS } from './sfx-config.js';
+import { ULT_OFFSET_MS, ULT_MUSIC, ATK_REAL_LAYERS, BGM_URLS, GOLD_ATK_LAYERS, GOLD_ULT_LAYERS, SFX_TRIM, SFX_URLS, ULT_REAL_LAYERS } from './sfx-config.js';
 import { normalizeCharId } from '../data/id-migration.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -148,6 +148,9 @@ export class AudioEngine {
       const ult = (goldKey && GOLD_ULT_LAYERS[goldKey]) || ULT_REAL_LAYERS[id];
       if (ult) ult.forEach(([k]) => this._loadKey(k));
       if (ULT_MUSIC[goldKey]) this._loadKey('music_'+goldKey);
+      if (goldKey === 'songyingxing_toy') ['fx_toy_stitch','fx_toy_pop'].forEach(k=>this._loadKey(k));
+      if (goldKey === 'goujian_ruin') ['fx_ruin_lock','fx_ruin_break'].forEach(k=>this._loadKey(k));
+      if (goldKey === 'wangxizhi_fold') this._loadKey('fx_fold_snap');
       if (goldKey === 'pingyang_gala') {
         this._loadKey('fx_gala_shot');
         this._loadKey('fx_gala_final');
@@ -401,15 +404,23 @@ export class AudioEngine {
     const cue = ULT_MUSIC[goldKey];
     const cueRate = cue && goldKey==='pingyang_gala'
       ? Math.max(.93,Math.min(1.10,goldScore(goldKey).ms/score.ms)) : 1;
-    const duckMs = useFullGold ? 3150 : musicalTail[goldKey] || score?.ms || 2450;
+    const duckMs = useFullGold ? 3150 : Math.max(score ? opts?.battleMs || 0 : 0, score?.ms || 0,
+      (musicalTail[goldKey] || 0) + (ULT_OFFSET_MS[goldKey] || 0)) || 2450;
     this._duckBgm(cue ? Math.max(duckMs, cue.ms/cueRate) : duckMs,
       !!cue || !!musicalTail[goldKey] || useFullGold);
     if (GOLD_ULT_LAYERS[goldKey]) {
       const mix = [...GOLD_ULT_LAYERS[useFullGold ? 'newton_deity_full' : goldKey]];
+      const offset = ULT_OFFSET_MS[goldKey];
+      if (offset) mix[0]=[mix[0][0],offset,...mix[0].slice(2)];
       if (goldKey==='yinlihua_seraph' && opts?.battleMs) {
         // The battle controller already plays each real drone shot. No phantom salvos.
         mix[0]=['fx_yinlihua_seraph_open',0,1,1];
         if(opts.firePillar) mix.push(['ylh_seraph_pillar', Math.round(opts.battleMs*.616),1.04,1]);
+      }
+      if (goldKey==='wangxizhi_fold') {
+        for(let i=0;i<score.n;i++){
+          mix.push(['fx_fold_snap',score.first+i*score.step-34,i===score.n-1?1:.54,1.16-i*.038,0]);
+        }
       }
       if (goldKey==='pingyang_gala') {
         for(let i=0;i<score.n;i++){

@@ -1,3 +1,4 @@
+import { chapter } from '../vfx/legend-chapter.js';
 import { goldScore } from '../vfx/legend-scenes.js';
 /**
  * 首页选人、模式说明与角色图鉴（适配 8 英雄精品展陈 + 绝招直览）
@@ -93,10 +94,12 @@ export function charImgHtml(c, skinId = 'default', form = '') {
     ? getHeroSkins(c.id).find((s) => s.id === skinId)
     : null;
   const art = Object.assign({}, (c && c.art) || {}, (skinObj && skinObj.art) || {});
-  const k = form === 'captive' ? 0.96 : (art.stageScale || 1);
+  const captive = form === 'captive';
+  const k = captive ? (art.captiveScale || 0.96) : (art.stageScale || 1);
+  const oy = (captive ? art.captiveY : art.stageY) || 0;
   const ck = art.cardScale || k;
   const cy = art.cardY || 0;
-  return `<div class="art-scale" style="--k:${k};--ck:${ck};--cy:${cy}px"><img class="art" draggable="false" decoding="async" alt="${escHtml(c.name)}" src="${charBodyImg(c.id, skinId, form)}"></div>`;
+  return `<div class="art-scale${art.wide ? ' wide-art' : ''}" style="--k:${k};--oy:${oy}px;--ck:${ck};--cx:${art.cardX || 0}px;--cy:${cy}px"><img class="art" draggable="false" decoding="async" alt="${escHtml(c.name)}" src="${charBodyImg(c.id, skinId, form)}"></div>`;
 }
 
 export function portraitImgHtml(c, skinId = 'default') {
@@ -282,11 +285,24 @@ export function createHomeUI(ctx) {
   }
 
   function switchDex(name) {
-    document.querySelectorAll('[data-dex]').forEach((b) => b.classList.toggle('on', b.dataset.dex === name));
-    document.getElementById('dexHero')?.classList.toggle('on', name === 'hero');
-    document.getElementById('dexFoe')?.classList.toggle('on', name === 'foe');
-    const body = document.querySelector('#dex .set-body');
-    if (body) body.scrollTop = 0;
+    document.querySelectorAll('[data-dex]').forEach(b=>b.classList.toggle('on',b.dataset.dex===name));
+    const query=document.getElementById('dexSearch').value.trim().toLowerCase();
+    let count=0;
+    for (const card of document.querySelectorAll('#dexHero [data-dex-card]')) {
+      const id=card.dataset.dexCard,hero=HERO_MAP[id];
+      const skins=getHeroSkins(id).filter(sk=>name==='hero'||(name==='chapter'
+        ? !!chapter[id+'_'+sk.id] : sk.tier==='gold'));
+      const match=skins.find(sk=>sk.name.toLowerCase().includes(query));
+      const shown=skins.length>0 && (match || hero.name.includes(query) || hero.en?.toLowerCase().includes(query));
+      card.hidden=!shown;
+      if(!shown) continue;
+      count++;
+      if(match && query)updateDexCardSkin(id,match.id);
+      else if(name!=='hero')updateDexCardSkin(id,skins[0].id);
+    }
+    document.getElementById('dexEmpty').hidden=!!count;
+    const body=document.querySelector('#dex .set-body');
+    if(body)body.scrollTop=0;
   }
 
   function clearPreviewMotion() {
@@ -339,11 +355,11 @@ export function createHomeUI(ctx) {
     previewSkinId = effSkinId;
 
     const skinTag = isGoldSkin
-      ? `${resolvedSkin.series || '传说'} · ${resolvedSkin.name}（金皮）`
+      ? `${resolvedSkin.series || '传说'} · ${resolvedSkin.name}`
       : (isClassicSkin ? `${resolvedSkin.series || '经典'} · ${resolvedSkin.name}` : '原皮');
     const modeLabel = mode === 'atk'
       ? '普攻特效视听预览'
-      : (mode === 'skin' ? '立绘与皮肤预览' : (isGoldSkin ? '金皮专属绝招预览' : '专属绝招视听预览'));
+      : (mode === 'skin' ? '立绘与皮肤预览' : (isGoldSkin ? '传说绝招' : '专属绝招视听预览'));
 
     document.getElementById('vpSub').textContent = isBoss
       ? `${c.name} · ${modeLabel}`
@@ -357,6 +373,14 @@ export function createHomeUI(ctx) {
         ? (c.bio || `${c.name}立绘与皮肤展示，可点击右侧按钮试看普攻或绝招特效。`)
         : (u.d || ''));
 
+    if(charId==='songyingxing' && effSkinId==='toy' && mode!=='skin'){
+      document.getElementById('vpDesc').textContent=mode==='atk'
+        ? '针线修补玩偶龙，发条上紧后跃起重砸。'
+        : '玩偶龙发射纽扣再跃起重砸，两段共 58 伤害，随后散架。';
+    }
+    if(charId==='goujian' && effSkinId==='ruin' && mode==='ult'){
+      document.getElementById('vpDesc').textContent='觉醒后发动剑吞三吴。俘虏态满能时只蓄势，获得 3 层隐忍。';
+    }
     const atkBtn = document.getElementById('vpPlayAtk');
     if (atkBtn) {
       atkBtn.style.display = isBoss ? 'none' : '';
@@ -462,13 +486,10 @@ export function createHomeUI(ctx) {
     if (!info) return;
     const { u, effSkinId, actorSide, actorNode, dummyNode } = info;
 
-    const waves = charId === 'pingyang'
-      ? 8
-      : (charId === 'qinliangyu' ? 3 : ((u.e && u.e.hits && u.e.hits.length) || 5));
-    const cine = goldScore(charId+'_'+effSkinId,waves);
+    const cine = goldScore(charId+'_'+effSkinId);
+    const waves = cine?.n || u.e?.hits?.length || 5;
     ctx.audio.playUlt(charId, effSkinId, {hits:waves});
-    const battleDurations = {libai_dracula:2400,huoqubing_erlang:1920,guanyu_odin:1680};
-    const vfxMs = cine?.ms || battleDurations[charId+'_'+effSkinId] || (charId==='dugujialuo' && effSkinId==='queen' ? 2500 : 0)
+    const vfxMs = cine?.ms || (charId==='dugujialuo' && effSkinId==='queen' ? 2500 : 0)
       || (charId === 'sushi'
         ? 1960
         : (charId === 'songyingxing'
@@ -621,6 +642,16 @@ export function createHomeUI(ctx) {
             + '</button>';
         }).join('');
       }
+      const label=document.querySelector('.dock-roster.p'+p+' .dock-label');
+      if(label && box && !label.querySelector('.roster-hint')){
+        const hint=document.createElement('span');
+        hint.className='roster-hint';
+        label.appendChild(hint);
+        const read=ev=>{hint.textContent=ev.target.closest('.thumb')?.querySelector('.th-name')?.textContent||''};
+        box.addEventListener('pointerover',read);
+        box.addEventListener('focusin',read);
+        for(const evt of ['pointerleave','focusout'])box.addEventListener(evt,()=>{hint.textContent=''});
+      }
       const randBtn = document.getElementById(`randThumb${p}`);
       if (randBtn) {
         randBtn.innerHTML = '<span class="th-inner">'
@@ -635,10 +666,10 @@ export function createHomeUI(ctx) {
     const box = document.getElementById('sub1');
     const box2 = document.getElementById('sub2');
     if (box) {
-      box.textContent = IS_PURE_TOUCH ? '左侧四象限触控作答' : '键盘 1 2 3 4 · 或点击左下四象限';
+      box.textContent = IS_PURE_TOUCH ? '左侧四象限触控作答' : '1   2   3   4　或点击左侧答题区';
     }
     if (box2) {
-      box2.textContent = IS_PURE_TOUCH ? '右侧四象限触控作答' : '键盘 7 8 9 0 · 或点击右下四象限';
+      box2.textContent = IS_PURE_TOUCH ? '右侧四象限触控作答' : '7   8   9   0　或点击右侧答题区';
     }
   }
 
@@ -816,14 +847,15 @@ export function createHomeUI(ctx) {
         : (c.era || c.en || '');
     }
     const tag = document.getElementById(`tag${side}`);
-    if (tag) tag.textContent = c.tag || '';
+    const toySkin=c.id==='songyingxing' && curSkin.id==='toy';
+    if (tag) tag.textContent = toySkin ? '玩偶·暴走' : c.tag || '';
     document.getElementById(`pas${side}`).textContent = c.pas ? c.pas.n : '无';
     const pd = document.getElementById(`pasDesc${side}`);
-    if (pd) pd.textContent = c.pas ? c.pas.d : '';
+    if (pd) pd.textContent = toySkin ? '玩偶龙有 48 点生命，代为承伤，行动后反击 10 点。普攻改为缝补 20 点，散架时本体受 3 倍伤害。' : c.pas ? c.pas.d : '';
     const un = document.getElementById(`ultNm${side}`);
     if (un) un.textContent = c.ult ? c.ult.n : '绝招';
     const ud = document.getElementById(`ultDesc${side}`);
-    if (ud) ud.textContent = c.ult ? c.ult.d : '';
+    if (ud) ud.textContent = toySkin ? '玩偶龙暴走，两段共 58 点伤害，随后散架。' : c.ult ? c.ult.d : '';
 
     const skinBar = document.getElementById(`skins${side}`);
     if (skinBar) {
@@ -1006,9 +1038,11 @@ export function createHomeUI(ctx) {
     // 图鉴事件委托（皮肤即时切换 / 立绘与皮肤预览 / 普攻与绝招特效预览）
     document.getElementById('openDex')?.addEventListener('click', () => {
       buildDex();
+      document.getElementById('dexSearch').value='';
       switchDex('hero');
       toggleOverlay('dex', true);
     });
+    document.getElementById('dexSearch').addEventListener('input',()=>switchDex(document.querySelector('[data-dex].on').dataset.dex));
     document.querySelectorAll('[data-dex]').forEach((b) => {
       b.addEventListener('click', () => switchDex(b.dataset.dex));
     });

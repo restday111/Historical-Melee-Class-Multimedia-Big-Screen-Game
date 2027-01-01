@@ -980,6 +980,7 @@ export const HERO_SKINS = Object.freeze({
   weiqing: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '球场控卫', series: '校园风云' },
+    { id: 'orca', name: '熔海逐鲸', series: '奇幻异界', tier: 'gold', art: { stageScale: 1.12, cardScale: 1.10, cardY: 2 } },
   ],
   huoqubing: [
     { id: 'default', name: '经典原皮' },
@@ -1013,6 +1014,7 @@ export const HERO_SKINS = Object.freeze({
   lvzhi: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '黑金歌姬', series: '现代风云', art: { stageScale: 0.94, cardScale: 0.94, cardY: 0 } },
+    { id: 'plume', name: '鸩羽', series: '现代风云', tier: 'gold', art: { wide: true, stageScale: 1.19, stageY: 4, cardScale: 1.11, cardX: 15, cardY: 13 } },
   ],
   dugujialuo: [
     { id: 'default', name: '经典原皮' },
@@ -1032,6 +1034,7 @@ export const HERO_SKINS = Object.freeze({
   zhangsun: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '晨光圣翼', series: '奇幻异界', art: { stageScale: 1.00, cardScale: 1.00, cardY: 0 } },
+    { id: 'lantern', name: '锦夜游灯', series: '奇幻异界', tier: 'gold', art: { stageScale: 1.12, cardScale: 1.10, cardY: 2 } },
   ],
   jifa: [
     { id: 'default', name: '经典原皮' },
@@ -1063,10 +1066,12 @@ export const HERO_SKINS = Object.freeze({
   goujian: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '悬丝傀儡', series: '奇幻异界' },
+    { id: 'ruin', name: '末日囚王', series: '奇幻异界', tier: 'gold', art: { wide: true, stageScale: 1.33, stageY: 20, cardScale: 1.14, cardX: 26, cardY: 19, captiveScale: 1.12, captiveY: 17 } },
   ],
   dengsui: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '星穹占星', series: '奇幻异界', art: { stageScale: 1.06, cardScale: 1.06, cardY: 0 } },
+    { id: 'auction', name: '第零号拍品', series: '现代风云', tier: 'gold', art: { stageScale: 1.10, cardScale: 1.08, cardY: 2 } },
   ],
   tuobahong: [
     { id: 'default', name: '经典原皮' },
@@ -1083,10 +1088,12 @@ export const HERO_SKINS = Object.freeze({
   mifei: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '海妖塞壬', series: '奇幻异界', art: { stageScale: 0.88, cardScale: 0.88, cardY: 0 } },
+    { id: 'abyss', name: '深海公主', series: '奇幻异界', tier: 'gold', art: { wide: true, stageScale: 1.4, stageY: 21, cardScale: 1.21, cardX: 6, cardY: 5 } },
   ],
   shangguan: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '蔷薇羽笔', series: '奇幻异界', art: { stageScale: 1.08, cardScale: 1.08, cardY: 0 } },
+    { id: 'cinema', name: '最终剪辑', series: '现代风云', tier: 'gold', art: { wide: true, stageScale: 1.18, stageY: 0, cardScale: 1.21, cardX: 34, cardY: 3 } },
   ],
   wangzhaojun: [
     { id: 'default', name: '经典原皮' },
@@ -1101,6 +1108,7 @@ export const HERO_SKINS = Object.freeze({
   wangxizhi: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '兰亭涂鸦', series: '现代风云', art: { stageScale: 1.08, cardScale: 1.06, cardY: 0 } },
+    { id: 'fold', name: '折界行者', series: '奇幻异界', tier: 'gold', art: { wide: true, stageScale: 1.24, stageY: 13, cardScale: 1.24, cardX: 52, cardY: 13 } },
   ],
   wangmang: [
     { id: 'default', name: '经典原皮' },
@@ -1113,6 +1121,7 @@ export const HERO_SKINS = Object.freeze({
   sushi: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '星宴赏味', series: '现代风云', art: { stageScale: 1.04, cardScale: 1.04, cardY: 0 } },
+    { id: 'lunar', name: '偷月大盗', series: '奇幻异界', tier: 'gold', art: { wide: true, stageScale: 1.37, stageY: 22, cardScale: 1.12, cardX: 17, cardY: 8 } },
   ],
   xishi: [
     { id: 'default', name: '经典原皮' },
@@ -1126,6 +1135,7 @@ export const HERO_SKINS = Object.freeze({
   huatuo: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '暗夜鸦医', series: '奇幻异界', art: { stageScale: 1.04, cardScale: 1.04, cardY: 0 } },
+    { id: 'perfume', name: '致命尾调', series: '现代风云', tier: 'gold', art: { stageScale: 1.12, cardScale: 1.10, cardY: 2 } },
   ],
   diaochan: [
     { id: 'default', name: '经典原皮' },
@@ -1159,6 +1169,7 @@ export const HERO_SKINS = Object.freeze({
   songyingxing: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '怪杰博士', series: '科幻未来', art: { stageScale: 1.06, cardScale: 1.06, cardY: 2 } },
+    { id: 'toy', name: '噩梦玩具师', series: '奇幻异界', tier: 'gold', art: { wide: true, stageScale: 1.28, stageY: 23, cardScale: 1.14, cardX: 19, cardY: 22 } },
   ],
   yuefei: [
     { id: 'default', name: '经典原皮' },
@@ -1171,6 +1182,7 @@ export const HERO_SKINS = Object.freeze({
   shexiang: [
     { id: 'default', name: '经典原皮' },
     { id: 'modern', name: '火舞马戏', series: '趣玩奇遇', art: { stageScale: 1.06, cardScale: 1.06, cardY: 2 } },
+    { id: 'silk', name: '盘丝艳后', series: '奇幻异界', tier: 'gold', art: { wide: true, stageScale: 1.32, stageY: 26, cardScale: 1.1, cardX: 21, cardY: 10 } },
   ],
   newton: [
     { id: 'default', name: '经典原皮' },

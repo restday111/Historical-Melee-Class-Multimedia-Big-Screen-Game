@@ -1,3 +1,4 @@
+import { chapter } from '../vfx/legend-chapter.js';
 import { goldScore } from '../vfx/legend-scenes.js';
 /**
  * 战斗舞台 UI 控制器
@@ -246,6 +247,7 @@ export function createBattleUI(ctx) {
     const srcSide = attackerSide || (p === 1 ? 2 : 1);
     const gk = (previewOverride || (engine && engine.state.mode === 'vs') || srcSide === 1) ? activeGoldKey(srcSide) : '';
     if (gk && ctx.goldFx) {
+      if (chapter[gk]) return;
       ctx.goldFx.playBurst(gk, p, heavy, previewOverride ? { isPreview: true } : {});
     }
     const pos = fighterCenter(p);
@@ -1707,7 +1709,9 @@ export function createBattleUI(ctx) {
         if (engine) spawnBackstabSlash(foe);
       }, Math.max(80, spec.impact - 40), `backstab-${p}`);
     }
-    if (spec.fx) {
+    if (chapter[gk] && ctx.goldFx) {
+      ctx.goldFx.playAttack(gk,p,foe,{impact:spec.impact});
+    } else if (spec.fx) {
       scheduler.schedule(() => {
         if (engine) spawnHeroSpecialFx(spec.fx, p, foe);
       }, spec.fxAt || 120, `sfx-${p}`);
@@ -1716,7 +1720,7 @@ export function createBattleUI(ctx) {
         if (engine) ctx.goldFx.playAttack(gk, p, foe);
       }, Math.max(80, spec.impact - 60), `gsfx-${p}`);
     }
-    if (spec.proj) {
+    if (spec.proj && !chapter[gk]) {
       scheduler.schedule(() => {
         if (engine) spawnProjectile(p, foe, spec.proj);
       }, spec.projAt || 100, `proj-${p}`);
@@ -1778,6 +1782,7 @@ export function createBattleUI(ctx) {
       counterStrike(ev.side, ev.foe, !!ev.boosted);
     }
     else if (ev.type === 'echoHit') {
+      if(activeGoldKey(ev.side)==='mifei_abyss')ctx.audio.playSfxKey('fx_mifei_abyss_hit',.6,.83);
       spawnHeroSpecialFx('mifei-echo', ev.side, ev.foe);
       spawnBurst(ev.foe, false);
       shake('soft');
@@ -1799,7 +1804,15 @@ export function createBattleUI(ctx) {
       }
     }
     else if (ev.type === 'inkChain') {
-      spawnHeroSpecialFx('wangxizhi-chain', ev.side, ev.foe, { strokes: ev.strokes || 1 });
+      const follow = Math.max(0,(ev.strokes || 1)-1);
+      if (activeGoldKey(ev.side)==='wangxizhi_fold') {
+        if (follow && !ultBusy) {
+          ctx.goldFx?.playAttack('wangxizhi_fold',ev.side,ev.foe,{impact:108,strokes:follow});
+          for(let j=0;j<follow;j++) scheduler.schedule(()=>{
+            if(engine)ctx.audio.playSfxKey('fx_fold_snap',.53,1.23-.05*j);
+          },75+j*108,'fold-'+ev.side+'-'+j);
+        }
+      } else spawnHeroSpecialFx('wangxizhi-chain', ev.side, ev.foe, { strokes: ev.strokes || 1 });
     }
     else if (ev.type === 'hareAssist') {
       spawnHeroSpecialFx('huamulan-hare', ev.side, ev.foe, { count: ev.count || 1 });
@@ -1815,7 +1828,7 @@ export function createBattleUI(ctx) {
         scheduler.schedule(() => {
           if (!engine) return;
           spawnHeroSpecialFx('sushi-riposte', ev.side, ev.foe);
-          ctx.audio.playAttack('sushi');
+          ctx.audio.playAttack('sushi',activeSkinId(ev.side,'sushi'));
           spawnBurst(ev.foe, false);
           shake('soft');
         }, waitMs, `sushi-rip-${ev.side}`);
@@ -2076,17 +2089,20 @@ export function createBattleUI(ctx) {
       void fNode.offsetWidth;
       fNode.classList.add('strike-songyingxing');
       scheduler.schedule(() => fNode.classList.remove('strike-songyingxing'), 660, `syx-rep-${ev.side}`);
-      ctx.audio.playSfxKey('clock_tick', 1.15, 1.22);
-      scheduler.schedule(() => {
-        if (!engine) return;
-        ctx.audio.playSfxKey('shield_clang', 0.86, 1.56);
-      }, 190, `syx-wrench1-${ev.side}`);
-      scheduler.schedule(() => {
-        if (!engine) return;
-        ctx.audio.playSfxKey('shield_clang', 0.92, 1.72);
-        ctx.audio.playSfxKey('ui_chime', 1.12, 1.22);
-      }, 360, `syx-wrench2-${ev.side}`);
-      spawnConstructRepairFx(ev.side, !!ev.rebuilt);
+      if(toyCompanion(ev.side))toyAction(ev.side,'stitch');
+      else {
+        ctx.audio.playSfxKey('clock_tick', 1.15, 1.22);
+        scheduler.schedule(() => {
+          if (!engine) return;
+          ctx.audio.playSfxKey('shield_clang', 0.86, 1.56);
+        }, 190, `syx-wrench1-${ev.side}`);
+        scheduler.schedule(() => {
+          if (!engine) return;
+          ctx.audio.playSfxKey('shield_clang', 0.92, 1.72);
+          ctx.audio.playSfxKey('ui_chime', 1.12, 1.22);
+        }, 360, `syx-wrench2-${ev.side}`);
+        spawnConstructRepairFx(ev.side, !!ev.rebuilt);
+      }
       const existingPup = getConstructPuppetNode(ev.side);
       if (ev.rebuilt && existingPup) {
         // 散架重修演出：第 1 记扳手敲在散架木堆上抖动火花 -> 265ms 瞬间拼装弹起复原为完好木傀！
@@ -2136,14 +2152,15 @@ export function createBattleUI(ctx) {
           scheduler.schedule(() => pup.classList.remove('puppet-leap-slam'), 800, `syx-leap-${ev.side}`);
         }
         // 起跳弹簧气浪圈
-        spawnConstructJumpRing(ev.side);
-        ctx.audio.playAttack('songyingxing');
+        if(!toyCompanion(ev.side))spawnConstructJumpRing(ev.side);
+        ctx.audio.playAttack('songyingxing',activeSkinId(ev.side,'songyingxing'));
+        if(toyCompanion(ev.side))ctx.goldFx?.playAttack('songyingxing_toy',ev.side,ev.foe,{impact:445});
         // 精确对齐高空跃起砸地帧（780ms * 58% ≈ 450ms）引爆重砸冲击波与同步伤害数字！
         scheduler.schedule(() => {
           if (!engine) return;
-          spawnConstructSlamFx(ev.side, ev.foe);
+          if(!toyCompanion(ev.side))spawnConstructSlamFx(ev.side, ev.foe);
           if ((ev.constructAbsorbed || 0) > 0) {
-            spawnDmg(ev.foe, `木傀承伤 -${ev.constructAbsorbed}`, 'shieldblk');
+            spawnDmg(ev.foe, `${toyCompanion(ev.foe)?'玩偶龙':'木傀'}承伤 -${ev.constructAbsorbed}`, 'shieldblk');
           } else if ((ev.blocked || 0) > 0) {
             spawnDmg(ev.foe, `护盾 -${ev.blocked}`, 'shieldblk');
           }
@@ -2164,7 +2181,7 @@ export function createBattleUI(ctx) {
         pup.classList.add('puppet-hit');
         scheduler.schedule(() => pup.classList.remove('puppet-hit'), 380, `syx-phit-${ev.side}`);
       }
-      ctx.audio.playSfxKey('wood_hit', 1.25, 0.96);
+      if(!toyCompanion(ev.side))ctx.audio.playSfxKey('wood_hit', 1.25, 0.96);
       if (ev.broke) {
         spawnConstructShatter(ev.side, false);
         shake('hard');
@@ -2342,6 +2359,10 @@ export function createBattleUI(ctx) {
     else if (ev.type === 'formChange') {
       const fKey = ev.form === 'captive' ? 'captive' : (ev.form === 'blue' ? 'blue' : '');
       applyFighterForm(ev.side, fKey);
+      if(ev.form==='normal' && activeGoldKey(ev.side)==='goujian_ruin'){
+        ctx.goldFx?.playAttack('goujian_ruin',ev.side,3-ev.side,{sub:'awaken',impact:389});
+        ctx.audio.playSfxKey('fx_ruin_break',.92);
+      }
       if (ev.form === 'normal' || ev.form === 'blue') {
         spawnBurst(ev.side, true);
         shake('soft');
@@ -2590,9 +2611,9 @@ export function createBattleUI(ctx) {
         const chp = Math.max(0, Math.round(S.constructHp[side] || 0));
         const cmax = Math.max(1, Math.round(S.constructMax[side] || 48));
         if (chp > 0) {
-          out.push(`<span class="bf tough">木傀 ${chp}/${cmax}</span>`);
+          out.push(`<span class="bf tough">${toyCompanion(side)?'玩偶龙':'木傀'} ${chp}/${cmax}</span>`);
         } else {
-          out.push('<span class="bf anni">木傀散架 · 受3倍伤</span>');
+          out.push(`<span class="bf anni">${toyCompanion(side)?'玩偶龙':'木傀'}散架 · 受3倍伤</span>`);
         }
       }
       if ((S.nufa[side] || 0) > 0) {
@@ -2949,7 +2970,15 @@ export function createBattleUI(ctx) {
     return side === 1 ? { x: 424, y: 526 } : { x: 1016, y: 526 };
   }
 
+  function toyCompanion(side) {
+    return activeSkinId(side,'songyingxing')==='toy';
+  }
+  function toyAction(side,sub) {
+    ctx.goldFx?.playAttack('songyingxing_toy',side,3-side,{sub});
+    ctx.audio.playSfxKey(sub==='pop'?'fx_toy_pop':'fx_toy_stitch',.86);
+  }
   function constructPuppetKey(side, broken = false) {
+    if(toyCompanion(side))return 'songyingxing_toy_puppet'+(broken?'_broken':'');
     const isModern = activeSkinId(side, 'songyingxing') === 'modern';
     if (isModern) return broken ? 'songyingxing_modern_puppet_broken' : 'songyingxing_modern_puppet';
     return broken ? 'songyingxing_puppet_broken' : 'songyingxing_puppet';
@@ -3056,6 +3085,7 @@ export function createBattleUI(ctx) {
   }
 
   function spawnConstructShatter(side, atFoe = false) {
+    if(toyCompanion(side)){if(!atFoe)toyAction(side,'pop');return}
     const pos = atFoe ? fighterCenter(side === 1 ? 2 : 1) : puppetAnchor(side);
     const isModern = activeSkinId(side, 'songyingxing') === 'modern';
     const cx = pos.x;
@@ -3108,7 +3138,7 @@ export function createBattleUI(ctx) {
       const cmax = Math.max(1, Math.round(S.constructMax[side] || 48));
       const broken = chp <= 0;
       const isModern = activeSkinId(side, 'songyingxing') === 'modern';
-      const skinTag = isModern ? 'modern' : 'default';
+      const skinTag = toyCompanion(side)?'toy':isModern ? 'modern' : 'default';
       fNode.classList.toggle('syx-exposed', broken);
       if (!wrap) {
         wrap = document.createElement('div');
@@ -3119,6 +3149,7 @@ export function createBattleUI(ctx) {
         arenaRoot.appendChild(wrap);
       }
       wrap.classList.toggle('skin-modern', isModern);
+      wrap.classList.toggle('skin-toy',skinTag==='toy');
       if (wrap.dataset.rebuilding === '1') {
         // 散架重修第 1 记敲击期间暂保持散架堆，待 265ms 拼装瞬间统一切回完好形态
         continue;
@@ -3145,7 +3176,7 @@ export function createBattleUI(ctx) {
       const fill = wrap.querySelector('.syx-puppet-fill');
       const txt = wrap.querySelector('.syx-puppet-txt');
       if (fill) fill.style.width = `${pct}%`;
-      if (txt) txt.textContent = broken ? `散架 · 0/${cmax}` : `${isModern ? '机傀' : '木傀'} ${chp}/${cmax}`;
+      if (txt) txt.textContent = broken ? `散架 · 0/${cmax}` : `${skinTag==='toy'?'玩偶龙':isModern ? '机傀' : '木傀'} ${chp}/${cmax}`;
     }
   }
 
@@ -3548,12 +3579,13 @@ export function createBattleUI(ctx) {
 
     const actorSkinId = !isFoeUlt ? activeSkinId(p, actor.id) : 'default';
     const stolenSkinId = (!isFoeUlt && plan.stolenFromId) ? activeSkinId(foe, plan.stolenFromId) : 'default';
+    const captiveRuin = effectiveUltId==='goujian' && actorSkinId==='ruin' && !plan.stolenFromId && S.captive[p]>0;
     const ultAudioSkin = plan.stolenFromId ? stolenSkinId : actorSkinId;
     legendUlt = !!getGoldSkinKey(effectiveUltId,ultAudioSkin);
     const isSeraphUlt = isYinlihuaUlt && ultAudioSkin === 'seraph';
     const isNewtonDeityUlt = isNewtonUlt && ultAudioSkin === 'deity';
     const isDuguQueenUlt = !isFoeUlt && effectiveUltId === 'dugujialuo' && ultAudioSkin === 'queen';
-    const cine = !isFoeUlt && goldScore(effectiveUltId+'_'+ultAudioSkin, hits.length);
+    const cine = !captiveRuin && !isFoeUlt && goldScore(effectiveUltId+'_'+ultAudioSkin, hits.length);
     const isCinemaGoldFullUlt = isDuguQueenUlt || !!cine;
     const isFullscreenCutinUlt = isNewtonFullUlt || isCinemaGoldFullUlt;
     const wangFrenzyVolley = !!(effectiveUltId === 'wangzhaojun' && !isFoeUlt && (S.frenzy[p] || 0) > 0);
@@ -3564,10 +3596,9 @@ export function createBattleUI(ctx) {
       : isNewtonUlt || isSongyingxingUlt ? 940 : 820;
     const gap = cine ? cine.step : !multi ? 0 : isFoeUlt ? 250 : isZhaoyunUlt ? 125
       : effectiveUltId === 'liubei' ? 185 : isSongyingxingUlt ? 260 : 240;
-    const tailMs = cine ? cine.tail : isFoeUlt ? (isBossVfx ? 840 : 520)
+    const tailMs = isSeraphUlt ? Math.max(960,estVolleys*500+210) : cine ? cine.tail : isFoeUlt ? (isBossVfx ? 840 : 520)
       : isNewtonFullUlt ? (isNewtonDeityUlt ? 800 : 680)
       : isDuguQueenUlt ? 1100 : isSushiUlt ? 540
-      : isSeraphUlt ? Math.max(1330,740+estVolleys*500)
       : isYinlihuaUlt ? Math.max(820,420+estVolleys*480)
       : isHuatuoUlt ? 1040 : isSongyingxingUlt ? 820 : isNewtonDeityUlt ? 980 : 860;
     const vfxDur = hitDelay + Math.max(0, hits.length - 1) * gap + tailMs;
@@ -3588,17 +3619,20 @@ export function createBattleUI(ctx) {
     void el.ult.offsetWidth;
     fl.style.animation = '';
 
-    ctx.audio.playUlt(
+    if(captiveRuin){
+      ctx.goldFx?.playAttack('goujian_ruin',p,foe,{sub:'endure',impact:hitDelay});
+      ctx.audio.playSfxKey('fx_ruin_lock',.89);
+    } else ctx.audio.playUlt(
       isFoeUlt ? (isBossVfx ? S.foe.id : 'minion') : (plan.stolenFromId || actor.id),
       ultAudioSkin,
       { fullMass: isNewtonFullUlt, hits:hits.length, battleMs:vfxDur,
         firePillar:estVolleys>0 || !!plan.stolenFromId },
     );
-    if (!isFoeUlt || isBossVfx) {
+    if (!captiveRuin && (!isFoeUlt || isBossVfx)) {
       ctx.vfx.play(actor.id, p, foe, vfxDur, false, hits.length, {
         skinId: actorSkinId,
         stolenFromId: plan.stolenFromId || '',
-        stolenSkinId, matchedTimeline: !!cine,
+        stolenSkinId, matchedTimeline: !!cine, sceneMs: cine ? vfxDur : 0,
         moxiTransformTo: plan.moxiTransformTo || '',
         sushiBoosted: !!plan.sushiBoosted,
         wanhuChargeUsed: plan.wanhuChargeUsed || 0,
@@ -3620,8 +3654,8 @@ export function createBattleUI(ctx) {
           shake('hard');
           if (!isNewtonDeityUlt) ctx.audio.playSfxKey('metal_explosion', 1.22, 0.88);
         }, Math.round(vfxDur * 0.64), 'newton-supernova-boom');
-      } else if (isCinemaGoldFullUlt) {
-        const boomAt = cine ? cine.last : hitDelay;
+      } else if (isCinemaGoldFullUlt && (!isSeraphUlt || estVolleys || plan.stolenFromId)) {
+        const boomAt = isSeraphUlt ? Math.round(vfxDur*.616) : cine ? cine.last : hitDelay;
         scheduler.schedule(() => {
           shake('hard');
         }, boomAt, 'cinema-gold-boom');
@@ -3732,7 +3766,7 @@ export function createBattleUI(ctx) {
     hits.forEach((_, i) => {
       scheduler.schedule(() => {
         if (!engine || !ultBusy) return;
-        spawnBurst(foe, true);
+        if(!chapter[effectiveUltId+'_'+ultAudioSkin]) spawnBurst(foe, true);
         engine.resolveUltHit(plan, i);
         updateHUD();
       }, hitDelay + i * gap);
@@ -3889,6 +3923,10 @@ export function createBattleUI(ctx) {
         showExplain(q, p);
         armNext(S.pendingKO ? 1200 : 2100);
         return;
+      }
+      if (res.kind==='captive' && activeGoldKey(p)==='goujian_ruin'){
+        ctx.goldFx?.playAttack('goujian_ruin',p,3-p,{sub:'endure',impact:res.captiveUlt?480:180});
+        if(res.captiveUlt)ctx.audio.playSfxKey('fx_ruin_lock',.89);
       }
       if (res.kind === 'stunned' || res.kind === 'frozen' || res.kind === 'captive' || res.kind === 'rocketCharge' || res.kind === 'butterflySummon' || res.kind === 'constructRepair') {
         showExplain(q, p);
@@ -4725,7 +4763,10 @@ export function createBattleUI(ctx) {
       else if (gk === 'yinlihua_seraph') { dur = 920; impact = 360; }
       else if (gk === 'newton_deity') dur = 700;
 
-      if (charId === 'wangxizhi') {
+      if (chapter[gk] && ctx.goldFx) {
+        if(gk==='songyingxing_toy'){impact=445;dur=865}
+        ctx.goldFx.playAttack(gk,side,foe,{impact,isPreview:true,strokes:3});
+      } else if (charId === 'wangxizhi') {
         schedulePreview(() => {
           if (!previewOverride) return;
           spawnHeroSpecialFx('wangxizhi-chain', side, foe, { strokes: 3 });
