@@ -158,6 +158,18 @@ export const STAGE_BACKDROPS = Object.freeze([
   'yinlihua_seraph_domain_bg',
   'yinlihua_seraph_orbit_domain_bg',
 ]);
+export const ALL_CINEMA_GOLD_VIDEOS = Object.freeze([
+  'libai_dracula_ult',
+  'caocao_santa_ult',
+  'guanyu_odin_ult',
+  'yinlihua_seraph_ult',
+  'shexiang_silk_ult',
+  'modu_cowboy_ult',
+  'goujian_ruin_ult',
+  'songyingxing_toy_ult',
+  'qinliangyu_racer_ult',
+  'lvzhi_plume_ult',
+]);
 export const ALL_CINEMA_GOLD_WEBP_GROUPS = Object.freeze([
   { label: '新传说分镜与天工傀儡', names: chapterArt },
   { label: '传说全屏舞台', names: STAGE_BACKDROPS },
@@ -502,6 +514,56 @@ function getGoldWebp(name) {
   return (im && im.complete && im.naturalWidth > 0) ? im : null;
 }
 
+const _goldVideoCache = new Map();
+let _goldVideoMuted = false;
+
+export function hasCinemaGoldVideo(goldKey) {
+  return !!goldKey && ALL_CINEMA_GOLD_VIDEOS.includes(`${goldKey}_ult`);
+}
+
+export function setGoldVideoMuted(flag) {
+  _goldVideoMuted = !!flag;
+  for (const vid of _goldVideoCache.values()) {
+    vid._goldMuted = _goldVideoMuted;
+    if (_goldVideoMuted) {
+      vid.muted = true;
+    } else if (!vid.paused && !vid.ended && vid.currentTime > 0) {
+      vid.muted = false;
+    }
+  }
+}
+
+export function stopAllGoldVideos() {
+  for (const vid of _goldVideoCache.values()) {
+    try {
+      if (!vid.paused) vid.pause();
+      vid.muted = true;
+      vid.volume = 0.96;
+      if (vid.readyState >= 1 && vid.currentTime > 0) vid.currentTime = 0;
+    } catch {}
+  }
+}
+
+function getGoldVideo(name) {
+  if (!name || typeof document === 'undefined') return null;
+  let vid = _goldVideoCache.get(name);
+  if (!vid) {
+    vid = document.createElement('video');
+    vid.muted = true;
+    vid._goldMuted = _goldVideoMuted;
+    vid.volume = 0.96;
+    vid.playsInline = true;
+    vid.preload = 'auto';
+    vid.loop = false;
+    vid.src = `../图片/特效/大招/${name}.mp4`;
+    try { vid.load(); } catch {}
+    _goldVideoCache.set(name, vid);
+  } else {
+    vid._goldMuted = _goldVideoMuted;
+  }
+  return vid;
+}
+
 // Extra transparent layers for the gallery, glasshouse and ballroom.
 const SCENE_LAYERS = [
   ...STAGE_BACKDROPS,
@@ -512,6 +574,7 @@ const SCENE_LAYERS = [
 function sceneImage(id,key){
   if(id==='@hero')return _ensureImg('portrait:'+key,'../图片/皮肤/传说/'+key+'.webp');
   if(id==='@ult')return getGoldUltImg(key);
+  if(id.startsWith('v:'))return getGoldVideo(id.slice(2));
   if(id.startsWith('u:'))return getGoldUltImg(key+'_'+id.slice(2));
   if(id.startsWith('a:'))return getGoldAtkImg(key+'_'+id.slice(2));
   if(id==='@target')return _ensureImg('practice','../图片/立绘/常规/hanxin.webp');
@@ -520,6 +583,7 @@ function sceneImage(id,key){
 }
 export function preloadGoldSkinSprites(goldKey) {
   sceneImage('@target');
+  if (hasCinemaGoldVideo(goldKey)) getGoldVideo(`${goldKey}_ult`);
   if(chapter[goldKey]){
     sceneImage('@hero',goldKey);
     for(const name of chapterArt)if(name.startsWith(goldKey+'_'))getGoldWebp(name);
@@ -605,7 +669,9 @@ export function preloadGoldSkinSprites(goldKey) {
   }
   if (goldKey === 'huoqubing_erlang') _ensureImg('atk:huoqubing_erlang_hound', atkVfxImg('huoqubing_erlang_hound'));
   if (goldKey === 'wangzhaojun_witch') _ensureImg('atk:wangzhaojun_witch_owl', atkVfxImg('wangzhaojun_witch_owl'));
-  if (goldKey === 'huamulan_maid') _ensureImg('atk:huamulan_maid_hare', atkVfxImg('huamulan_maid_hare'));
+  if (goldKey === 'huamulan_maid') {
+    _ensureImg('atk:huamulan_maid_hare', atkVfxImg('huamulan_maid_hare'));
+  }
   if (goldKey === 'liuxiu_agent') {
     _ensureImg('ult:liuxiu_agent_missile', ultVfxImg('liuxiu_agent_missile'));
     _ensureImg('ult:liuxiu_agent_nuke', ultVfxImg('liuxiu_agent_nuke'));
@@ -2733,9 +2799,17 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
       ctx.restore();
     };
 
-    // ===== 分支 A：满质量 (+30) —— 火影手游级全屏异空间奥义【神明与我 · 创世合一】=====
+    // ===== 分支 A：满质量 (+50) —— 火影手游级全屏异空间奥义【神明与我 · 创世合一】=====
     // 0.00-0.12 圣域展开 | 0.08-0.46 牛顿与星穹神明沿金线交融化神特写 | 0.42-0.67 创世巨果倾天砸落 | 0.64-1.00 白金超新星淡出回场结算！
-    if (isFullMass && !isPv) {
+    if (isFullMass) {
+      const pvScale = isPv ? (1020 / 1440) : 1;
+      const localDstX = isPv ? (dst.x - 210) / pvScale : dst.x;
+      const localDstY = isPv ? (dst.y - 125) / pvScale : dst.y;
+      ctx.save();
+      if (isPv) {
+        ctx.translate(210, 125);
+        ctx.scale(pvScale, pvScale);
+      }
       const sceneIn = easeOutCubic(clamp01(p / 0.10));
       const sceneOut = p > 0.69 ? clamp01((0.86 - p) / 0.17) : 1;
       const sceneAl = sceneIn * sceneOut;
@@ -2959,7 +3033,7 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
         }
         if (bt > 0.16) {
           const impT = clamp01((bt - 0.16) / 0.84);
-          waveFn(ctx, dst.x, dst.y + 10, 62 + easeOutCubic(impT) * 380, (1 - impT) * tailFade * 0.72, '#fde047');
+          waveFn(ctx, localDstX, localDstY + 10, 62 + easeOutCubic(impT) * 380, (1 - impT) * tailFade * 0.72, '#fde047');
         }
         // 四溅创世白金星芒与红宝石晶屑
         for (let i = 0; i < 24; i++) {
@@ -2982,6 +3056,7 @@ export function renderGoldUlt(ctx, goldKey, p, src, dst, dir, hitCount = 4, extr
           );
         }
       }
+      ctx.restore();
       return true;
     }
 
@@ -3408,6 +3483,27 @@ export class GoldStageFxEngine {
   };
 
   /** 播放金皮专属普攻 / 被动追击（高清贴图 + 精细粒子） */
+  playReaction(key,side,kind) {
+    if(!this._canvas)return false;
+    const asset={
+      guard:{huamulan_maid:'huamulan_maid_hare'},
+      gift:{yangyuhuan_elf:'yyh_elf_apple',yangyuhuan_nocturne:'yyh_nocturne_rose'},
+      shield:{weiqing_orca:'weiqing_orca_prop'},
+      dodge:{sushi_lunar:'sushi_lunar_prop'}
+    }[kind]?.[key];
+    if(!asset)return false;
+    const {x,y}=fighterXY(side),dir=side===1?1:-1;
+    this._push(kind==='gift'?760:510,(c,p)=>{
+      const im=kind==='guard'?getGoldAtkImg(asset):getGoldWebp(asset);
+      const a=Math.sin(Math.PI*p),flipX=dir<0;
+      if(kind==='gift')drawSpriteFit(c,im,x+dir*(161-77*p),y-88-114*a,89+32*a,{alpha:a,rot:.52-p});
+      if(kind==='guard')drawSpriteFit(c,im,x+dir*(100+92*a),y+54-118*a,138+64*a,{alpha:Math.min(1,a*2),flipX,rot:dir*(p-.5)*.48});
+      if(kind==='shield')drawSpriteFit(c,im,x+dir*(135+52*a),y+155-302*p,232+68*a,{alpha:a,flipX,rot:dir*(-.28-.82*p)});
+      if(kind==='dodge')drawSpriteFit(c,im,x+dir*(89+106*p),y-126+192*p,149+73*a,{alpha:a*.85,flipX,rot:dir*4*p});
+    });
+    return true;
+  }
+
   playAttack(goldKey, fromSide, toSide, extra = {}) {
     if (!GOLD_SKIN_KEYS.has(goldKey) || !this._canvas) return false;
     preloadGoldSkinSprites(goldKey);

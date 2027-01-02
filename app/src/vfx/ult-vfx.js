@@ -7,7 +7,7 @@
  */
 
 import { normalizeCharId, ultVfxImg, atkVfxImg } from '../data/id-migration.js';
-import { getGoldSkinKey, preloadGoldSkinSprites, renderGoldUlt } from './gold-skin-vfx.js';
+import { getGoldSkinKey, preloadGoldSkinSprites, renderGoldUlt, stopAllGoldVideos } from './gold-skin-vfx.js';
 
 const MAX_CACHED_SPRITES = 10;
 const MAX_ATK_SPRITES = 20;
@@ -704,8 +704,73 @@ export class UltVfxEngine {
       return;
     }
 
-    // 20. 勾践：剑吞三吴（越王青铜古剑崩断铁链 + 赤金炽烈弯月剑气横贯斩击）
+    // 20. 勾践：俘虏态【卧薪尝胆·蓄势隐忍】 / 觉醒态【剑吞三吴】
     if (id === 'goujian') {
+      if (this._extra && this._extra.goujianCaptive) {
+        const t = clamp01(p);
+        const fade = t > 0.80 ? clamp01((1 - t) / 0.20) : clamp01(t / 0.12);
+        const cx = src.x;
+        const cy = src.y - 12;
+        const pulse = Math.sin(t * Math.PI);
+
+        // 暗金青铜枷锁圆环紧锁蓄势 + 隐忍赤金火息凝聚
+        ctx.save();
+        ctx.globalAlpha = fade * 0.85;
+        const aura = ctx.createRadialGradient(cx, cy, 18, cx, cy, 178 + pulse * 44);
+        aura.addColorStop(0, 'rgba(251, 191, 36, 0.34)');
+        aura.addColorStop(0.5, 'rgba(180, 83, 9, 0.24)');
+        aura.addColorStop(1, 'rgba(120, 53, 15, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 178 + pulse * 44, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 双重反旋铁链符环（向内收紧，象征卧薪隐忍）
+        for (let ring = 0; ring < 2; ring++) {
+          const r = (144 - ring * 30) - easeOutCubic(t) * 26 + Math.sin(t * Math.PI * 4) * 4;
+          const rot = (ring === 0 ? 1 : -1) * (t * 1.45 + ring * 0.8);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.strokeStyle = ring === 0 ? 'rgba(245, 158, 11, 0.88)' : 'rgba(220, 38, 38, 0.78)';
+          ctx.lineWidth = ring === 0 ? 4.2 : 2.8;
+          ctx.setLineDash(ring === 0 ? [18, 10] : [10, 12]);
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(24, r), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          // 铁链锁扣节点
+          ctx.fillStyle = '#fde68a';
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 三道隐忍赤金气焰自下而上升腾（呼应 +3 层隐忍）
+        for (let i = 0; i < 12; i++) {
+          const u = (t * 1.6 + i * 0.13) % 1;
+          const ang = (i / 12) * Math.PI * 2 + t * 1.8;
+          const dist = (1 - u) * 118 + 18;
+          const px = cx + Math.cos(ang) * dist;
+          const py = cy + 68 - u * 165;
+          const pa = Math.sin(u * Math.PI) * fade * 0.92;
+          ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${pa.toFixed(3)})` : `rgba(248, 113, 113, ${pa.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 3.2 + (i % 3) * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        if (t > 0.34) {
+          const bt = clamp01((t - 0.34) / 0.56);
+          this._drawShockwave(ctx, cx, cy, 42 + easeOutCubic(bt) * 185, (1 - bt) * fade * 0.86, '#fbbf24', 'rgba(220,38,38,0.72)');
+        }
+        return;
+      }
       const t = clamp01(p);
       const fade = t > 0.82 ? clamp01((1 - t) / 0.18) : clamp01(t / 0.08);
       const rush = easeOutCubic(clamp01((t - 0.03) / 0.56));
@@ -3725,8 +3790,16 @@ export class UltVfxEngine {
         ctx.restore();
       };
 
-      // ===== 分支 A：满重力 (+30) —— 火影手游级「全屏异空间星穹奥义」切场 -> 公式演算暴走 -> 行星奇点巨果砸下 -> 闪爆淡出结算！ =====
-      if (isFullMass && !isPv) {
+      // ===== 分支 A：满重力 (+50) —— 火影手游级「全屏异空间星穹奥义」切场 -> 公式演算暴走 -> 行星奇点巨果砸下 -> 闪爆淡出结算！ =====
+      if (isFullMass) {
+        const pvScale = isPv ? (1020 / 1440) : 1;
+        const localDstX = isPv ? (dst.x - 210) / pvScale : dst.x;
+        const localDstY = isPv ? (dst.y - 125) / pvScale : dst.y;
+        ctx.save();
+        if (isPv) {
+          ctx.translate(210, 125);
+          ctx.scale(pvScale, pvScale);
+        }
         // 奥义转场包络：0.00->0.10 切入全屏星穹 | 0.10->0.70 完全接管全屏 | 0.70->0.86 华丽淡出回战场！
         const sceneIn = easeOutCubic(clamp01(p / 0.10));
         const sceneOut = p > 0.70 ? clamp01((0.86 - p) / 0.16) : 1;
@@ -3920,7 +3993,7 @@ export class UltVfxEngine {
 
           // 双重棱镜星爆冲击波在真实战场上荡开
           this._drawShockwave(ctx, W * 0.5, H * 0.50, 110 + easeOutCubic(bt) * 740, (1 - bt) * tailFade, '#7dd3fc', 'rgba(253, 224, 71, 0.96)');
-          this._drawShockwave(ctx, dst.x, dst.y + 10, 60 + easeOutCubic(bt) * 420, (1 - bt) * tailFade * 0.9, '#f0abfc', 'rgba(125, 211, 252, 0.95)');
+          this._drawShockwave(ctx, localDstX, localDstY + 10, 60 + easeOutCubic(bt) * 420, (1 - bt) * tailFade * 0.9, '#f0abfc', 'rgba(125, 211, 252, 0.95)');
 
           // 撞击后光学三棱镜折射公式在下方开阔星域闪现（避开淡出后露出的 #qbox 题板）
           if (bt >= 0.08 && bt <= 0.72) {
@@ -3933,6 +4006,7 @@ export class UltVfxEngine {
             );
           }
         }
+        ctx.restore();
         return;
       }
 
@@ -4625,6 +4699,7 @@ export class UltVfxEngine {
 
   stop() {
     this._running = false;
+    stopAllGoldVideos();
     if (this._rafId) {
       cancelAnimationFrame(this._rafId);
       this._rafId = 0;

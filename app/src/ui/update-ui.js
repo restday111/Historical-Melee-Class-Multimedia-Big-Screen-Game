@@ -31,14 +31,186 @@ function formatDate(iso) {
   }
 }
 
-function formatCategorySummary(cats) {
-  if (!cats || typeof cats !== 'object') return '';
-  const segs = [];
-  if (cats.images > 0) segs.push(`${cats.images} 张图片`);
-  if (cats.audio > 0) segs.push(`${cats.audio} 段音效`);
-  if (cats.bank > 0) segs.push(`${cats.bank} 份题库`);
-  if (cats.code > 0) segs.push(`${cats.code} 份代码`);
-  return segs.length ? `含 ${segs.join(' · ')}` : '';
+function formatShortDate(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const p = (v) => (v < 10 ? '0' : '') + v;
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  } catch {
+    return '';
+  }
+}
+
+function formatCategoryChips(cats) {
+  if (!cats || typeof cats !== 'object') return [];
+  const chips = [];
+  if (cats.images > 0) chips.push(`画面/贴图 ${cats.images} 项`);
+  if (cats.audio > 0) chips.push(`音效/配乐 ${cats.audio} 项`);
+  if (cats.bank > 0) chips.push(`题库 ${cats.bank} 份`);
+  if (cats.code > 0) chips.push(`功能优化 ${cats.code} 项`);
+  return chips;
+}
+
+function sectionTone(title) {
+  const t = String(title || '');
+  if (/皮肤|立绘|外观|新装|典藏/.test(t)) return { tone: 'gold', tag: 'NEW' };
+  if (/大招|动画|特效|音效|配乐|分镜/.test(t)) return { tone: 'ember', tag: 'VFX' };
+  if (/英雄|角色|平衡|技能|玩法|战斗/.test(t)) return { tone: 'jade', tag: 'PLAY' };
+  if (/题库|课程|题目/.test(t)) return { tone: 'sky', tag: 'QUIZ' };
+  return { tone: 'slate', tag: 'OPT' };
+}
+
+/**
+ * 将纯文本更新日志解析为结构化分组（兼容旧版纯段落与新版【分组】+ 列表格式）
+ */
+function parseReleaseNotes(rawText) {
+  const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
+  if (!text) return [];
+  const lines = text.split('\n').map((s) => s.trim()).filter(Boolean);
+  const sections = [];
+  let cur = null;
+
+  const ensureSection = (title) => {
+    cur = { title, items: [] };
+    sections.push(cur);
+    return cur;
+  };
+
+  for (const line of lines) {
+    const headerMatch = line.match(/^【([^】]+)】\s*(.*)$/);
+    if (headerMatch) {
+      ensureSection(headerMatch[1].trim());
+      const trailing = headerMatch[2].trim();
+      if (trailing) cur.items.push(trailing);
+      continue;
+    }
+    const bulletMatch = line.match(/^(?:[-•·*▪▸]|\d+[.、)])\s*(.+)$/);
+    if (bulletMatch) {
+      if (!cur) ensureSection('更新亮点');
+      cur.items.push(bulletMatch[1].trim());
+      continue;
+    }
+    if (!cur) {
+      // 兼容老版本单行长句：按分号或句号拆条
+      const parts = line.split(/[；;]/).map((s) => s.trim()).filter(Boolean);
+      ensureSection('更新亮点');
+      for (const part of parts) cur.items.push(part);
+    } else {
+      cur.items.push(line);
+    }
+  }
+
+  return sections.filter((sec) => sec.items.length > 0);
+}
+
+/** 安全构建富排版更新亮点 DOM（无 innerHTML） */
+function renderRichNotes(container, rawText) {
+  container.textContent = '';
+  const sections = parseReleaseNotes(rawText);
+  if (!sections.length) return 0;
+
+  let totalItems = 0;
+  for (const sec of sections) {
+    const { tone, tag } = sectionTone(sec.title);
+    const box = document.createElement('div');
+    box.className = `upd-sec upd-sec--${tone}`;
+
+    const head = document.createElement('div');
+    head.className = 'upd-sec-head';
+
+    const tagEl = document.createElement('span');
+    tagEl.className = 'upd-sec-tag';
+    tagEl.textContent = tag;
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'upd-sec-title';
+    titleEl.textContent = sec.title;
+
+    head.appendChild(tagEl);
+    head.appendChild(titleEl);
+    box.appendChild(head);
+
+    const ul = document.createElement('ul');
+    ul.className = 'upd-sec-list';
+    for (const item of sec.items) {
+      totalItems += 1;
+      const li = document.createElement('li');
+      const colonIdx = item.search(/[：:]/);
+      if (colonIdx > 0 && colonIdx <= 26) {
+        const keySpan = document.createElement('strong');
+        keySpan.className = 'upd-item-key';
+        keySpan.textContent = item.slice(0, colonIdx);
+        const sepSpan = document.createElement('span');
+        sepSpan.className = 'upd-item-sep';
+        sepSpan.textContent = '：';
+        const valSpan = document.createElement('span');
+        valSpan.className = 'upd-item-desc';
+        valSpan.textContent = item.slice(colonIdx + 1).trim();
+        li.appendChild(keySpan);
+        li.appendChild(sepSpan);
+        li.appendChild(valSpan);
+      } else {
+        const valSpan = document.createElement('span');
+        valSpan.className = 'upd-item-desc';
+        valSpan.textContent = item;
+        li.appendChild(valSpan);
+      }
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+    container.appendChild(box);
+  }
+  return totalItems;
+}
+
+function renderStatsChips(container, chips) {
+  container.textContent = '';
+  if (!chips || !chips.length) {
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = '';
+  for (const ch of chips) {
+    const span = document.createElement('span');
+    span.className = `upd-chip${ch.accent ? ' accent' : ''}`;
+    span.textContent = ch.text;
+    container.appendChild(span);
+  }
+}
+
+function renderVersionBar(container, { curVer, remVer, remBuild, releasedAt, hasNewer }) {
+  container.textContent = '';
+  const curPill = document.createElement('span');
+  curPill.className = 'upd-ver-pill';
+  curPill.textContent = `当前 v${curVer}`;
+  container.appendChild(curPill);
+
+  if (remVer && hasNewer) {
+    const arrow = document.createElement('span');
+    arrow.className = 'upd-ver-arrow';
+    arrow.textContent = '→';
+    container.appendChild(arrow);
+
+    const newPill = document.createElement('span');
+    newPill.className = 'upd-ver-pill new';
+    newPill.textContent = `最新 v${remVer}${remBuild}`;
+    container.appendChild(newPill);
+  } else if (remBuild) {
+    const bPill = document.createElement('span');
+    bPill.className = 'upd-ver-meta-txt';
+    bPill.textContent = `构建${remBuild}`;
+    container.appendChild(bPill);
+  }
+
+  const dt = formatShortDate(releasedAt);
+  if (dt) {
+    const dtEl = document.createElement('span');
+    dtEl.className = 'upd-ver-meta-txt';
+    dtEl.textContent = `· ${dt} 发布`;
+    container.appendChild(dtEl);
+  }
 }
 
 export function createUpdateUI() {
@@ -59,16 +231,42 @@ export function createUpdateUI() {
     if (dot) dot.classList.toggle('on', !!on);
     if (btn) {
       btn.classList.toggle('has-update', !!on);
-      btn.title = title || (on ? '发现新版本，点击查看增量更新' : '检查在线增量更新');
+      btn.title = title || (on ? '发现新版本，点击查看更新内容' : '检查在线增量更新');
     }
   }
 
+  function showNotes(titleText, compact = false) {
+    const notesWrap = $('updNotesWrap');
+    const notesEl = $('updNotes');
+    const notesTitle = $('updNotesTitle');
+    const notesSub = $('updNotesSub');
+    if (!notesWrap || !notesEl) return false;
+    const raw = lastInfo && lastInfo.notes;
+    if (!raw || !String(raw).trim()) {
+      notesWrap.style.display = 'none';
+      return false;
+    }
+    const count = renderRichNotes(notesEl, raw);
+    if (!count) {
+      notesWrap.style.display = 'none';
+      return false;
+    }
+    notesWrap.style.display = '';
+    notesWrap.classList.toggle('compact', !!compact);
+    if (notesTitle) notesTitle.textContent = titleText || '本次更新亮点';
+    if (notesSub) {
+      const dt = formatDate(lastInfo && lastInfo.releasedAt);
+      notesSub.textContent = dt ? `共 ${count} 项更新 · ${dt}` : `共 ${count} 项更新`;
+    }
+    return true;
+  }
+
   function renderModal(progress = null) {
+    const headingEl = $('updHeading');
     const verEl = $('updVerMeta');
     const badgeEl = $('updBadge');
     const msgEl = $('updMsg');
     const notesWrap = $('updNotesWrap');
-    const notesEl = $('updNotes');
     const statsEl = $('updStats');
     const progWrap = $('updProgWrap');
     const progFill = $('updProgFill');
@@ -83,22 +281,30 @@ export function createUpdateUI() {
     const curVer = (lastInfo && lastInfo.currentVersion) || APP_VERSION;
     const remVer = (lastInfo && lastInfo.remoteVersion) || '';
     const remBuild = (lastInfo && lastInfo.build > 0) ? ` #${lastInfo.build}` : '';
-    const nodeTxt = (lastInfo && lastInfo.mirrorHost) ? ` · 节点 ${lastInfo.mirrorHost}` : '';
+    const hasNewer = !!(remVer && (remVer !== curVer || state === 'available' || state === 'runtime-upgrade'));
 
     if (verEl) {
-      verEl.textContent = remVer && remVer !== curVer
-        ? `当前 v${curVer}  →  最新 v${remVer}${remBuild}${nodeTxt}`
-        : `当前版本 v${curVer}${remBuild}${nodeTxt}`;
+      renderVersionBar(verEl, {
+        curVer,
+        remVer,
+        remBuild,
+        releasedAt: lastInfo && lastInfo.releasedAt,
+        hasNewer,
+      });
     }
 
-    if (notesWrap) notesWrap.style.display = 'none';
+    if (notesWrap) {
+      notesWrap.style.display = 'none';
+      notesWrap.classList.remove('compact');
+    }
     if (statsEl) statsEl.style.display = 'none';
     if (progWrap) progWrap.style.display = 'none';
     if (closeBtn) closeBtn.disabled = (state === 'installing');
+    if (headingEl) headingEl.textContent = '版本更新公告';
 
     if (!supported) {
       if (badgeEl) { badgeEl.textContent = '仅桌面版'; badgeEl.className = 'upd-badge'; }
-      msgEl.textContent = '当前在普通浏览器中运行，仅便携桌面端支持一键在线增量更新。';
+      msgEl.textContent = '当前在普通浏览器中运行，仅桌面便携版支持一键在线增量更新。';
       if (btnPrimary) { btnPrimary.style.display = 'none'; }
       if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '关闭'; btnSecondary.disabled = false; }
       return;
@@ -106,20 +312,17 @@ export function createUpdateUI() {
 
     if (state === 'checking') {
       if (badgeEl) { badgeEl.textContent = '检测中'; badgeEl.className = 'upd-badge checking'; }
-      msgEl.textContent = '正在向云端加速节点比对本地文件清单，请稍候…';
+      msgEl.textContent = '正在连接云端检查最新版本与更新公告，请稍候…';
       if (btnPrimary) { btnPrimary.style.display = 'none'; }
       if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '关闭'; btnSecondary.disabled = false; }
       return;
     }
 
     if (state === 'up-to-date') {
+      if (headingEl) headingEl.textContent = `v${remVer || curVer} 版本更新公告`;
       if (badgeEl) { badgeEl.textContent = '已是最新'; badgeEl.className = 'upd-badge ok'; }
-      const dt = formatDate(lastInfo && lastInfo.releasedAt);
-      msgEl.textContent = `本地全部受控文件均与云端一致（v${remVer || curVer}${remBuild}${dt ? ` · 发布于 ${dt}` : ''}），无需下载。`;
-      if (lastInfo && lastInfo.notes && notesWrap && notesEl) {
-        notesWrap.style.display = '';
-        notesEl.textContent = lastInfo.notes;
-      }
+      msgEl.textContent = '当前已是最新版本，所有角色皮肤、大招特效与题库均已同步到位。';
+      showNotes(`v${remVer || curVer} 已包含以下内容`, false);
       if (btnPrimary) {
         btnPrimary.style.display = '';
         btnPrimary.textContent = '重新检查';
@@ -134,18 +337,16 @@ export function createUpdateUI() {
       const extra = (lastInfo && lastInfo.localExtraCount) || 0;
       const mod = (lastInfo && lastInfo.localModifiedCount) || 0;
       const miss = (lastInfo && lastInfo.missingCount) || 0;
-      msgEl.textContent = `当前本地版本（v${curVer}）包含尚未发布的新改动或高于云端 v${remVer}${remBuild}，已自动开启防回滚保护，不会覆盖或删除您的新素材。`;
-      if (statsEl) {
-        statsEl.style.display = '';
-        const segs = [];
-        if (extra > 0) segs.push(`本地新增 ${extra} 个未发布文件`);
-        if (mod > 0) segs.push(`本地改动 ${mod} 个文件`);
-        if (miss > 0) segs.push(`缺失云端 ${miss} 个文件`);
-        statsEl.textContent = segs.length ? segs.join(' · ') : '已保护本地内容';
-      }
+      msgEl.textContent = `当前本地版本（v${curVer}）包含尚未发布的新内容，已自动开启防覆盖保护。`;
+      showNotes(`线上最新 v${remVer || curVer} 更新内容`, true);
+      const chips = [];
+      if (extra > 0) chips.push({ text: `本地新增 ${extra} 个文件`, accent: true });
+      if (mod > 0) chips.push({ text: `本地修改 ${mod} 个文件` });
+      if (miss > 0) chips.push({ text: `可补全 ${miss} 个缺失资源`, accent: true });
+      if (statsEl) renderStatsChips(statsEl, chips);
       if (btnPrimary) {
         btnPrimary.style.display = '';
-        btnPrimary.textContent = miss > 0 ? `仅补全缺失 (${miss} 个)` : '重新检查';
+        btnPrimary.textContent = miss > 0 ? `补全缺失资源 (${miss} 个)` : '重新检查';
         btnPrimary.disabled = false;
       }
       if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '关闭'; btnSecondary.disabled = false; }
@@ -155,17 +356,16 @@ export function createUpdateUI() {
     if (state === 'repair-available') {
       if (badgeEl) { badgeEl.textContent = '资源待补全'; badgeEl.className = 'upd-badge warn'; }
       const miss = (lastInfo && lastInfo.missingCount) || (lastInfo && lastInfo.downloadCount) || 0;
-      msgEl.textContent = `检测到当前版本 v${remVer || curVer} 本地缺失 ${miss} 个资源文件（如皮肤立绘或音效），一键补全即可恢复正常，不会覆盖存档。`;
-      if (statsEl) {
-        statsEl.style.display = '';
-        const catTxt = formatCategorySummary(lastInfo && lastInfo.downloadCategories);
-        const parts = [`需补全 ${miss} 个文件（${formatBytes(lastInfo && lastInfo.downloadBytes)}）`];
-        if (catTxt) parts.push(catTxt);
-        statsEl.textContent = parts.join(' · ');
-      }
+      msgEl.textContent = `检测到本地缺少 ${miss} 个游戏素材（可能是皮肤立绘或音效），一键补全即可恢复完整体验。`;
+      showNotes(`v${remVer || curVer} 更新亮点`, true);
+      const chips = [
+        { text: `待补全 ${miss} 项（${formatBytes(lastInfo && lastInfo.downloadBytes)}）`, accent: true },
+        ...formatCategoryChips(lastInfo && lastInfo.downloadCategories).map((text) => ({ text })),
+      ];
+      if (statsEl) renderStatsChips(statsEl, chips);
       if (btnPrimary) {
         btnPrimary.style.display = '';
-        btnPrimary.textContent = `立即补全资源 (${formatBytes(lastInfo && lastInfo.downloadBytes)})`;
+        btnPrimary.textContent = `立即补全 (${formatBytes(lastInfo && lastInfo.downloadBytes)})`;
         btnPrimary.disabled = false;
       }
       if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '稍后再说'; btnSecondary.disabled = false; }
@@ -173,34 +373,26 @@ export function createUpdateUI() {
     }
 
     if (state === 'runtime-upgrade') {
-      if (badgeEl) { badgeEl.textContent = '需完整包'; badgeEl.className = 'upd-badge warn'; }
-      msgEl.textContent = `最新版本 v${remVer} 升级了底层 Electron 运行时（需 ${lastInfo.minRuntime} 及以上，当前为 ${lastInfo.electronVersion}），本次请向作者获取最新完整包覆盖（保留你的 存档 文件夹即可）。`;
-      if (lastInfo && lastInfo.notes && notesWrap && notesEl) {
-        notesWrap.style.display = '';
-        notesEl.textContent = lastInfo.notes;
-      }
+      if (headingEl) headingEl.textContent = `发现大版本 v${remVer}`;
+      if (badgeEl) { badgeEl.textContent = '需更新完整包'; badgeEl.className = 'upd-badge warn'; }
+      msgEl.textContent = `新版本 v${remVer} 升级了底层运行内核，请获取最新完整包覆盖安装（保留「存档」文件夹即可）。`;
+      showNotes(`v${remVer} 更新亮点`, false);
       if (btnPrimary) { btnPrimary.style.display = 'none'; }
       if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '知道了'; btnSecondary.disabled = false; }
       return;
     }
 
     if (state === 'available') {
-      if (badgeEl) { badgeEl.textContent = '可增量更新'; badgeEl.className = 'upd-badge hot'; }
-      const dt = formatDate(lastInfo && lastInfo.releasedAt);
-      msgEl.textContent = `检测到新版本 v${remVer}${remBuild}${dt ? `（${dt}）` : ''}，仅需下载变动文件，您的 存档 / 战绩 / 自定义题库 将 100% 保留。`;
-      if (lastInfo && lastInfo.notes && notesWrap && notesEl) {
-        notesWrap.style.display = '';
-        notesEl.textContent = lastInfo.notes;
-      }
-      if (statsEl) {
-        statsEl.style.display = '';
-        const catTxt = formatCategorySummary(lastInfo && lastInfo.downloadCategories);
-        const parts = [`需下载 ${lastInfo.downloadCount} 个文件（${formatBytes(lastInfo.downloadBytes)}）`];
-        if (catTxt) parts.push(catTxt);
-        if (lastInfo.deleteCount > 0) parts.push(`清理 ${lastInfo.deleteCount} 个旧文件`);
-        parts.push(`跳过 ${lastInfo.unchangedCount} 个未改动`);
-        statsEl.textContent = parts.join(' · ');
-      }
+      if (headingEl) headingEl.textContent = `发现新版本 v${remVer}`;
+      if (badgeEl) { badgeEl.textContent = '新版本'; badgeEl.className = 'upd-badge hot'; }
+      msgEl.textContent = '本次为轻量增量更新，只下载新增与调整内容，升级后立即畅玩全部新内容。';
+      showNotes(`v${remVer} 更新亮点`, false);
+      const chips = [
+        { text: `更新包 ${formatBytes(lastInfo.downloadBytes)}`, accent: true },
+        ...formatCategoryChips(lastInfo.downloadCategories).map((text) => ({ text })),
+      ];
+      if (lastInfo.deleteCount > 0) chips.push({ text: `自动清理 ${lastInfo.deleteCount} 项旧素材` });
+      if (statsEl) renderStatsChips(statsEl, chips);
       if (btnPrimary) {
         btnPrimary.style.display = '';
         btnPrimary.textContent = `立即更新 (${formatBytes(lastInfo.downloadBytes)})`;
@@ -211,14 +403,16 @@ export function createUpdateUI() {
     }
 
     if (state === 'downloading' || state === 'installing') {
-      const pct = Math.max(0, Math.min(100, (progress && progress.percent) || (state === 'installing' ? 95 : 0)));
+      const pct = Math.max(0, Math.min(100, (progress && progress.percent) || (state === 'installing' ? 96 : 0)));
+      if (headingEl) headingEl.textContent = remVer ? `正在升级至 v${remVer}` : '正在更新游戏';
       if (badgeEl) {
-        badgeEl.textContent = state === 'installing' ? '正在应用' : '下载中';
+        badgeEl.textContent = state === 'installing' ? '正在应用' : `下载中 ${pct}%`;
         badgeEl.className = 'upd-badge checking';
       }
       msgEl.textContent = state === 'installing'
-        ? '全部文件已通过 SHA-256 完整性校验，正在原子替换并自检落盘完整性，请勿强关窗口…'
-        : '正在通过加速节点增量下载变动文件并逐一校验完整性…';
+        ? '全部素材已下载并校验通过，正在写入游戏目录，请稍候片刻勿关闭窗口…'
+        : '正在高速下载本次更新素材，下载完成后一键重启即可体验以下新内容：';
+      showNotes(remVer ? `v${remVer} 更新亮点` : '本次更新亮点', true);
       if (progWrap) progWrap.style.display = '';
       if (progFill) progFill.style.width = `${pct}%`;
       if (progText) {
@@ -226,11 +420,11 @@ export function createUpdateUI() {
         const totF = (progress && progress.totalFiles) || (lastInfo && lastInfo.downloadCount) || 0;
         const doneB = (progress && progress.doneBytes) || 0;
         const totB = (progress && progress.totalBytes) || (lastInfo && lastInfo.downloadBytes) || 0;
-        const host = (progress && progress.mirrorHost) ? ` · ${progress.mirrorHost}` : '';
-        progText.textContent = `${pct}%（${doneF} / ${totF} 文件 · ${formatBytes(doneB)} / ${formatBytes(totB)}${host}）`;
+        progText.textContent = `${pct}% · ${doneF} / ${totF} 项（${formatBytes(doneB)} / ${formatBytes(totB)}）`;
       }
       if (progFile) {
-        progFile.textContent = (progress && progress.currentFile) || '准备连接…';
+        const rawFile = (progress && progress.currentFile) || '正在连接节点…';
+        progFile.textContent = rawFile.split('/').slice(-2).join('/');
       }
       if (btnPrimary) { btnPrimary.style.display = 'none'; }
       if (btnSecondary) {
@@ -242,13 +436,14 @@ export function createUpdateUI() {
     }
 
     if (state === 'done') {
-      if (badgeEl) { badgeEl.textContent = '更新完成'; badgeEl.className = 'upd-badge ok'; }
       const v = (lastInfo && lastInfo.version) || remVer || curVer;
-      const catTxt = formatCategorySummary(lastInfo && lastInfo.categories);
-      msgEl.textContent = `已成功升级至 v${v}${catTxt ? `（${catTxt}）` : ''}！点击下方按钮立即重启游戏即可生效（已自动清理缓存，存档完整保留）。`;
+      if (headingEl) headingEl.textContent = `已升级至 v${v}`;
+      if (badgeEl) { badgeEl.textContent = '更新完成'; badgeEl.className = 'upd-badge ok'; }
+      msgEl.textContent = '更新已全部就绪！点击下方「立即重启生效」即可体验全部新内容，存档完整保留。';
+      showNotes(`v${v} 已就绪的新内容`, true);
       if (progWrap) progWrap.style.display = '';
       if (progFill) progFill.style.width = '100%';
-      if (progText) progText.textContent = '100% · 全部文件校验替换与落盘自检通过';
+      if (progText) progText.textContent = '100% · 全部更新校验完成';
       if (progFile) progFile.textContent = '准备就绪';
       if (btnPrimary) {
         btnPrimary.style.display = '';
@@ -260,7 +455,7 @@ export function createUpdateUI() {
     }
 
     if (state === 'error') {
-      if (badgeEl) { badgeEl.textContent = '连接失败'; badgeEl.className = 'upd-badge warn'; }
+      if (badgeEl) { badgeEl.textContent = '暂未联网'; badgeEl.className = 'upd-badge warn'; }
       const errTxt = (lastInfo && lastInfo.error) || '当前未联网或云端节点暂不可用';
       msgEl.textContent = `${errTxt}。本游戏支持完全离线游玩，不影响正常对战。`;
       if (btnPrimary) {
@@ -274,7 +469,7 @@ export function createUpdateUI() {
 
     // idle
     if (badgeEl) { badgeEl.textContent = '在线增量'; badgeEl.className = 'upd-badge'; }
-    msgEl.textContent = '点击下方按钮检查云端最新版本，只下载有变动的文件。';
+    msgEl.textContent = '点击「检查更新」查看最新版本亮点与更新内容，仅同步变动素材。';
     if (btnPrimary) { btnPrimary.style.display = ''; btnPrimary.textContent = '检查更新'; btnPrimary.disabled = false; }
     if (btnSecondary) { btnSecondary.style.display = ''; btnSecondary.textContent = '关闭'; btnSecondary.disabled = false; }
   }

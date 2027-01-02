@@ -1589,7 +1589,7 @@ export function createBattleUI(ctx) {
               isLastBig,
               withPillar: isLastBig && !ultBusy,
             });
-            ctx.audio.playSfxKey('ylh_seraph_beam', ultBusy ? .63 : .82, 0.94 + i * 0.06);
+            if (!ultBusy) ctx.audio.playSfxKey('ylh_seraph_beam', 0.82, 0.94 + i * 0.06);
             if (isLastBig && !ultBusy) {
               scheduler.schedule(() => {
                 if (engine) ctx.audio.playSfxKey('ylh_seraph_pillar', 1.01, 1.0);
@@ -1777,7 +1777,10 @@ export function createBattleUI(ctx) {
     }
     else if (ev.type === 'shake') shake(ev.kind);
     else if (ev.type === 'toast') toast(ev.text, ev.kind);
-    else if (ev.type === 'shieldHit') spawnShieldHit(ev.side, !!ev.broken);
+    else if (ev.type === 'shieldHit') {
+      if (!ctx.goldFx?.playReaction(activeGoldKey(ev.side),ev.side,'shield')) spawnShieldHit(ev.side, !!ev.broken);
+    }
+    else if (ev.type === 'hareBlock') ctx.goldFx?.playReaction(activeGoldKey(ev.side),ev.side,'guard');
     else if (ev.type === 'counter') {
       counterStrike(ev.side, ev.foe, !!ev.boosted);
     }
@@ -1818,6 +1821,7 @@ export function createBattleUI(ctx) {
       spawnHeroSpecialFx('huamulan-hare', ev.side, ev.foe, { count: ev.count || 1 });
     }
     else if (ev.type === 'sushiDodge') {
+      ctx.goldFx?.playReaction(activeGoldKey(ev.side),ev.side,'dodge');
       const fNode = ev.side === 1 ? el.f1 : el.f2;
       fNode.classList.remove('dodge-step', 'hurt');
       void fNode.offsetWidth;
@@ -1842,18 +1846,20 @@ export function createBattleUI(ctx) {
     }
     else if (ev.type === 'huatuoPlague') {
       if (ev.source !== 'ult') {
-        spawnHeroSpecialFx('huatuo-plague', ev.owner, ev.victim, { stacks: ev.stacks });
+        if (activeGoldKey(ev.owner)==='huatuo_perfume') ctx.goldFx?.playAttack('huatuo_perfume',ev.owner,ev.victim,{sub:'mist'});
+        else spawnHeroSpecialFx('huatuo-plague', ev.owner, ev.victim, { stacks: ev.stacks });
       }
     }
     else if (ev.type === 'plagueDetonate') {
+      const perfume = activeGoldKey(ev.owner)==='huatuo_perfume';
       const booms = Array.isArray(ev.booms) ? ev.booms : [];
-      ctx.backdrop?.pulseHuatuoMist(ev.victim);
       if (ev.source === 'ult') {
         booms.forEach((b, idx) => {
           scheduler.schedule(() => {
             if (!engine) return;
             ctx.backdrop?.pulseHuatuoMist(ev.victim);
-            ctx.audio.play('dot');
+            if (perfume) ctx.goldFx?.playAttack('huatuo_perfume',ev.owner,ev.victim,{sub:'bloom'});
+            else ctx.audio.play('dot');
             shake('hard');
             spawnDmg(ev.victim, booms.length > 1 ? `疫毒连爆 ×${idx + 1}` : '疫毒引爆', 'pois');
             if (b.blocked > 0) spawnDmg(ev.victim, `护盾 -${b.blocked}`, 'shieldblk');
@@ -1870,6 +1876,8 @@ export function createBattleUI(ctx) {
           }, booms.length * 260 + 80, `ht-rem-${ev.victim}-${Date.now() % 1000}`);
         }
       } else {
+        ctx.backdrop?.pulseHuatuoMist(ev.victim);
+        if (perfume) ctx.goldFx?.playAttack('huatuo_perfume',ev.owner,ev.victim,{sub:'bloom'});
         shake('soft');
       }
     }
@@ -1899,7 +1907,7 @@ export function createBattleUI(ctx) {
       shake('soft');
     }
     else if (ev.type === 'lycheeDeliver') {
-      spawnBurst(ev.side, false);
+      if (!ctx.goldFx?.playReaction(activeGoldKey(ev.side),ev.side,'gift')) spawnBurst(ev.side, false,ev.side);
     }
     else if (ev.type === 'zhaoyunAtkHits') {
       // 赵云普攻 3 连枪：逐枪同步弹出伤害数字、受击震颤、爆花与击中音（严格对齐 3 段龙枪刺出节奏！）
@@ -2160,7 +2168,7 @@ export function createBattleUI(ctx) {
           if (!engine) return;
           if(!toyCompanion(ev.side))spawnConstructSlamFx(ev.side, ev.foe);
           if ((ev.constructAbsorbed || 0) > 0) {
-            spawnDmg(ev.foe, `${toyCompanion(ev.foe)?'玩偶龙':'木傀'}承伤 -${ev.constructAbsorbed}`, 'shieldblk');
+            spawnDmg(ev.foe, `木傀承伤 -${ev.constructAbsorbed}`, 'shieldblk');
           } else if ((ev.blocked || 0) > 0) {
             spawnDmg(ev.foe, `护盾 -${ev.blocked}`, 'shieldblk');
           }
@@ -2206,8 +2214,13 @@ export function createBattleUI(ctx) {
         guEl.classList.add('gu-bite');
         scheduler.schedule(() => guEl.classList.remove('gu-bite'), 460, `sx-bite-${ev.target}`);
       }
-      ctx.audio.playSfxKey('snake_venom', 0.62, 1.24);
-      ctx.audio.playSfxKey('ui_chime', 0.72, 1.32);
+      if(activeGoldKey(ev.owner)==='shexiang_silk'){
+        ctx.goldFx?.playAttack('shexiang_silk',ev.owner,ev.target,{sub:'drain'});
+        ctx.audio.playSfxKey('fx_shexiang_silk_hit',.51,1.23);
+      }else{
+        ctx.audio.playSfxKey('snake_venom', 0.62, 1.24);
+        ctx.audio.playSfxKey('ui_chime', 0.72, 1.32);
+      }
     }
     else if (ev.type === 'falconDeploy') {
       syncBackdrop();
@@ -2285,7 +2298,7 @@ export function createBattleUI(ctx) {
         const who = engine?.state?.chars?.[ev.side]?.name || '阿育王';
         el.domainBanner.querySelector('.db-title').textContent = '皈依正法';
         el.domainSub.textContent = `${who} · 三柱大成 · 圣王降世`;
-        el.domainBanner.classList.remove('show', 'gold', 'huatuo', 'newton', 'dual', 'ashoka');
+        el.domainBanner.classList.remove('show', 'gold', 'huatuo', 'newton', 'dual', 'ashoka', 'perfume');
         void el.domainBanner.offsetWidth;
         el.domainBanner.classList.add('show', 'ashoka');
         scheduler.schedule(() => {
@@ -2567,7 +2580,7 @@ export function createBattleUI(ctx) {
           : '<span class="bf freeze">浣纱渊 · 领域展开</span>');
       }
       if ((S.fieldHuatuo[side] || 0) > 0) {
-        out.push('<span class="bf pois">青囊瘴 · 领域展开</span>');
+        out.push('<span class="bf '+(activeGoldKey(side)==='huatuo_perfume'?'fragrance':'pois')+'">青囊瘴 · 领域展开</span>');
       }
       if ((S.drown[side] || 0) > 0) {
         out.push(`<span class="bf anni">沉溺 ${S.drown[side]}层 · -${S.drown[side]}/行动 (开大清除)</span>`);
@@ -2611,9 +2624,9 @@ export function createBattleUI(ctx) {
         const chp = Math.max(0, Math.round(S.constructHp[side] || 0));
         const cmax = Math.max(1, Math.round(S.constructMax[side] || 48));
         if (chp > 0) {
-          out.push(`<span class="bf tough">${toyCompanion(side)?'玩偶龙':'木傀'} ${chp}/${cmax}</span>`);
+          out.push(`<span class="bf tough">木傀 ${chp}/${cmax}</span>`);
         } else {
-          out.push(`<span class="bf anni">${toyCompanion(side)?'玩偶龙':'木傀'}散架 · 受3倍伤</span>`);
+          out.push(`<span class="bf anni">木傀散架 · 受3倍伤</span>`);
         }
       }
       if ((S.nufa[side] || 0) > 0) {
@@ -2753,10 +2766,13 @@ export function createBattleUI(ctx) {
     const nw2 = (S.fieldNewton[2] || 0) > 0 && S.hp[2] > 0;
     const hasXishi = xs1 || xs2;
     const hasHuatuo = ht1 || ht2;
+    const perfume = side ? activeGoldKey(side)==='huatuo_perfume' :
+      (ht1 && activeGoldKey(1)==='huatuo_perfume') || (ht2 && activeGoldKey(2)==='huatuo_perfume');
+    const huatuoName = '青囊瘴';
     const hasNewton = nw1 || nw2;
     const activeNames = [];
     if (hasXishi) activeNames.push('浣纱渊');
-    if (hasHuatuo) activeNames.push('青囊瘴');
+    if (hasHuatuo) activeNames.push(huatuoName);
     if (hasNewton) activeNames.push('万有引力场');
     if (!activeNames.length) return;
 
@@ -2778,21 +2794,22 @@ export function createBattleUI(ctx) {
         el.domainSub.textContent = `${activeNames.length === 3 ? '三领域叠加' : '双领域叠加'} · ${activeNames.join(' × ')}`;
       } else if (side) {
         const domainName = onlyNewton
-          ? (sideNewtonGold ? '神明与我 · 天律圣域' : '万有引力场')
-          : (onlyHuatuo ? '青囊瘴' : '浣纱渊');
+          ? ('万有引力场')
+          : (onlyHuatuo ? huatuoName : '浣纱渊');
         const who = S.chars[side]?.name || (onlyNewton ? '牛顿' : (onlyHuatuo ? '华佗' : '西施'));
         el.domainSub.textContent = `${who} · ${domainName}`;
       } else if (onlyNewton) {
-        const nwLabel = isNewtonGold ? '神明与我 · 天律圣域' : '万有引力场';
+        const nwLabel = '万有引力场';
         el.domainSub.textContent = (nw1 && nw2) ? `双侧 · ${nwLabel}` : `${S.chars[nw1 ? 1 : 2]?.name || '牛顿'} · ${nwLabel}`;
       } else if (onlyHuatuo) {
-        el.domainSub.textContent = (ht1 && ht2) ? '双侧 · 青囊瘴' : `${S.chars[ht1 ? 1 : 2]?.name || '华佗'} · 青囊瘴`;
+        el.domainSub.textContent = (ht1 && ht2) ? '双侧 · 青囊瘴' : '华佗 · 青囊瘴';
       } else if (xs1 && xs2) {
         el.domainSub.textContent = '双侧 · 浣纱渊';
       } else {
         el.domainSub.textContent = `${S.chars[xs1 ? 1 : 2]?.name || '西施'} · 浣纱渊`;
       }
     }
+    el.domainBanner.classList.toggle('perfume',onlyHuatuo && perfume);
     el.domainBanner.classList.toggle('dual', isMulti);
     el.domainBanner.classList.toggle('huatuo', !isMulti && onlyHuatuo);
     el.domainBanner.classList.toggle('newton', !isMulti && onlyNewton);
@@ -2830,24 +2847,6 @@ export function createBattleUI(ctx) {
     }
   }
 
-  function ensureHuatuoFieldImgs() {
-    if (!el.huatuoField) return;
-    const specs = [
-      ['hf-base', '../图片/特效/大招/huatuo_field.png'],
-      ['hf-surge', '../图片/特效/大招/huatuo_field_surge.png'],
-    ];
-    for (const [cls, src] of specs) {
-      if (el.huatuoField.querySelector(`img.${cls}`)) continue;
-      const im = document.createElement('img');
-      im.className = cls;
-      im.draggable = false;
-      im.decoding = 'async';
-      im.alt = '';
-      im.src = src;
-      el.huatuoField.appendChild(im);
-    }
-  }
-
   function syncFields() {
     const inactive = !engine || engine.state.phase === 'boot' || engine.state.phase === 'over';
     if (inactive) {
@@ -2880,7 +2879,7 @@ export function createBattleUI(ctx) {
       ctx.xishiGoldField?.setState(xsOn && isGold, xsOn && xsSurged);
     }
     if (el.huatuoField) {
-      // 华佗青囊瘴已全面重做升级为 #battleBackdropCanvas 的三层视差翻滚翡翠紫毒雾，旧版类似水镜的 DOM 层保持关闭
+      // 由背景画布按施术者皮肤绘制雾带。
       el.huatuoField.classList.remove('on', 'surged', 'dual-field', 'double-stack');
     }
     syncBackdrop();
@@ -3176,7 +3175,7 @@ export function createBattleUI(ctx) {
       const fill = wrap.querySelector('.syx-puppet-fill');
       const txt = wrap.querySelector('.syx-puppet-txt');
       if (fill) fill.style.width = `${pct}%`;
-      if (txt) txt.textContent = broken ? `散架 · 0/${cmax}` : `${skinTag==='toy'?'玩偶龙':isModern ? '机傀' : '木傀'} ${chp}/${cmax}`;
+      if (txt) txt.textContent = broken ? `散架 · 0/${cmax}` : `木傀 ${chp}/${cmax}`;
     }
   }
 
@@ -3196,9 +3195,14 @@ export function createBattleUI(ctx) {
       if (!wrap) {
         wrap = document.createElement('div');
         wrap.className = `sx-gu-wrap host-${targetSide}`;
-        wrap.innerHTML = `<img draggable="false" src="${atkVfxImg('shexiang_gu')}" alt=""><span class="sx-gu-pill"></span>`;
+        wrap.innerHTML = `<img draggable="false" alt=""><span class="sx-gu-pill"></span>`;
         fNode.appendChild(wrap);
       }
+      const silk=activeGoldKey(3-targetSide)==='shexiang_silk';
+      const sprite=silk ? (growth>=32?'shexiang_silk_spider_grown':'shexiang_silk_spider') : 'shexiang_gu';
+      const img=wrap.querySelector('img'),url=atkVfxImg(sprite);
+      if(img.getAttribute('src')!==url) img.src=url;
+      wrap.classList.toggle('silk',silk);
       const sc = clamp(0.76 + ((growth - 14) / 42) * 0.56, 0.74, 1.36);
       wrap.style.setProperty('--gu-sc', sc.toFixed(2));
       wrap.classList.toggle('gu-grown', growth >= 32);
@@ -3348,7 +3352,7 @@ export function createBattleUI(ctx) {
     el.tbar?.classList.toggle('frozen-tbar', active);
     if (el.qFreezePill) {
       el.qFreezePill.classList.toggle('on', active);
-      el.qFreezePill.textContent = active ? `审题冻结 · ${ceilSec}s` : '';
+      el.qFreezePill.textContent = active ? `审题 · ${ceilSec}s` : '';
     }
     if (active && el.cpHint) {
       el.cpHint.innerHTML = `审题思考中 · <b>${ceilSec} 秒后解锁作答</b>`;
@@ -3469,7 +3473,7 @@ export function createBattleUI(ctx) {
       if (qi !== undefined && !S.seen.includes(qi)) S.seen.push(qi);
     }
     const ql = q.q.length;
-    const qbase = ql > 80 ? 17.5 : ql > 58 ? 19 : 21;
+    const qbase = ql > 80 ? 18 : ql > 58 ? 20 : 23;
     el.qtext.style.fontSize = `${qbase * (IS_PURE_TOUCH ? 1.24 : 1)}px`;
 
     Array.from(el.opts.children).forEach((o, i) => {
@@ -3477,6 +3481,9 @@ export function createBattleUI(ctx) {
       o.querySelector('.txt').textContent = q.opts[i] || '';
     });
 
+    el.qtext.scrollTop=0;
+    el.qbox.classList.toggle('long-answer',q.opts.some(v=>v?.length>18));
+    el.opts.scrollTop=0;
     el.cpExp.style.display = 'none';
     el.cpHint.style.display = 'block';
     el.cpHint.innerHTML = S.mode === 'vs'
@@ -3590,13 +3597,14 @@ export function createBattleUI(ctx) {
     const isFullscreenCutinUlt = isNewtonFullUlt || isCinemaGoldFullUlt;
     const wangFrenzyVolley = !!(effectiveUltId === 'wangzhaojun' && !isFoeUlt && (S.frenzy[p] || 0) > 0);
 
-    const hitDelay = cine ? cine.first : isFoeUlt ? (isBossVfx ? 820 : 700)
+    const isSeraphDeployOnly = isSeraphUlt && estVolleys === 0 && !plan.stolenFromId;
+    const hitDelay = isSeraphDeployOnly ? 1950 : cine ? cine.first : isFoeUlt ? (isBossVfx ? 820 : 700)
       : isNewtonFullUlt ? (isNewtonDeityUlt ? 1720 : 1640)
       : isDuguQueenUlt ? 1400 : isSushiUlt ? 1420 : isWanhuUlt ? 1050
       : isNewtonUlt || isSongyingxingUlt ? 940 : 820;
     const gap = cine ? cine.step : !multi ? 0 : isFoeUlt ? 250 : isZhaoyunUlt ? 125
       : effectiveUltId === 'liubei' ? 185 : isSongyingxingUlt ? 260 : 240;
-    const tailMs = isSeraphUlt ? Math.max(960,estVolleys*500+210) : cine ? cine.tail : isFoeUlt ? (isBossVfx ? 840 : 520)
+    const tailMs = isSeraphDeployOnly ? 1400 : isSeraphUlt ? Math.max(cine ? cine.tail : 870, estVolleys*380+220) : cine ? cine.tail : isFoeUlt ? (isBossVfx ? 840 : 520)
       : isNewtonFullUlt ? (isNewtonDeityUlt ? 800 : 680)
       : isDuguQueenUlt ? 1100 : isSushiUlt ? 540
       : isYinlihuaUlt ? Math.max(820,420+estVolleys*480)
@@ -3634,6 +3642,7 @@ export function createBattleUI(ctx) {
         stolenFromId: plan.stolenFromId || '',
         stolenSkinId, matchedTimeline: !!cine, sceneMs: cine ? vfxDur : 0,
         moxiTransformTo: plan.moxiTransformTo || '',
+        guGrowth: S.guGrowth[foe] || 0,
         sushiBoosted: !!plan.sushiBoosted,
         wanhuChargeUsed: plan.wanhuChargeUsed || 0,
         yangFullBurst: !!plan.yangFullBurst,
@@ -3655,7 +3664,7 @@ export function createBattleUI(ctx) {
           if (!isNewtonDeityUlt) ctx.audio.playSfxKey('metal_explosion', 1.22, 0.88);
         }, Math.round(vfxDur * 0.64), 'newton-supernova-boom');
       } else if (isCinemaGoldFullUlt && (!isSeraphUlt || estVolleys || plan.stolenFromId)) {
-        const boomAt = isSeraphUlt ? Math.round(vfxDur*.616) : cine ? cine.last : hitDelay;
+        const boomAt = cine ? cine.last : hitDelay;
         scheduler.schedule(() => {
           shake('hard');
         }, boomAt, 'cinema-gold-boom');
@@ -3776,13 +3785,13 @@ export function createBattleUI(ctx) {
     // 对无段数/收尾砸地类绝招（阴丽华浮游炮部署齐射、孙权立盾重燃锐气、赵云九霄坠落砸地），在动画高潮帧即时结算，避免大招播完才干等飘字！
     let extraResolved = false;
     const earlyExtraAt = isSeraphUlt
-      ? 680
+      ? (isSeraphDeployOnly ? hitDelay : Math.max(120, hitDelay - 120))
       : (isYinlihuaUlt
         ? 540
         : (isSunquanUlt
           ? 620
           : (isHuatuoUlt
-            ? 740
+            ? (cine ? cine.first : 740)
             : (isZhaoyunUlt ? last + 220 : (isSongyingxingUlt ? last + 40 : (isShexiangUlt ? last + 380 : -1))))));
     if (earlyExtraAt > 0 && earlyExtraAt < last + tailMs - 80) {
       scheduler.schedule(() => {
@@ -3805,7 +3814,12 @@ export function createBattleUI(ctx) {
       ctx.vfx.stop();
       fNode.classList.remove('sushi-vanish', 'wanhu-ascend', 'zhaoyun-vanish', 'zhaoyun-knight-vanish', 'mengtian-pharaoh-ult', 'liubei-ult-stance', 'sunquan-ult-rise', 'yinlihua-levitate', 'yinlihua-seraph-ult', 'yinlihua-seraph-cmd', 'huatuo-ult-cast', 'songyingxing-ult', 'yuefei-ult', 'shexiang-ult', 'xiaochuo-ult', 'newton-deity-ult');
       getConstructPuppetNode(p)?.classList.remove('ult-active');
-      foeNode.querySelector('.sx-gu-wrap')?.classList.remove('ult-active');
+      const gu=foeNode.querySelector('.sx-gu-wrap');
+      if (isShexiangUlt && !plan.reversed && gu?.classList.contains('silk') && !plan.stolenFromId) {
+        gu.classList.add('reseed');
+        scheduler.schedule(()=>gu.classList.remove('reseed'),560,'gu-respawn-'+foe);
+      }
+      gu?.classList.remove('ult-active');
       foeNode.querySelector('.xc-falcon-wrap')?.classList.remove('ult-active');
       foeNode.classList.remove('airborne-lift');
       fNode.style.filter = '';
@@ -4226,7 +4240,7 @@ export function createBattleUI(ctx) {
     el.fx.innerHTML = '';
     el.ko.classList.remove('show');
     el.ready.classList.remove('show');
-    el.domainBanner?.classList.remove('show', 'gold', 'huatuo', 'newton', 'dual', 'ashoka');
+    el.domainBanner?.classList.remove('show', 'gold', 'huatuo', 'newton', 'dual', 'ashoka', 'perfume');
     const dbTitle = el.domainBanner?.querySelector('.db-title');
     if (dbTitle) dbTitle.textContent = '领域展开';
     document.body.classList.remove('joan-final-stand');

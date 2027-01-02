@@ -1,4 +1,5 @@
 import { goldScore } from '../vfx/legend-scenes.js';
+import { hasCinemaGoldVideo, setGoldVideoMuted, stopAllGoldVideos } from '../vfx/gold-skin-vfx.js';
 /** Web Audio 混音，按角色预加载实录与独立拟音。 */
 
 import { ULT_OFFSET_MS, ULT_MUSIC, ATK_REAL_LAYERS, BGM_URLS, GOLD_ATK_LAYERS, GOLD_ULT_LAYERS, SFX_TRIM, SFX_URLS, ULT_REAL_LAYERS } from './sfx-config.js';
@@ -39,6 +40,7 @@ export class AudioEngine {
 
   setMuted(flag) {
     this._muted = !!flag;
+    setGoldVideoMuted(this._muted);
     if(flag)this.stopUltAudio();
     if (this._master) {
       this._master.gain.value = this._muted ? 0 : 0.94;
@@ -361,6 +363,7 @@ export class AudioEngine {
 
   stopUltAudio() {
     this._ultSeq++;
+    stopAllGoldVideos();
     const buses = [this._ultBus,this._scoreBus];
     this._ultBus = this._scoreBus = null;
     for (const bus of buses) {
@@ -406,6 +409,11 @@ export class AudioEngine {
       ? Math.max(.93,Math.min(1.10,goldScore(goldKey).ms/score.ms)) : 1;
     const duckMs = useFullGold ? 3150 : Math.max(score ? opts?.battleMs || 0 : 0, score?.ms || 0,
       (musicalTail[goldKey] || 0) + (ULT_OFFSET_MS[goldKey] || 0)) || 2450;
+    if (!useFullGold && hasCinemaGoldVideo(goldKey)) {
+      // 5s 原生剧场版视频自带帧级同步配乐与动作拟音，仅柔和压低 BGM，避免与旧静态贴图音轨重叠割裂
+      this._duckBgm(Math.max(duckMs, 5050), true);
+      return;
+    }
     this._duckBgm(cue ? Math.max(duckMs, cue.ms/cueRate) : duckMs,
       !!cue || !!musicalTail[goldKey] || useFullGold);
     if (GOLD_ULT_LAYERS[goldKey]) {

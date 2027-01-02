@@ -282,10 +282,11 @@ async function bootstrap() {
     toggleOverlay('settings', true);
     ctx.settingsUI.switchTab('num');
   });
+  document.getElementById('soundBtn')?.setAttribute('aria-pressed',String(audio.muted));
   document.getElementById('soundBtn')?.addEventListener('click', () => {
     const nextMuted = !audio.muted;
     audio.setMuted(nextMuted);
-    document.getElementById('soundBtn').textContent = nextMuted ? '🔇' : '🔊';
+    document.getElementById('soundBtn').setAttribute('aria-pressed',String(nextMuted));
     if (!nextMuted) {
       audio.pick();
       const eng = ctx.battleUI.getEngine();
@@ -308,6 +309,10 @@ async function bootstrap() {
         ctx.homeUI.closeVfxPreview();
         return;
       }
+      if(!isAnyModalOpen() && document.querySelector('#start.show .quick-picker:not([hidden])')){
+        document.querySelectorAll('#start .quick-picker:not([hidden]) .picker-close').forEach(b=>b.click());
+        return;
+      }
       for (const id of ['qedit', 'paste', 'dex', 'settings']) {
         if (document.getElementById(id)?.classList.contains('show')) {
           toggleOverlay(id, false);
@@ -320,6 +325,7 @@ async function bootstrap() {
     // 输入框聚焦或任意弹窗打开时，坚决拦截所有游戏快捷键！
     if (isTypingTarget(e.target) || isAnyModalOpen()) return;
 
+    if (e.target.closest?.('#start button') && (e.key==='Enter'||e.key===' '))return;
     // 首页回车/空格开局
     if (document.getElementById('start')?.classList.contains('show')) {
       if (e.key === 'Enter' || e.key === ' ') {

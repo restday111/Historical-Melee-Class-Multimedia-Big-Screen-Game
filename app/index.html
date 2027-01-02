@@ -11,6 +11,8 @@
   <title>历史大乱斗</title>
   <link rel="stylesheet" href="./styles/main.css">
   <link rel="stylesheet" href="./styles/duel.css">
+  <link rel="stylesheet" href="./styles/river.css">
+  <link rel="stylesheet" href="./styles/arena.css">
 </head>
 <body>
 <div id="viewport">
@@ -55,6 +57,7 @@
 
     <div id="hud-center">
       <div class="round-label" id="roundLabel">第 1 / 20 回合</div>
+      <span class="q-freeze-pill" id="qFreezePill" aria-live="polite"></span>
       <div class="clock" id="clock">20</div>
       <div class="tbar" id="tbar"><i id="tbarFill"></i></div>
     </div>
@@ -109,10 +112,10 @@
   <!-- 右上悬浮工具栏（不遮挡 HUD 与题板） -->
   <div class="corner">
     <button type="button" id="quitBtn" title="退出无尽挑战（可保存进度）">⏻ 退出</button>
-    <button type="button" id="homeBtn" title="返回首页">⌂</button>
-    <button type="button" id="setBtn" title="设置与题库">⚙</button>
-    <button type="button" id="soundBtn" title="音效开关">🔊</button>
-    <button type="button" id="fsBtn" title="全屏切换 (F11)">⛶</button>
+    <button type="button" id="homeBtn" title="返回首页"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11 12 3 21 11 M5 10V21H10V14H14V21H19V10"/></svg></button>
+    <button type="button" id="setBtn" title="设置与题库"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 3H14L15 5.5 18 6 20 9 19 12 20 15 18 18 15 18.5 14 21H10L9 18.5 6 18 4 15 5 12 4 9 6 6 9 5.5Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
+    <button type="button" id="soundBtn" title="音效开关"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="waves" d="M15.5 9Q18 12 15.5 15M18 6Q23 12 18 18"/><path class="silent" d="M16 10L21 15M21 10L16 15"/></svg></button>
+    <button type="button" id="fsBtn" title="全屏切换 (F11)"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4H9 M15 4H21V9 M3 15V20H9 M15 20H21V15"/></svg></button>
   </div>
 
   <!-- 中上题板（高于学生上台站位，台下全班无遮挡清晰可见） -->
@@ -120,7 +123,6 @@
     <div class="qbox-head">
       <span class="qtag" id="qtag">历史</span>
       <div class="qtext" id="qtext">题目加载中……</div>
-      <span class="q-freeze-pill" id="qFreezePill" aria-live="polite"></span>
     </div>
     <div class="opts" id="opts"></div>
     <!-- 贞德「生死决胜题」纯展示哥特圣焰装饰壳（pointer-events: none，绝不干扰题干与选项 DOM） -->
@@ -281,7 +283,7 @@
         <div class="aura-right"></div>
         <div class="slash-divider"></div>
 
-        <!-- P1 左侧超大无框立绘 + 水印 -->
+        <!-- P1 左侧立绘 -->
         <div class="hero-col p1" id="selA">
           <div class="hero-watermark" id="wm1">李白</div>
           <div class="hero-art-full" id="art1"></div>
@@ -311,16 +313,15 @@
 
         <!-- 中央锋锐 VS 徽记 -->
         <div class="vs-mid">
-          <svg class="duel-mark" viewBox="-55 -90 110 180" aria-hidden="true" fill="none" stroke="currentColor">
-            <path d="M0-89V-54M0 54V89 M-5-62 0-70 5-62 0-54Z M-5 62 0 70 5 62 0 54Z"/>
-            <path fill="#111e2b" d="M0-49 40 0 0 49-40 0Z"/>
-            <path d="M0-43 35 0 0 43-35 0Z" opacity=".56"/>
-            <path d="M-49 0H-29M29 0H49 M0-38V-22 M0 22V38"/>
-            <text x="-2" y="10" text-anchor="middle" fill="currentColor" stroke="none">VS</text>
+          <svg class="clash" viewBox="0 0 140 125" aria-hidden="true" fill="currentColor">
+            <path d="M57 117 87 8 66 105 91 3 68 115 72 90Z" opacity=".6"/>
+            <path d="M7 47 31 40 28 44 42 79Q56 49 81 20L61 54 89 14Q62 58 45 91L32 97 32 91 19 51Z"/>
+            <path d="M135 42C121 34 98 45 88 56 104 58 125 61 118 74Q106 91 60 97L72 94 57 94Q98 85 108 72C97 67 66 71 75 55Q92 35 124 32L121 34 133 34Z"/>
+            <path d="M13 52 24 73 19 58ZM67 105 93 95 83 101ZM77 49 91 39 79 44Z"/>
           </svg>
         </div>
 
-        <!-- P2 右侧超大无框立绘 + 水印 -->
+        <!-- P2 右侧立绘 -->
         <div class="hero-col p2" id="selB">
           <div class="hero-watermark" id="wm2">曹操</div>
           <div class="hero-art-full" id="art2"></div>
@@ -349,12 +350,25 @@
         </div>
       </div>
 
-      <!-- 底部街机斜切选人条 + 锻金开战锋刃按钮 -->
+      <!-- 两侧独立滚动选人栏 -->
       <div class="arcade-dock">
         <div class="dock-roster p1">
-          <div class="dock-label"><span>P1 选将</span></div>
+          <div class="dock-label">
+            <span class="side-mark">P1</span>
+            <div class="roster-tabs" role="group" aria-label="P1 选人分类">
+              <button type="button" data-roster="all" class="on">全部</button>
+              <button type="button" data-roster="china">华夏</button>
+              <button type="button" data-roster="villain">反派</button>
+              <button type="button" data-roster="world">世界</button>
+
+            </div>
+            <button type="button" class="roster-open" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg><span>总览</span></button>
+            <span class="roster-index"></span>
+            <button type="button" class="roster-prev" aria-label="P1 上一组" title="上一组">‹</button>
+            <button type="button" class="roster-next" aria-label="P1 下一组" title="下一组">›</button>
+          </div>
           <div class="roster-row">
-            <div class="thumbs" id="thumbs1"></div>
+            <div class="thumbs" role="group" aria-label="P1 选将，可左右滚动" id="thumbs1"></div>
             <button type="button" class="thumb thumb-random" id="randThumb1" data-p="1" data-id="random" title="随机英杰与皮肤（双方锁定开战后揭晓）"></button>
           </div>
         </div>
@@ -367,10 +381,23 @@
         </div>
 
         <div class="dock-roster p2" id="dockP2">
-          <div class="dock-label right"><span>P2 选将</span></div>
+          <div class="dock-label">
+            <span class="side-mark">P2</span>
+            <div class="roster-tabs" role="group" aria-label="P2 选人分类">
+              <button type="button" data-roster="all" class="on">全部</button>
+              <button type="button" data-roster="china">华夏</button>
+              <button type="button" data-roster="villain">反派</button>
+              <button type="button" data-roster="world">世界</button>
+
+            </div>
+            <button type="button" class="roster-open" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg><span>总览</span></button>
+            <span class="roster-index"></span>
+            <button type="button" class="roster-prev" aria-label="P2 上一组" title="上一组">‹</button>
+            <button type="button" class="roster-next" aria-label="P2 下一组" title="下一组">›</button>
+          </div>
           <div class="roster-row">
             <button type="button" class="thumb thumb-random" id="randThumb2" data-p="2" data-id="random" title="随机英杰与皮肤（双方锁定开战后揭晓）"></button>
-            <div class="thumbs" id="thumbs2"></div>
+            <div class="thumbs" role="group" aria-label="P2 选将，可左右滚动" id="thumbs2"></div>
           </div>
         </div>
       </div>
@@ -440,20 +467,28 @@
     <div class="set-card">
       <div class="set-head">
         <div class="set-title">角色图鉴</div>
-        <div class="tabs">
-          <button type="button" class="tab on" data-dex="hero">全部英杰</button>
-          <button type="button" class="tab" data-dex="legend">传说皮肤</button>
-          <button type="button" class="tab" data-dex="chapter">本期新装</button>
-        </div>
-        <input type="search" id="dexSearch" placeholder="搜索角色或皮肤" aria-label="搜索角色或皮肤" maxlength="24">
+        <input type="search" id="dexSearch" placeholder="角色、技能、皮肤" aria-label="搜索角色、技能或皮肤" maxlength="24">
         <button type="button" class="x-btn" data-close="dex">✕</button>
+      </div>
+      <div id="dexTools">
+        <div id="dexGroups" role="group" aria-label="角色分类">
+          <button type="button" class="on" data-group="all">全部</button>
+          <button type="button" data-group="china">华夏英杰</button>
+          <button type="button" data-group="villain">反派</button>
+          <button type="button" data-group="world">世界史</button>
+        </div>
+        <select id="dexEra" aria-label="按时代筛选"><option value="">全部时代</option><option value="early">上古至先秦</option><option value="han">秦汉三国</option><option value="tang">魏晋至隋唐</option><option value="late">宋辽至明</option><option value="world">世界史</option></select>
+        <select id="dexTier" aria-label="皮肤类型"><option value="hero">全部皮肤</option><option value="original">原皮</option><option value="normal">普通皮肤</option><option value="legend">传说皮肤</option></select>
+        <select id="dexSeries" aria-label="按皮肤系列筛选"></select>
+        <span id="dexCount" aria-live="polite"></span>
+        <button type="button" id="dexReset">重置筛选</button>
       </div>
       <div class="set-body">
         <div class="pane on" id="dexHero"></div><p id="dexEmpty" hidden>没有匹配的角色或皮肤</p>
         <div class="pane" id="dexFoe"></div>
       </div>
       <div class="set-foot">
-        <span class="foot-note">选择皮肤可试听普攻与绝招。图鉴中的切换不会改变对战选装。</span>
+        <span class="foot-note">点击头像查看立绘，图鉴选装不会改变对战皮肤。</span>
         <button type="button" class="big-btn small" data-close="dex">关闭</button>
       </div>
     </div>
@@ -479,6 +514,7 @@
         <div class="vp-desc" id="vpDesc"></div>
         <div class="vp-actions">
           <button type="button" class="ghost-btn vp-atk-btn" id="vpPlayAtk">⚔ 普攻特效</button>
+          <button type="button" class="ghost-btn vp-alt-btn" id="vpUltAlt" hidden>✦ 常规绝招</button>
           <button type="button" class="big-btn small" id="vpReplay">✦ 绝招特效</button>
         </div>
       </div>
@@ -563,34 +599,44 @@
   <div class="overlay" id="updateModal">
     <div class="dim"></div>
     <div class="qcard upd-card">
-      <div class="upd-head">
-        <div>
+      <div class="upd-hero">
+        <div class="upd-hero-main">
           <div class="upd-title-row">
-            <span class="qt">在线增量更新</span>
+            <span class="qt" id="updHeading">版本更新公告</span>
             <span class="upd-badge" id="updBadge">在线增量</span>
           </div>
-          <div class="qs" id="updVerMeta">当前版本</div>
+          <div class="upd-ver-bar" id="updVerMeta">当前版本</div>
         </div>
         <button type="button" class="x-btn" id="updCloseBtn" title="关闭">✕</button>
       </div>
+
       <div class="upd-msg" id="updMsg">正在准备检查更新…</div>
-      <div class="upd-stats" id="updStats" style="display:none"></div>
+
       <div class="upd-notes-wrap" id="updNotesWrap" style="display:none">
-        <div class="upd-notes-label">更新内容</div>
+        <div class="upd-notes-head">
+          <span class="upd-notes-label" id="updNotesTitle">本次更新亮点</span>
+          <span class="upd-notes-sub" id="updNotesSub"></span>
+        </div>
         <div class="upd-notes" id="updNotes"></div>
       </div>
+
+      <div class="upd-stats" id="updStats" style="display:none"></div>
+
       <div class="upd-prog-wrap" id="updProgWrap" style="display:none">
-        <div class="upd-prog-bar"><i id="updProgFill"></i></div>
-        <div class="upd-prog-meta">
+        <div class="upd-prog-head">
           <span id="updProgText">0%</span>
           <span class="upd-prog-file" id="updProgFile"></span>
         </div>
+        <div class="upd-prog-bar"><i id="updProgFill"></i></div>
       </div>
-      <div class="qrow upd-actions">
-        <button type="button" class="big-btn small" id="updPrimaryBtn">检查更新</button>
-        <button type="button" class="ghost-btn" id="updSecondaryBtn">关闭</button>
+
+      <div class="upd-foot">
+        <div class="upd-safe-tip">存档、战绩与自定义题库永久保留 · 离线照常游玩</div>
+        <div class="qrow upd-actions">
+          <button type="button" class="ghost-btn" id="updSecondaryBtn">关闭</button>
+          <button type="button" class="big-btn small" id="updPrimaryBtn">检查更新</button>
+        </div>
       </div>
-      <div class="qnote">仅增量同步变动的游戏文件，您的 存档 / 战绩 / 自定义题库 永不覆盖；离线断网时自动跳过。</div>
     </div>
   </div>
 

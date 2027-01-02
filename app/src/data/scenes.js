@@ -3,7 +3,7 @@ import { bossBgImg } from './id-migration.js';
 
 export const HOME_SCENE = Object.freeze({
   id: 'home',
-  name: '华夏千秋殿台',
+  name: '青山长卷',
   img: '../图片/界面/home_bg.webp',
   boss: false,
   home: true,

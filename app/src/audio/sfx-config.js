@@ -18,6 +18,12 @@ export const ULT_OFFSET_MS = Object.freeze({
   zhaoyun_knight: 723,
 });
 export const ULT_MUSIC = Object.freeze({
+  liqingzhao_ink: { ms: 4050, gain: .94 },
+  banzhao_ferry: { ms: 3600, gain: .94 },
+  zhangsun_lantern: { ms: 3600, gain: .94 },
+  huatuo_perfume: { ms: 3500, gain: .94 },
+  dengsui_auction: { ms: 3500, gain: .94 },
+  weiqing_orca: { ms: 3500, gain: .94 },
   songyingxing_toy: { ms: 3400, gain: .91 },
   mifei_abyss: { ms: 3400, gain: .91 },
   shexiang_silk: { ms: 3400, gain: .91 },
@@ -46,6 +52,18 @@ export const ULT_MUSIC = Object.freeze({
   dugujialuo_queen:      { ms: 2900, gain: 0.84 },
 });
 export const SFX_URLS = Object.freeze({
+  fx_liqingzhao_ink: '../音效/传说/liqingzhao_ink.wav',
+  fx_liqingzhao_ink_hit: '../音效/传说/liqingzhao_ink_hit.wav',
+  fx_banzhao_ferry: '../音效/传说/banzhao_ferry.wav',
+  fx_banzhao_ferry_hit: '../音效/传说/banzhao_ferry_hit.wav',
+  fx_zhangsun_lantern: '../音效/传说/zhangsun_lantern.wav',
+  fx_zhangsun_lantern_hit: '../音效/传说/zhangsun_lantern_hit.wav',
+  fx_huatuo_perfume: '../音效/传说/huatuo_perfume.wav',
+  fx_huatuo_perfume_hit: '../音效/传说/huatuo_perfume_hit.wav',
+  fx_dengsui_auction: '../音效/传说/dengsui_auction.wav',
+  fx_dengsui_auction_hit: '../音效/传说/dengsui_auction_hit.wav',
+  fx_weiqing_orca: '../音效/传说/weiqing_orca.wav',
+  fx_weiqing_orca_hit: '../音效/传说/weiqing_orca_hit.wav',
   fx_songyingxing_toy: '../音效/传说/songyingxing_toy.wav',
   fx_songyingxing_toy_hit: '../音效/传说/songyingxing_toy_hit.wav',
   fx_mifei_abyss: '../音效/传说/mifei_abyss.wav',
@@ -808,6 +826,7 @@ export const ULT_REAL_LAYERS = Object.freeze({
 
 // Gold sound sets have no shared attack or ultimate layers.
 const legends = [
+  'liqingzhao_ink', 'banzhao_ferry', 'zhangsun_lantern', 'huatuo_perfume', 'dengsui_auction', 'weiqing_orca',
   'songyingxing_toy', 'mifei_abyss', 'shexiang_silk', 'goujian_ruin', 'sushi_lunar', 'shangguan_cinema', 'lvzhi_plume', 'wangxizhi_fold',
   "libai_dracula",
   "caocao_santa",

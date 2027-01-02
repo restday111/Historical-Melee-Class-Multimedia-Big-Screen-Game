@@ -1,3 +1,4 @@
+import { perfumeSides, drawPerfumeField } from './perfume-field.js';
 /**
  * 60fps 战场背景动态层 (#battleBackdropCanvas) 与 常驻召唤/轨道演出层 (#stageOverlayCanvas)
  *
@@ -30,6 +31,8 @@ const FIGHTER_POS = {
 };
 
 const SPRITE_PATHS = {
+  huatuo_perfume_mist_bank: '../图片/特效/大招/huatuo_perfume_mist_bank.webp',
+  huatuo_perfume_mist_burst: '../图片/特效/大招/huatuo_perfume_mist_burst.webp',
   huatuo_mist_bank: '../图片/特效/大招/huatuo_mist_bank.webp',
   huatuo_mist_burst: '../图片/特效/大招/huatuo_mist_burst.webp',
   octavian_encircle_wall: '../图片/特效/大招/octavian_encircle_wall.webp',
@@ -79,8 +82,7 @@ export class BattleBackdropEngine {
 
     // 华佗毒雾 & 牛顿引力场
     this._huatuoAlpha = 0;
-    this._huatuoBurst = 0;
-    this._huatuoBurstSide = 2;
+    this._huatuoBurst = {1:0,2:0};
     this._newtonAlpha = 0;
 
     // 贞德生死决胜题大教堂圣火暗幕平滑过渡
@@ -129,7 +131,7 @@ export class BattleBackdropEngine {
     this._octFlagPulse = { 1: 0, 2: 0 };
     this._octTriumphPulse = { 1: 0, 2: 0 };
     this._huatuoAlpha = 0;
-    this._huatuoBurst = 0;
+    this._huatuoBurst = {1:0,2:0};
     this._newtonAlpha = 0;
     this._joanDuelAlpha = 0;
     this._falcon[1].dive = null;
@@ -170,7 +172,11 @@ export class BattleBackdropEngine {
     const sk2 = (skins && skins[2]) || (this._state && this._state.skins && this._state.skins[2]) || 'default';
     const nwDeity1 = S.chars[1]?.id === 'newton' && sk1 === 'deity' && S.hp[1] > 0;
     const nwDeity2 = S.chars[2]?.id === 'newton' && sk2 === 'deity' && S.hp[2] > 0;
+    const perfume=perfumeSides(S,{1:sk1,2:sk2});
     const snap = {
+      perfume,
+      otherField:[1,2].some(p=>S.fieldXishi?.[p]>0 && S.hp[p]>0),
+      standardMist:[1,2].some(p=>S.fieldHuatuo[p]>0 && S.hp[p]>0 && !perfume.includes(p)),
       skins: { 1: sk1, 2: sk2 },
       hp: { 1: S.hp[1], 2: S.hp[2] },
       id: { 1: S.chars[1]?.id || '', 2: S.chars[2]?.id || '' },
@@ -228,7 +234,8 @@ export class BattleBackdropEngine {
       },
     };
 
-    if (snap.huatuoOn) this.preloadKeys(['huatuo_mist_bank', 'huatuo_mist_burst']);
+    if (perfume.length) this.preloadKeys(['huatuo_perfume_mist_bank','huatuo_perfume_mist_burst']);
+    if (snap.standardMist) this.preloadKeys(['huatuo_mist_bank', 'huatuo_mist_burst']);
     if (snap.newtonOn) {
       this.preloadKeys(['newton_gravity_field', 'newton_apple', 'newton_cosmic_apple', 'newton_singularity_aura']);
       if (snap.newtonDeityOn && NEWTON_DEITY_SPRITES_READY) {
@@ -263,9 +270,8 @@ export class BattleBackdropEngine {
   /* ---------------- 外部事件触发接口 ---------------- */
 
   pulseHuatuoMist(victimSide = 2) {
-    this._huatuoBurst = 1.0;
-    this._huatuoBurstSide = victimSide;
-    this.preloadKeys(['huatuo_mist_bank', 'huatuo_mist_burst']);
+    this._huatuoBurst[victimSide] = 1;
+    if (!this._state?.perfume.includes(3-victimSide)) this.preloadKeys(['huatuo_mist_bank', 'huatuo_mist_burst']);
     this._ensureRunning();
   }
 
@@ -402,7 +408,7 @@ export class BattleBackdropEngine {
     this._newtonAlpha += ((st.newtonOn ? 1 : 0) - this._newtonAlpha) * Math.min(1, dt * 3.0);
     const anyJoan = st.joanDuel[1] || st.joanDuel[2];
     this._joanDuelAlpha += ((anyJoan ? 1 : 0) - this._joanDuelAlpha) * Math.min(1, dt * 3.6);
-    if (this._huatuoBurst > 0) this._huatuoBurst = Math.max(0, this._huatuoBurst - dt * 0.72);
+    for(const side of [1,2]) this._huatuoBurst[side]=Math.max(0,this._huatuoBurst[side]-dt*.72);
 
     // 萧绰海东青：在 #qbox 下方开阔天域 (y = 376 ± 26) 高空 3D 椭圆盘旋巡弋，全程 100% 可见！
     for (const owner of [1, 2]) {
@@ -731,10 +737,13 @@ export class BattleBackdropEngine {
       }
     }
 
-    // D. 华佗重做：三层低空视差翻滚翡翠紫毒雾 + 荧光草药孢子
-    if (this._huatuoAlpha > 0.01) {
+    // D. 华佗 · 两种雾带共享下半场
+    if (this._huatuoAlpha > .01 && st.perfume.length) {
+      drawPerfumeField(ctx,this._time,this._huatuoAlpha*(st.standardMist ? .62 : 1),this._getImg('huatuo_perfume_mist_bank'));
+    }
+    if (this._huatuoAlpha > .01 && st.standardMist) {
       const mistIm = this._getImg('huatuo_mist_bank');
-      const al = this._huatuoAlpha;
+      const al = this._huatuoAlpha * (st.perfume.length ? .62 : 1);
 
       const fogGrad = ctx.createLinearGradient(0, 420, 0, H);
       fogGrad.addColorStop(0, 'rgba(16, 68, 44, 0)');
@@ -771,18 +780,17 @@ export class BattleBackdropEngine {
       }
       ctx.restore();
 
-      if (this._huatuoBurst > 0.02) {
-        const bIm = this._getImg('huatuo_mist_burst');
-        const p = 1 - this._huatuoBurst;
-        const pos = FIGHTER_POS[this._huatuoBurstSide] || FIGHTER_POS[2];
-        if (bIm) {
-          const sz = 240 + easeOutCubic(p) * 380;
-          this._drawImg(ctx, bIm, pos.x, pos.y + 18, sz, sz, {
-            rot: p * 1.4,
-            alpha: Math.sin(clamp01(p) * Math.PI) * 0.92,
-          });
-        }
-      }
+    }
+    for (const victim of [1,2]) {
+      const life=this._huatuoBurst[victim];
+      if (life<=.02) continue;
+      const scented=st.perfume.includes(3-victim);
+      const im=this._getImg(scented?'huatuo_perfume_mist_burst':'huatuo_mist_burst');
+      if (!im) continue;
+      const p=1-life, pos=FIGHTER_POS[victim], size=240+easeOutCubic(p)*380;
+      this._drawImg(ctx,im,pos.x,pos.y+18,size,size*im.height/im.width,{
+        rot:p*(scented?-.94:1.4),alpha:Math.sin(p*Math.PI)*.92
+      });
     }
 
     // E. 圣女贞德「生死决胜题」：中世纪大教堂庄严暗金天光 + 垂直神圣光柱 + 摇曳圣火余烬暗幕！

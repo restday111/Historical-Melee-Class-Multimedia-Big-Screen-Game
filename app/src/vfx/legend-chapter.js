@@ -1,17 +1,25 @@
+import { gallery, galleryAttack } from './legend-gallery.js';
 // Camera space is always left-to-right. The scene player mirrors the final composite.
 export const chapter = {
-  songyingxing_toy:[1210,585,1080,2,playroom],
+  ...gallery,
+  songyingxing_toy:[3440,530,1080,2,playroom],
   mifei_abyss:[1370,515,1110,2,tide],
-  shexiang_silk:[1720,0,1170,1,snare],
-  goujian_ruin:[1850,0,1130,1,judgment],
+  shexiang_silk:[3550,0,1500,1,snare],
+  goujian_ruin:[3940,0,1110,1,judgment],
   sushi_lunar:[1580,0,1290,1,heist],
   shangguan_cinema:[1660,0,1260,1,finalCut],
-  lvzhi_plume:[1180,318,1150,3,venom],
+  lvzhi_plume:[3120,300,1330,3,venom],
   wangxizhi_fold:[1290,151,1130,4,origami]
 };
+const liqingzhaoFrames=Array.from({length:12},(_,i)=>'liqingzhao_ink_f'+String(i+1).padStart(2,'0'));
 export const chapterArt=Object.freeze([
  ...Object.keys(chapter).flatMap(k=>[k+'_domain_bg',k+'_prop']),
- 'mifei_abyss_wave','songyingxing_toy_puppet','songyingxing_toy_puppet_broken'
+ 'huatuo_perfume_mist_bank','huatuo_perfume_mist_burst','shexiang_silk_spider','shexiang_silk_spider_grown',
+ 'mifei_abyss_wave','songyingxing_toy_puppet','songyingxing_toy_puppet_broken',
+ 'liqingzhao_ink_raindrop','liqingzhao_ink_rain_curtain','liqingzhao_ink_splash_ring',
+ 'liqingzhao_ink_veil_rise','liqingzhao_ink_blot','liqingzhao_ink_petal',
+ ...liqingzhaoFrames,
+ 'banzhao_ferry_ammonite','banzhao_ferry_pterosaur'
 ]);
 const {sin,cos,PI}=Math;
 function star(s,x,y,r,color,a){
@@ -26,26 +34,26 @@ function thread(c,x,y,X,Y,bend,col,w,a=1){
  c.save();c.globalAlpha*=a;c.beginPath();c.moveTo(x,y);
  c.quadraticCurveTo((x+X)*.5,(y+Y)*.5+bend,X,Y);c.lineWidth=w;c.strokeStyle=col;c.stroke();c.restore();
 }
+// Native 24fps 5s dark-fairytale anime cutscene video for Song Yingxing ("Nightmare Toymaker"):
+// 0..3900ms: Button eye pull-out, plush purple dinosaur & golden needle weave (Hit 1 at F=3440ms) ->
+// 3900..5050ms: Starry playroom golden thread web & plush cotton burst centered on live enemy (Hit 2 at L=3970ms).
 function playroom(s){
- const {c,key,F,L,art,world,e,u,fade,enemy,glow,layer,air,strike,spray,drift}=s;
- const pull=e(110,940),jump=u(1060,L),bounce=sin(PI*jump),hit=e(L,L+130);
- world(key,1860-335*pull,688+32*pull,404,0,.38);
- air('#ffe68e',-1);
- art('@hero',400-208*pull,675-242*pull,1510-731*pull,1-e(745,1040));
- enemy(1070,433,540,s.t<L?F:L,'#edaaff',e(480,860));
- const x=389+pull*253+353*jump,y=521-382*bounce;
- for(let i=0;i<3;i++)thread(c,153,319+i*12,x,y,(-170+i*100)*sin(pull*PI),i===1?'#fff6b4':'#ffba43',4,fade(245,576,913,1152));
- art(key+'_puppet',x,y,365+235*bounce+85*jump,fade(530,810,L,L+100),-.22*bounce+.22*jump);
- for(let i=0;i<5;i++){
-  const v=u(641+i*72,F+i*37);
-  art(key+'_prop',495+595*v,424-172*sin(v*PI)+i*15,74,fade(631+i*71,702+i*71,F,F+90),i+v*6);
+ const {t,ms,F,L,fill,video,e,fade,enemy,glow,strike,spray}=s;
+ fill('#170d26');
+
+ const sh1=sin(t*.09)*4.2*(e(F,F+55)-e(F+55,F+170));
+ const sh2=sin(t*.085)*5.8*(e(L,L+65)-e(L+65,L+240));
+ video('songyingxing_toy_ult',1,720,405+(sh1+sh2)*.45,1444,1,0);
+
+ // Video opens onto the toy hall cotton & golden star-web burst at ~3.90s, climaxing at L=3970ms (1.0x native).
+ const ex=720, ey=460;
+ const enemyA=fade(3820,3960,ms-360,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,384,t<L?F:L,'#edaaff',enemyA,.50);
+  glow(ex,ey-10,360,'#ffd376',fade(L-35,L+30,L+150,L+440)*.44);
+  strike(ex,ey-12,L,'#ff9ded',1.42);
+  spray(ex,ey,L,'#ffdd84',54,.92);
  }
- glow(1050,665,450,'#ffd376',hit,.17);
- strike(1050,443,F,'#ffcc47');spray(1050,447,F,'#fff28a',24);
- strike(1050,509,L,'#ff9ded',1.5);spray(1050,550,L,'#ffdd84',64);
- art(key+'_puppet_broken',978,566+51*hit,575,hit,.18*(hit-1));
- drift(key+'_prop',14,938,482,623,L,96,256);
- for(let i=0;i<13;i++)star(s,956+408*cos(i*2.4)*hit,499+240*sin(i*2.4)*hit,26+i%3*13,'#fff3a1',hit);
 }
 function tide(s){
  const {key,t,p,c,F,L,art,world,enemy,mask,layer,line,glow,e,u,fade,strike,spray}=s;
@@ -81,25 +89,36 @@ function web(c,x,y,r,turn,a){
  }
  c.restore();
 }
+// Native 24fps 5s dark-fantasy anime cutscene video for Lady Shexiang ("Crimson Spider Queen"):
+// 0..2850ms: Crimson silk sachet, hypnotic gaze & 8 spider-leg unfurl ->
+// 2850..5050ms: Crimson silk web constriction, impact & growth-stage spirit spider recall centered on live enemy at F=3550ms.
 function snare(s){
- const {t,key,c,F,art,world,e,u,fade,enemy,glow,line,air,strike,spray}=s;
- let spin=e(470,1510),snap=e(F-123,F+36),take=e(F+54,F+859);
- world(key,1620+124*spin,710,409,0,.47);air('#ff7254',.42);
- glow(318,415,540,'#cb0e3d',.52);
- art('@hero',336,690-238*spin,1390-512*spin);
- enemy(1040,415-98*spin+107*snap,505,F,'#fb3064',e(254,684));
- web(c,1040,343,(648-418*snap)*spin,.23*spin,spin*(1-take));
- for(let i=0;i<19;i++){
-  const q=e(435+i*39,958+i*29),y=142+i*24,x=1040+cos(i*PI)*184;
-  thread(c,545,314,x*q+545*(1-q),314+(y-314)*q,177*sin(q*PI),'#ffb6a6',1.6,1-take);
-  line(x,y,2080-x,650-y,'#ff2547',6,q*(1-take)*.76);
-  glow(1025-(503+43*sin(i))*take,318+cos(i)*190*(1-take),21,'#ff4469',snap);
+ const {t,ms,key,F,art,fill,video,e,fade,enemy,glow,line,strike,spray}=s;
+ fill('#11060b');
+
+ const sh=sin(t*.078)*5.2*(e(F,F+65)-e(F+65,F+240));
+ video('shexiang_silk_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video cuts to crimson silk beams inside the purple-gold hall at ~2.85s & constricts at ~3.55s (1.0x native).
+ const ex=720, ey=425;
+ const enemyA=fade(2840,3040,ms-400,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,398,F,'#fb3064',enemyA,.52);
+
+  // Spirit spider (respecting real combat guGrowth >= 32) descends on crimson silk to strike at F, then recalls left.
+  const snap=e(F-180,F+35), take=e(F+80,F+920);
+  const grown=(s.extra?.guGrowth??32)>=32;
+  const dropY=-60+295*e(2850,F-180)+155*snap;
+  const sx=ex-640*take, sy=dropY-110*sin(PI*take);
+  if(take<0.98){
+   if(take<=0.02) line(ex,0,ex,dropY,'#ffd49a',2.2,(1-take)*enemyA*.82);
+   else thread(s.c,80,420,sx,sy,-90,'#ffbc96',2.0,(1-take)*enemyA*.82);
+   art(key+(grown?'_spider_grown':'_spider'),sx,sy,(grown?205:158)+(grown?145:115)*snap-160*take,(1-take*take)*enemyA);
+  }
+  glow(ex,ey-8,350,'#ff2b60',fade(F-35,F+25,F+150,F+440)*.44);
+  strike(ex,ey-14,F,'#fd205f',1.32);
+  spray(ex,ey-6,F,'#ff5c7c',38,.90);
  }
- const y=-175+322*e(235,1040)+203*snap;
- line(1040,0,1040,y,'#ffd49a',3,1-take);
- art(key+'_prop',1040,y,236+312*snap,1-take);
- strike(1040,348,F,'#fd205f',1.35);spray(1040,365,F,'#fd4262');
- glow(414,342,305,'#ffbb75',take*.86);
 }
 function chain(c,x,y,X,Y,count,a){
  c.save();c.translate(x,y);c.rotate(Math.atan2(Y-y,X-x));const dx=Math.hypot(X-x,Y-y)/count;
@@ -110,25 +129,26 @@ function chain(c,x,y,X,Y,count,a){
  }
  c.restore();
 }
+// Native 24fps 5s dark-epic anime cutscene video for Goujian ("Doomsday Captive King"):
+// 0..3850ms: Golden eyes ignite, shattered sun erupts & sky-high molten greatsword swing ->
+// 3850..5050ms: Sky-splitting molten pillar cleaving the scorched wasteland centered on live enemy at F=3940ms.
 function judgment(s){
- const {key,c,F,world,art,e,u,fade,fill,mask,enemy,line,strike,spray,glow,air}=s;
- const split=e(468,902),drop=u(F-378,F)**3,breaks=e(F,F+478);
- world(key,1620+126*split,706,407,0,.32);air('#ff8726',2.6);
- art('@hero',348,511-88*split,1056-285*split);
- enemy(1030,470,496,F,'#fa5021',e(592,920));
- for(let i=0;i<4;i++){
-  const x=i%2?1510:480,y=i<2?-48:879,v=e(535+i*94,1050+i*65)*(1-breaks);
-  chain(c,x,y,x+(1060-x)*v,y+(446-y)*v,15,v);
+ const {t,ms,F,fill,video,e,fade,enemy,strike,spray,glow}=s;
+ fill('#140905');
+
+ const sh=sin(t*.092)*7.0*(e(F,F+65)-e(F+65,F+250));
+ video('goujian_ruin_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video cleaves the wasteland into a blazing molten sun pillar at ~3.85s, peaking at F=3940ms (1.0x native).
+ const ex=720, ey=470;
+ const enemyA=fade(3800,3960,ms-360,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,386,F,'#fa5021',enemyA,.56);
+  fill('#ffd595',.26*fade(F-20,F+15,F+40,F+140));
+  glow(ex,ey,400,'#ff7613',fade(F-35,F+25,F+150,F+440)*.48);
+  strike(ex,ey-14,F,'#ff6414',1.65,1.57);
+  spray(ex,ey+10,F,'#ffa440',76,1.25);
  }
- glow(1020,164,369,'#ff7613',split,.56);
- const swordY=-477+137*split+551*drop;
- mask([[700,swordY-500],[1360,swordY-500],[1360,swordY+95],[1030,swordY+504],[700,swordY+95]],()=>art(key+'_prop',1030,swordY,653,fade(700,1078,F+220,F+580)));
- fill('#ffd595',.34*fade(F,F+15,F+25,F+102));
- for(let i=0;i<22;i++){
-  let x=1032+cos(i*17)*580*breaks;
-  line(1030,566,x,560+sin(i*13)*221*breaks,'#ff9d31',5,breaks*(1-breaks)*3);
- }
- strike(1030,465,F,'#ff6414',1.8,1.57);spray(1030,565,F,'#ffa440',105,1.45);
 }
 
 function heist(s){
@@ -198,28 +218,29 @@ function finalCut(s){
  fill('#fff4ce',.27*fade(F,F+28,F+42,F+114));
  for(let j=0;j<6;j++)s.line(j*305+sin(p*76+j)*8,0,j*305+8,810,'#ffddb1',1,.09);
 }
+// Native 24fps 5s moonlit dark-glamour anime cutscene video for Lv Zhi ("Venomous Plume"):
+// 0..2980ms: Glowing peacock feather venom drop, full-figure reveal & cold flick ->
+// 2980..5050ms: Moonlit colonnade triple crescent feather slashes & star-burst climax (3120/3420/3720ms) centered on live enemy.
 function venom(s){
- const {key,c,t,p,F,L,n,step,world,art,enemy,glow,air,e,u,fade,layer,strike,spray,drift}=s;
- const pan=e(416,1106);
- world(key,1712-226*pan,732,414,0,.39);
- air('#b798ff',.46);
- const X=1041,Y=426;
- for(let j=-7;j<=7;j++){
-  const a=j*.243,b=e(625+Math.abs(j)*57,L);
-  art(key+'_prop',X+sin(a)*316*b,Y+104-cos(a)*289*b,357*b,.88*b,a+.77);
+ const {t,ms,F,L,n,step,fill,video,enemy,glow,e,fade,strike,spray}=s;
+ fill('#0a0818');
+
+ const j=Math.max(0,Math.min(n-1,Math.floor((t-F+30)/step))), h=F+j*step;
+ const sh=sin(t*.095)*5.0*(e(h,h+45)-e(h+45,h+165));
+ video('lvzhi_plume_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video cuts to the deep moonlit colonnade at ~2.98s; three purple-white crescent slashes converge through 3.72s (1.0x native).
+ const ex=720, ey=450;
+ const enemyA=fade(2960,3120,ms-460,ms-120);
+ if(enemyA>0.01){
+  enemy(ex,ey,386,h,'#b47aff',enemyA,.50);
+  for(let i=0;i<n;i++){
+   const a=F+i*step, end=i===n-1;
+   strike(ex,ey-12,a,end?'#c084fc':'#93e7ff',end?1.45:.86,i*.62-.62);
+   spray(ex,ey,a,i===1?'#91f3ff':'#d8b4fe',end?48:24,end?1.0:.78);
+  }
+  glow(ex,ey-8,360,'#a855f7',fade(L-30,L+30,L+150,L+460)*.42);
  }
- enemy(X,Y,492,Math.min(L,F+Math.max(0,Math.floor((t-F)/step))*step),'#9c58ff',pan);
- art('@hero',334,742-310*pan,1486-663*pan);
- for(let j=0;j<n;j++){
-  const h=F+j*step,d=u(h-456,h),x=722+320*d,y=224+(209+j*34)*d*d;
-  glow(x,y,54,'#d989ff',fade(h-500,h-340,h,h+61),1.4);
-  star(s,x,y,46,'#ffffff',fade(h-490,h-340,h,h+90));
-  const burst=e(h,h+558);
-  arc(c,X,Y+93-77*j,267*burst,'#93edff',7,1-burst,.31,j*.24-.24);
-  strike(X,Y,h,'#ac5cff',.8+.3*j,j*.69-.82);spray(X,Y,h,j===1?'#91f3ff':'#d5aeff',32);
- }
- drift(key+'_prop',17,X,Y,649,L,181,195);
- glow(X,680,447,'#af64ff',e(L,L+330),.19);
 }
 function origami(s){
  const {key,t,c,F,L,n,step,world,art,e,u,fade,fill,mask,enemy,line,strike,spray,drift}=s;
@@ -273,6 +294,11 @@ export function chapterAttack(key,src,dst,extra,fetch,push){
   };
   c.save();c.translate(src.x,src.y);c.scale(dir,1);
   try{
+   if(gallery[key]) return galleryAttack(key,c,draw,time,impact,D,H,sub);
+   if(sub==='drain' && kind==='silk'){
+    web(c,D,H,144-86*p,.28*p,Math.sin(PI*p)*.87);
+    return;
+   }
    if(bound){
     const v=sub==='awaken'?1-(1-p)**3:sin(PI*p)*.21;
     for(let i of [-1,1])chain(c,i*187,-175,i*216*v,153,10,1-p*p);
@@ -295,7 +321,7 @@ export function chapterAttack(key,src,dst,extra,fetch,push){
     let q=sat(t/impact),v=sat((t-impact)/365),a=1-v;
     if(a<=0)continue;
     let bend=({toy:176,abyss:100,silk:-48,ruin:0,lunar:112,cinema:45,plume:62,fold:j%2?115:-85})[kind];
-    if(sub==='echo')bend=-bend;
+    if(sub==='echo'||sub==='riposte')bend=-bend;
     const x=127+(D-127)*q+68*v,y=H*q-bend*4*q*(1-q)+(j%3-1)*21;
     const prop=(w,r)=>draw(key+'_prop',x,y,w,r,a);
     if(toy){

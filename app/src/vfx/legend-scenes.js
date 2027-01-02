@@ -2,17 +2,17 @@ import { chapter } from './legend-chapter.js';
 // All times are in milliseconds. One timeline drives hits, portraits, audio and previews.
 const scores = {
   ...chapter,
-  libai_dracula:         [1080,350,895,4,midnight],
-  caocao_santa:          [1930,0,1480,1,presents],
+  libai_dracula:         [3520,180,990,4,midnight],
+  caocao_santa:          [4080,0,970,1,presents],
   huoqubing_erlang:      [1090,511,1080,2,skyEye],
-  guanyu_odin:           [1470,0,1190,1,thunder],
-  qinliangyu_racer:      [1030,425,914,3,circuit],
-  modu_cowboy:           [1080,596,1040,2,highNoon],
+  guanyu_odin:           [3550,0,1500,1,thunder],
+  qinliangyu_racer:      [2650,700,1000,3,circuit],
+  modu_cowboy:           [2510,1440,1100,2,highNoon],
   huamulan_maid:         [1470,0,1150,1,teaParty],
   liuxiu_agent:          [1450,0,1270,1,protocol],
   mengtian_pharaoh:      [1530,0,1040,1,solarTomb],
   zhaoyun_knight:        [977,152,1064,7,dragonRide],
-  yinlihua_seraph:       [1540,0,960,1,starDock],
+  yinlihua_seraph:       [4180,0,870,1,starDock],
   zhouyu_asura:       [1320,280,1050,2, inferno],
   wangzhaojun_witch:  [1380,0,1120,1, observatory],
   diaochan_fallen:    [1240,240,1020,3, eclipse],
@@ -58,6 +58,35 @@ export function playScene(c,key,p,dir,count,extra,fetchImage,low){
    if(!im?.naturalWidth||!im.complete)return;
    const h=im.naturalHeight/im.naturalWidth*w*sy;
    layer(()=>{if(blend)c.globalCompositeOperation=blend;c.drawImage(im,-w/2,-h/2,w,h)},a,x,y,r)
+ }
+ function video(name,rate=1,x=720,y=405,w=1440,a=1,startSec=0,targetOverride=null){
+   if(w<=0||a<=0)return false;
+   const vid=fetchImage('v:'+name);
+   if(!vid)return false;
+   const dur=Number.isFinite(vid.duration)&&vid.duration>0.1?vid.duration:5.056;
+   const rawTarget=typeof targetOverride==='number'?targetOverride:startSec+(t/1000)*rate;
+   const target=Math.min(dur-0.04,Math.max(0,rawTarget));
+   const muted=!!vid._goldMuted;
+   const fadeOut=t>=ms-260?sat((ms-t)/260):1;
+   const vol=muted?0:Math.max(0,Math.min(0.96,0.96*fadeOut));
+   if(Math.abs((vid.playbackRate||1)-rate)>0.02){try{vid.playbackRate=rate}catch{}}
+   if((t<120&&vid.currentTime>0.20)||Math.abs(vid.currentTime-target)>0.35){
+     try{vid.currentTime=target}catch{}
+   }
+   if(t>=ms-45){
+     vid.muted=true;
+     if(!vid.paused){try{vid.pause()}catch{}}
+   }else{
+     vid.muted=muted;
+     if(!muted){try{vid.volume=vol}catch{}}
+     if(vid.paused&&!vid.ended&&target<dur-0.08){
+       try{const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>{})}catch{}
+     }
+   }
+   if(vid.readyState<2||!vid.videoWidth||!vid.videoHeight)return false;
+   const h=vid.videoHeight/vid.videoWidth*w;
+   layer(()=>{c.drawImage(vid,-w/2,-h/2,w,h)},a,x,y,0);
+   return true;
  }
  function glow(x,y,w,col,a=1,ratio=1,r=0){
    if(w<1||a<.01)return;
@@ -133,14 +162,22 @@ export function playScene(c,key,p,dir,count,extra,fetchImage,low){
      art(name,x+d*cos(a),y+d*sin(a)*.79+fall*v*v,s*(.27+rng(i+66)),v,i+v*4,'',.36+.64*Math.abs(sin(i+p*8)))
    }
  }
- const pv=extra.isPreview, scale=pv?1020/1440:1;
+ const pv=!!extra.isPreview;
+ if(pv){
+   // Fill .vp-stage (210,173,1020,478) with a cinema matte, then fit exact 16:9 inside with zero cropping.
+   fill('#06070d',opacity,210,173,1020,478);
+ }
+ const scale=pv?478/810:1;
+ const pvW=1440*scale;
+ const tx=pv?(dir<0?720+pvW*.5:720-pvW*.5):(dir<0?1440:0);
+ const ty=pv?173:0;
  layer(()=>{
    c.beginPath();c.rect(0,0,1440,810);c.clip();
-   score.paint({c,key,ms,t,p,F,L,n,step,u,e,fade,layer,fill,art,glow,line,air,field,world,veil,mask,spray,strike,enemy,drift,extra,low});
+   score.paint({c,key,ms,t,p,F,L,n,step,u,e,fade,layer,fill,art,video,glow,line,air,field,world,veil,mask,spray,strike,enemy,drift,extra,low});
    const g=c.createLinearGradient(0,0,0,810);
    for(let [k,v] of [[0,'#06031580'],[.19,'#09031700'],[.74,'#0c071300'],[1,'#030311bc']])g.addColorStop(k,v);
    fill(g);
- },opacity,dir<0?(pv?1230:1440):(pv?210:0),pv?125:0,0,dir<0?-scale:scale,scale);
+ },opacity,tx,ty,0,dir<0?-scale:scale,scale);
  return true
 }
 
@@ -437,123 +474,156 @@ function blizzard({t,low,line},count,dx,dy,color){
   line(x,y,x+dx*18*k,y+dy*18*k,color,k*2,.25+k*.31)
  }
 }
+// Native 24fps 5s gothic anime cutscene video for Li Bai ("Count Dracula"):
+// 0..3500ms: Blood-moon wine-to-bats dive, cathedral stained-glass dash & rapier glint ->
+// 3500..5050ms: Ruined cathedral nave 4-hit crimson cross-slash climax centered on live enemy.
 function midnight(s){
- const {world,art,key,t,p,F,L,n,step,fade,glow,enemy,layer,c,veil,e,u,spray,strike,line}=s;
- world(key,1710-130*p,785-100*p,423,0,.28);
- veil('#270319',0,.83);
- const vanish=e(560,929);
- art('@hero',360-195*vanish,585-140*p,845+120*p,1-vanish);
- for(let i=0;i<32;i++){
-  let q=u(480+i*12,1250+i*13),x=240+q*(1350*rng(i+3)+270),y=420+sin(i*8)*205-q*420;
-  layer(()=>{c.fillStyle='#140615';c.beginPath();c.moveTo(-1,-.26);c.quadraticCurveTo(-.6,-.42,0,0);c.quadraticCurveTo(.4,-.4,1,-.26);c.lineTo(.4,.21);c.lineTo(0,.54);c.lineTo(-.36,.15);c.fill()},sin(q*Math.PI),x,y,-.4,14+i%9,29*sin(t*.026+i))
+ const {t,ms,F,L,n,step,fill,video,fade,glow,enemy,e,spray,strike,line}=s;
+ fill('#11040b');
+
+ const j=Math.max(0,Math.min(n-1,Math.floor((t-F+30)/step))), h=F+j*step;
+ const sh=sin(t*.11)*5.2*(e(h,h+45)-e(h+45,h+150));
+ video('libai_dracula_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video cuts to the ruined blood-moon cathedral nave at ~3.50s (1.0x native audio & motion).
+ const ex=720, ey=460;
+ const enemyA=fade(3460,3580,ms-380,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,404,h,'#fc3555',enemyA,.48);
+  for(let i=0;i<n;i++){
+   const a=F+i*step, r=i%2?.58:-.60, end=i===n-1;
+   const la=fade(a-30,a,a+22,a+160);
+   if(la>0.01){
+    line(ex-310,ey-310*Math.tan(r),ex+310,ey+310*Math.tan(r),'#ffe4e8',end?5.2:3.2,la);
+   }
+   strike(ex,ey-18,a,'#fc1740',end?1.48:.76,r);
+   spray(ex,ey-10,a,'#ff9aa8',end?48:22,end?1.02:.74);
+  }
+  glow(ex,ey-14,340,'#ff1c4a',fade(L-30,L+30,L+140,L+440)*.40);
  }
- let j=Math.max(0,Math.min(n-1,Math.floor((t-F+30)/step))),h=F+j*step;
- enemy(969,422,477,h,'#fc3555',e(584,900));
- for(let i=0;i<n;i++){
-  let a=F+i*step,v=u(a-173,a+126),r=i%2?.62:-.65;
-  let x=952+(v-.58)*810,y=418+Math.tan(r)*(x-952);
-  art(i===n-1?'@ult':'+',x,y,i===n-1?870:542,fade(a-180,a-70,a+20,a+147),r,'screen');
-  strike(966,411,a,'#fc1740',i===n-1?1.5:.7,r);spray(940,421,a,'#ff9aa0',25);
-  line(617,416-335*Math.tan(r),1290,416+335*Math.tan(r),'#fff1dd',4,fade(a-42,a,a+30,a+200))
- }
- const q=e(L,L+696);
- for(let i=0;i<27;i++)glow(940-730*q+70*sin(i),424+125*sin(i+q*6),6+i%9,'#ff1748',sin(q*3.14))
- art('@hero',108+167*q,434,501,e(L+120,L+574));
 }
+// Native 24fps 5s festive anime cutscene video for Cao Cao ("Warlord Santa"):
+// 0..3750ms: Moonlit clocktower tiger sleigh, sunglasses smirk & gift-storm dive ->
+// 3750..5050ms: Snowy square giant crown gift box fireworks detonation centered on live enemy at F=4080ms.
 function presents(s){
- const {key,world,art,t,p,F,u,e,fade,enemy,strike,spray,glow}=s;
- world(key,1660,791-149*p,392,0,.14);
- blizzard(s,186,.15,.31,'#ffffff');
- enemy(1030,491,357,F,'#ffe497',e(610,890));
- const a=u(20,1650),x=-400+a*2320;
- art('@ult',x,226+86*cos(a*6),570+150*a,1,-.19*sin(a*6));
- art('@hero',276,558,586,1-e(355,824));
- for(let i=0;i<4;i++){
-   const h=F+(i-3)*190,q=u(h-592,h),d=i===3?1.8:.74;
-   art('+',993+(i-1)*46-475*(1-q),499-385*(1-q*q),288*d,fade(h-597,h-396,h,h+110),q*1.4);
-   strike(1025,461,h,'#ffcf3c',d);spray(1024,478,h,'#fff389',36,d)
- }
- for(let i=0;i<7;i++){
-  const h=F+95*i,q=u(h,h+683),X=220+155*i,Y=100+187*rng(i)
-  glow(X,Y,159,'#ffbd22',sin(q*3.14)*.7);spray(X,Y,h,i%2?'#83ffff':'#ffd978',52,.45)
+ const {t,ms,F,fill,video,e,fade,enemy,strike,spray,glow}=s;
+ fill('#0b1024');
+
+ const sh=sin(t*.088)*5.8*(e(F,F+65)-e(F+65,F+240));
+ video('caocao_santa_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video cuts into the snowy Christmas town square at ~3.75s and detonates at ~4.08s (1.0x native).
+ const ex=720, ey=458;
+ const enemyA=fade(3720,3880,ms-360,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,392,F,'#ffe497',enemyA,.54);
+  glow(ex,ey+14,390,'#ffcf48',fade(F-40,F+35,F+150,F+460)*.46);
+  strike(ex,ey-12,F,'#ffd64a',1.42);
+  spray(ex,ey+6,F,'#fff39c',58,1.0);
  }
 }
 function skyEye(s){
- const {key,world,art,F,L,t,p,e,u,fade,enemy,glow,line,spray,strike,c}=s;
- world(key,1620,780-98*p,405,0,.16);
- art('@hero',341,432-95*p,742,1-e(F-341,F+42));
- enemy(990,481,387,t<L-30?F:L,'#ffc365',e(400,777));
- const q=u(F-519,F+162);
- art('a:hound',30+1480*q,499-122*sin(q*3.14),513,fade(F-513,F-320,F,F+175),-.39+.69*q);
- strike(965,445,F,'#75fff0');spray(977,429,F,'#9bfffb');
- let a=fade(270,832,L-162,L-10);
- glow(993,146,380,'#ffd950',a,.23);
- ellipse(c,993,146,197,58*a,'#fff5ac',a,0,5);
- ellipse(c,993,146,22,50,'#fffad6',a,0,14);
- const v=fade(L-222,L-31,L+159,L+528);
- art('@ult',993,322,470*v,v);
- line(993,144,993,145+506*e(L-134,L),'#ffffe6',17,v);
- strike(987,531,L,'#ffc326',1.6);spray(978,564,L,'#ffeeb3',78)
+ const {key,world,art,F,L,t,e,u,fade,enemy,glow,strike,c,fill}=s;
+ // The hound crosses the lens. Its wake opens the eye onto a reverse shot.
+ const rush=u(F-630,F+200),open=e(F-10,F+262),shut=e(L+315,L+848);
+ world(key,1860+330*rush,885-385*rush,452,0,.11);
+ if(t<F+120){
+   art('@hero',546-284*rush,508,925,1-e(387,824));
+   enemy(1065,451,443,F,'#cdfafa',fade(451,801,F,F+101));
+   strike(1050,435,F,'#bfffff',1.24);
+ }
+ const aperture=Math.sin((open-shut)*Math.PI*.5);
+ fill('#041721',open*.93);
+ if(aperture>.001){
+   const x=720,h=355*aperture;
+   c.save();c.beginPath();c.moveTo(-90,406);
+   c.bezierCurveTo(315,406-h*1.36,1125,406-h*1.36,1530,406);
+   c.bezierCurveTo(1125,406+h*1.36,315,406+h*1.36,-90,406);
+   c.closePath();c.clip();
+   world(key,2380-565*open,716,441,0,.53);
+   glow(x,386,571,'#ffe69b',.42);
+   enemy(x,473,388,L,'#ffc365',1-e(L+89,L+385),.24);
+   const beam=e(L-188,L);
+   art('@ult',x,-156+482*beam,403+158*beam,fade(F+112,L-99,L+193,L+601));
+   glow(x,374,320,'#fff4b3',.5*fade(L-104,L,L+69,L+432),2.5);
+   strike(x,601,L,'#ffe984',1.8);
+   c.restore();
+   for(const dir of [-1,1]){
+     c.save();c.beginPath();c.moveTo(-90,406);
+     c.bezierCurveTo(315,406+dir*h*1.36,1125,406+dir*h*1.36,1530,406);
+     c.strokeStyle='#ffeab3';c.lineWidth=5;c.stroke();c.restore();
+   }
+ }
+ const x=-319+2323*rush*rush;
+ art('a:hound',x,516-120*sin(Math.PI*rush),520+830*rush*rush,fade(F-630,F-437,F+38,F+200),-.15+.27*rush);
+ fill('#f9f1c9',.75*fade(F-58,F,F+16,F+138));
 }
+// Native 24fps 5s Norse epic anime cutscene video for Guan Yu ("Odin"):
+// 0..3550ms: Sleipnir gallop, glowing eyes, airborne throw & Gungnir POV dive ->
+// 3550..5050ms: Ancient snow ruins thunder dome detonation & ravens sweeping past live enemy at F=3550ms.
 function thunder(s){
- const {key,world,art,F,t,p,u,fade,enemy,glow,line,spray,strike,e,fill}=s;
- world(key,1760-230*p,721,420,0,.34);
- art('@hero',389-191*e(490,1060),450,817,1-e(667,1050));
- blizzard(s,112,-.56,.87,'#b1dafa');
- enemy(1007,486,410,F,'#768aff',e(574,838));
- for(let h of [328,684,F]){
-  const a=fade(h-69,h,h+32,h+213);
-  fill('#cfe9ff',.21*a);let X=h===F?1007:510+h*.47,Y=h===F?523:180;
-  for(let i=1;i<=16;i++){
-    let x=X+125*(rng(i+h)-.5)+11,y=Y-42;
-    line(X,Y,x,y,'#8976ff',16,a*.6);line(X,Y,x,y,'#fcfeff',3,a);X=x;Y=y
-  }
+ const {t,ms,F,fill,video,e,fade,enemy,glow,spray,strike}=s;
+ fill('#0a101b');
+
+ const sh=sin(t*.095)*6.8*(e(F,F+60)-e(F+60,F+240));
+ video('guanyu_odin_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video impacts the ruins at ~3.55s and blooms into the thunder dome at ~3.75s (1.0x native).
+ const ex=720, ey=455;
+ const enemyA=fade(3500,3660,ms-400,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,386,F,'#76daff',enemyA,.56);
+  fill('#dff5ff',.24*fade(F-20,F+15,F+55,F+170));
+  glow(ex,ey+16,420,'#68d4ff',fade(F-30,F+25,F+140,F+440)*.48);
+  strike(ex,ey-10,F,'#88e4ff',1.52);
+  spray(ex,ey+16,F,'#c8f4ff',64,1.02);
  }
- let q=u(F-632,F+45),a=fade(527,863,F+84,F+414);
- art('@ult',87+698*q*q,-84+429*q*q,752,a,.025);
- glow(990,517,480,'#68ceff',fade(F-70,F,F+147,F+604),.57);
- strike(1001,494,F,'#76daff',1.53);spray(998,546,F,'#b2efff',106)
 }
+// Native 24fps 5s racing anime cutscene video for Qin Liangyu ("Snow Fox Navigator"):
+// 0..2500ms: Neon night supercar boost, cockpit visor lock-on & blue nitro ignition ->
+// 2500..5050ms: High-speed bridge drift sparks (Hit 1 at 2650ms), red light-trail flyby (Hit 2 at 3350ms) & finish burst (Hit 3 at 4050ms).
 function circuit(s){
- const {world,key,t,F,n,step,p,art,e,u,fade,line,enemy,strike,spray,fill,layer}=s;
- world(key,1760+120*sin(p*8),806-181*p,392,-.042,.12);
- art('@hero',482-490*e(420,771),422,790,1-e(467,750));
- for(let i=0;i<n;i++){
-  let h=F+step*i,q=u(h-319,h+197),x=290+1190*q,y=368+291*q*q+(i%2)*62;
-  if(i===0){x+=320*(1-q)**2;y-=53*sin(q*3.14)}
-  if(i===1){x-=359*(1-q)**2;y+=136*(1-q)**2}
-  if((t>=h-step/2&&t<h+step/2)||(i===n-1&&t>=h+step/2))enemy(1008,442,362,h,'#abdeff',1);
-  spray(990,506,h,'#f2fdff',43);
-  if(q<=0||q>=1)continue;
-  for(let j=0;j<8;j++)line(0,y-153+j*5,x,y-38+j*5,j%2?'#ff3851':'#feecff',3,sin(q*3.14)*.74)
-  art('@ult',x,y,146+(417+128*i)*q,fade(h-302,h-158,h+46,h+134),.18-.42*q-.14*(i%2));
-  strike(981,491,h,'#9ae3ff')
+ const {t,ms,F,L,n,step,fill,video,enemy,e,fade,strike,spray,glow}=s;
+ fill('#0a0c18');
+
+ const j=Math.max(0,Math.min(n-1,Math.floor((t-F+30)/step))), h=F+j*step;
+ const sh=sin(t*.11)*5.0*(e(h,h+45)-e(h+45,h+170));
+ video('qinliangyu_racer_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video enters wide highway bridge drift & red light-trail sweep from ~2.52s (1.0x native).
+ const ex=720, ey=455;
+ const enemyA=fade(2520,2720,ms-420,ms-120);
+ if(enemyA>0.01){
+  enemy(ex,ey,376,h,'#9ae3ff',enemyA,.50);
+  for(let i=0;i<n;i++){
+   const a=F+i*step, end=i===n-1;
+   strike(ex,ey-8,a,end?'#ff4560':'#7dd3fc',end?1.35:.86,i%2?.18:-.22);
+   spray(ex,ey+10,a,end?'#ff98a8':'#e0f7ff',end?48:24,end?1.0:.78);
+  }
+  glow(ex,ey,340,'#ff3851',fade(L-30,L+30,L+150,L+440)*.38);
  }
- let cut=e(s.L+166,s.L+757);
- if(cut>0&&cut<1)layer(()=>{for(let i=0;i<5;i++)for(let j=0;j<14;j++)fill((i+j)%2?'#fafcfc':'#101222',1,i*74,j*74+16*sin(i+t*.016),75,76)},.87,-580+2377*cut,-78,.22)
 }
 
+// Native 24fps 5s western anime cutscene video for Modu ("Golden Cowboy"):
+// 0..3600ms: Crimson sunset eagle, quick-draw revolver fire (Hit 1 at F=2510ms) & bullet-time canyon tracking ->
+// 3600..5050ms: Fiery canyon explosion with rearing stallion centered on live enemy (Hit 2 at L=3950ms).
 function highNoon(s){
- const {key,world,art,c,t,p,F,L,enemy,e,u,fade,spray,strike,line,air,fill}=s;
- world(key,1550+240*e(500,1100),716,413,0,.21);
- s.veil('#3a160d',0,1-e(508,991));
- air('#ffc575',3,72);
- const open=1-e(323,843);
- art('@hero',354,405+273*open,684+521*open,1-e(721,994));
- fill('#1e0b13',1,0,0,1440,149*open);fill('#1e0b13',1,0,810-149*open,1440,150*open);
- enemy(1009,451,424,t<L-24?F:L,'#ffb237',e(618,931));
- const a=fade(585,918,F,F+197);
- const smoke=u(L,L+750);
- for(let i=0;i<8;i++)s.glow(888-365*smoke+i*25,472-264*smoke+70*sin(i),73+i*8,'#ffd193',.17*sin(smoke*3.14),.54);
- art('@ult',741+160*e(641,996),401,650,a);
- for(let i=0;i<3;i++)ellipse(c,1017,421+i*21,352-230*e(737,F),48,'#ffc451',a,-.16+i*.06,4);
- for(let i=0;i<6;i++){
-  let h=F+i*(L-F)/5,d=i%2?1:-1,y=420+71*cos(i*7.5),q=u(h-146,h+33);
-  let X=100+995*q,Y=y+d*185*(1-q);
-  line(X-435,Y+d*80,X,Y,'#ffe393',3,fade(h-152,h-43,h,h+66));
-  art('+',X,Y,392,fade(h-142,h-67,h,h+60),-d*.19);
-  strike(1000,y,h,'#ff9429',i===5?1.5:.51,-d*.18);
-  spray(984,y,h,'#ffda77',19,.68)
+ const {t,ms,F,L,fill,video,enemy,e,fade,spray,strike,glow}=s;
+ fill('#1e0b08');
+
+ const sh1=sin(t*.10)*4.2*(e(F,F+50)-e(F+50,F+160));
+ const sh2=sin(t*.09)*6.5*(e(L,L+65)-e(L+65,L+240));
+ video('modu_cowboy_ult',1,720,405+(sh1+sh2)*.45,1444,1,0);
+
+ // Video opens onto the red-sunset canyon explosion at ~3.60s; fireball detonates at ~3.95s (1.0x native).
+ // Place enemy left-of-center inside the canyon fireball (x=660) leaving the rearing cliff stallion clear on the right.
+ const ex=660, ey=460;
+ const enemyA=fade(3560,3740,ms-360,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,384,t<L?F:L,'#ffb237',enemyA,.54);
+  glow(ex,ey-12,380,'#ff9429',fade(L-35,L+30,L+150,L+440)*.48);
+  strike(ex,ey-10,L,'#ffaa33',1.48);
+  spray(ex,ey,L,'#ffda77',56,.96);
  }
 }
 function teaParty(s){
@@ -575,44 +645,123 @@ function teaParty(s){
   layer(()=>fill(i%2?'#ff607d':'#fff3cc',1,-4,-10,8,20),sin(q*3.14),X,Y,i+q*8)
  }
 }
+// 刘秀 · 通讯特写切至目标所在的停机坪。第一枚弹头触地时结算原有的一击。
 function protocol(s){
- const {world,key,t,p,F,art,c,enemy,e,u,fade,strike,line,glow,spray,fill}=s;
- world(key,1620+212*p,790-211*p,405,0,.25);
- blizzard(s,185,-.19,1.36,'#c0e4ff');
- art('@hero',440-363*e(580,935),434,931,1-e(562,920));
- enemy(1002,463,390,F,'#ffc166',e(526,832),1.37);
- let a=fade(445,709,F-210,F-40),r=386-248*e(485,F-430);
- for(let i=0;i<4;i++){
-  let b=t*.003+i*TAU/4;
-  line(1002+cos(b)*r,456+sin(b)*r,1002+cos(b)*(r+52),456+sin(b)*(r+52),'#ff5944',5,a)
+ const {c,t,F,layer,fill,art,line,enemy,glow,mask,e,u,fade}=s;
+ const cut=F-693;
+ const dusk=(top,middle,base,y)=>{
+   const g=c.createLinearGradient(0,0,0,y);
+   g.addColorStop(0,top);g.addColorStop(.72,middle);g.addColorStop(1,base);
+   fill(g,1,0,0,1440,y);
+ };
+ const polygon=(points,color)=>mask(points,()=>fill(color));
+ if(t<cut){
+   const q=e(0,cut);
+   dusk('#080f29','#3866a1','#ffc097',810);
+   glow(1083,494,550,'#efa078',.74,.25);
+   art('liuxiu_agent_domain_bg',662-45*q,657,2490,.74);
+   // Foreground parapet with a receding illuminated bevel.
+   polygon([[0,698],[1440,631],[1440,810],[0,810]],'#0e1c32');
+   line(0,698,1440,631,'#70bdeb',5);
+   line(0,735,1440,655,'#293a51',22);
+   const width=2610+310*q,x=645-66*q,y=315+width*.275;
+   mask([[0,0],[1126,0],[880,810],[0,810]],()=>art('@hero',x,y,width));
+   line(1126,0,880,810,'#cae9ff',2,.74);
+   // The glove touches the earpiece at this fixed point on the illustration.
+   const ex=x-width*.071,ey=y-width*.273;
+   glow(ex,ey,31,'#80faff',.85);
+   for(let i=0;i<3;i++){
+     const v=u(50+118*i,480+118*i);
+     if(v<=0||v>=1)continue;
+     layer(()=>{c.strokeStyle='#b7efff';c.lineWidth=2.7;
+       c.beginPath();c.arc(ex,ey,16+63*v,2.47,3.77);c.stroke()},Math.sin(Math.PI*v));
+   }
+   for(let i=0;i<33;i++){
+     const b=3+Math.abs(sin(i*1.32+t*.017)*sin(i*.52+t*.009))*27*sin(i*3.14/33);
+     line(1104+i*7,355-b,1104+i*7,355+b,'#d6f6ff',3,fade(86,200,535,714));
+   }
+ }else{
+   const v=e(cut,F),shock=out(u(F,F+356)),cool=e(F+257,F+920);
+   dusk('#050e23','#40618e','#e09e88',588);
+   art('liuxiu_agent_domain_bg',520,789,3210+116*v,.69);
+   glow(720,541,918,'#6f8cbc',.6,.15);
+   fill('#122239',1,0,578,1440,232);
+   const deck=c.createLinearGradient(0,578,0,810);
+   deck.addColorStop(0,'#7194b7');deck.addColorStop(1,'#09152a');
+   fill(deck,.69,0,578,1440,232);
+   for(let j=-5;j<=5;j++)line(720+j*88,578,720+j*375,810,'#162d4b',3,.65);
+   for(const row of [590,609,655,758])line(0,row,1440,row,'#182d46',3,.75);
+   for(const dir of [-1,1]){
+     line(720+dir*236,578,720+dir*605,810,'#e09754',9);
+     for(let i=1;i<6;i++)glow(720+dir*(325+i*68),576+i*39,32,'#ffc67f',1,.25);
+   }
+   ellipse(c,720,646,360,71,'#dee7e7',.65,0,8);
+   const size=445-91*v;
+   enemy(720,652-size/2,size,F,'#ffc477',1-e(F+30,F+246),.57);
+   glow(720,646,469,'#ff540d',.93*e(cut+172,F)*(1-cool),.17);
+   for(const side of [-1,1,0]){
+     const land=F+Math.abs(side)*91+side*34,k=u(land-526,land);
+     if(k<=0||k>=1)continue;
+     const nose=-85+735*k*k,w=side?369:554;
+     const a=side*.18,tx=720+side*299+Math.tan(a)*(650-nose);
+     line(tx, nose, tx+Math.tan(a)*950,nose-950,'#ffb65a',side?7:16,.55);
+     art('u:missile',tx+sin(a)*w*.49,nose-cos(a)*w*.49,w,1,Math.PI/2+a);
+   }
+   if(t>=F){
+     const tail=1-e(F+742,F+1180);
+     glow(720,605,900,'#ff6418',tail,.64);
+     for(const dir of [-1,1]){
+       const r=out(u(F+91+dir*34,F+458+dir*34));
+       glow(720+299*dir,643,342*r,'#ff812e',1-r,.66);
+     }
+     art('u:nuke',720,682-302*shock,472*shock,tail);
+     ellipse(c,720,659,950*shock,139*shock,'#ffe6b1',1-shock,0,15);
+     glow(720,618,920,'#fff6bb',1-cool,.075);
+     fill('#fff8dc',.89*(1-e(F+38,F+188)));
+   }
  }
- ellipse(c,1002,456,r,r,'#ff7662',a,0,2);
- let q=u(F-541,F+30);
- art('u:missile',179+742*q,-115+487*q*q,412,fade(F-542,F-419,F,F+42),Math.atan(974*q/742));
- strike(1007,461,F,'#ffae43',2);
- fill('#ffedc2',.46*fade(F-24,F,F+22,F+174));
- art('@ult',1004,498,929*out(u(F,F+375)),fade(F-30,F+42,F+124,F+517));
- let v=out(u(F,F+789));
- art('u:nuke',969,656-291*v,483*v,fade(F,F+174,F+591,F+1136));
- glow(976,610,798,'#ff7e22',.76*sin(v*3.14),.21);spray(995,608,F,'#ffd684',124,1.49)
+ fill('#b1eaff',.66*fade(cut-46,cut,cut+7,cut+92));
+ fill('#030914',1,0,0,1440,46);fill('#030914',1,0,764,1440,46);
 }
 function solarTomb(s){
- const {world,key,p,t,F,e,u,art,c,enemy,fade,strike,air,spray,glow,line}=s;
- world(key,1750-246*p,720,418,0,.25);
- air('#ffd464',3,139);
- art('@hero',311,441,698,1-e(513,947));
- const q=e(430,F-157);
- art('u:anubis',193+451*q,520-181*sin(q*3.14),730,fade(417,700,F-158,F+95));
- enemy(991,457,412,F,'#ffc930',e(645,920));
- let d=u(F-419,F),w=fade(582,960,F+311,F+819);
- for(let i=0;i<3;i++){
-  ellipse(c,985,647,283+i*48,37+i*9,'#ffc542',w,0,3);
-  line(981+i*180-180,0,981+i*180-180,658,'#ffd86a',3,w*.47)
+ const {world,key,t,F,e,u,art,c,enemy,fade,strike,glow,line,fill,mask}=s;
+ // First see the court through the gates. Then look up at the eclipsed sun.
+ const opening=out(u(0,622)),lock=e(F-368,F-102);
+ world(key,1594+245*opening,720,432,0,.13);
+ for(const dir of [-1,1]){
+   const x=720+dir*(164+433*opening);
+   fill('#120e1b',1,dir<0?0:x,0,dir<0?x:1440-x,810);
+   line(x,0,x,810,'#a7682d',9);
+   line(x+dir*26,0,x+dir*26,810,'#ffcf7c',2);
  }
- art('@ult',983,74+384*d*d,572,w);
- strike(981,605,F,'#ffb300',1.77);
- glow(988,615,789,'#ffaf22',fade(F-42,F,F+123,F+668),.23);
- spray(981,611,F,'#ffd98f',115,1.18)
+ art('@hero',718-298*opening,480,818,1-e(445,838));
+ const leap=e(415,1037);
+ art('u:anubis',-393+2428*leap,531-174*sin(leap*Math.PI),700+645*leap,fade(402,561,919,1040));
+ if(t>778){
+   const r=e(788,988),fall=u(F-471,F),wave=out(u(F,F+653));
+   s.layer(()=>{
+     world(key,2064+203*fall,720,496,0,.47);
+     const targetY=602;
+     enemy(720,targetY,232,F,'#ffb847',1-e(F,F+104),.24);
+     const shadow=134+533*lock;
+     s.layer(()=>{
+       const g=c.createRadialGradient(0,0,0,0,0,shadow);
+       g.addColorStop(0,'#100a18ec');g.addColorStop(.73,'#100a18a8');g.addColorStop(1,'#100a1800');
+       fill(g,1,-shadow,-shadow,2*shadow,2*shadow);
+     },1,720,712,0,1,.13);
+     glow(720,158,533,'#ffc64a',1-fall);
+     art('@ult',720,-186+558*fall*fall,418+444*fall,1-e(F+481,F+884));
+     strike(720,674,F,'#ffb300',1.9);
+     if(t>=F){
+       glow(720,655,1033,'#ff8a2f',1-wave,.4);
+       ellipse(c,720,704,107+1110*wave,183*wave,'#ffe68f',1-wave,0,18);
+       for(const dir of [-1,1]){
+         const reach=wave*836;
+         mask([[720,688],[720+dir*reach,654-189*wave],[720+dir*reach,810],[720,810]],()=>fill('#c27a34',.66*(1-wave)));
+       }
+     }
+   },r);
+ }
 }
 function dragonRide(s){
  const {world,key,p,t,F,L,step,n,e,u,art,enemy,fade,strike,spray,line,glow}=s;
@@ -631,32 +780,32 @@ function dragonRide(s){
  art('@ult',939,81+324*e(L-99,L+213),784,fade(L-70,L+136,L+252,L+671));
  strike(992,586,L+220,'#76baff',1.56);spray(989,584,L+220,'#fffab7',92)
 }
+// Native 24fps 5s sci-fi goddess anime cutscene video for Yin Lihua ("Seraphic Mecha Butterfly"):
+// Deploy-only (!fire): plays 0..3.35s eye-open, crystal wing unfurl & drone release at 1.0x native speed;
+// Full salvo / preview (fire): plays full 5.05s at 1.0x native speed with orbital pillar landing at F=4180ms.
 function starDock(s){
- const {key,world,p,t,extra,art,enemy,fade,e,u,layer,strike,glow,spray}=s;
+ const {t,ms,F,extra,fill,video,enemy,fade,e,strike,glow,spray}=s;
  const fire=extra.isPreview||extra.yinlihuaWillFire!==false;
- const hit=s.ms*.616, x=fire?368:720;
- world(key,1650,720,410,0,.23);
- layer(()=>world(key+'_orbit',1614+104*p,722,411,0,.19),e(501,989));
- art('u:halo',x,374,727*e(0,530),.83,p*2);
- art('u:wings',x,348,889*e(43,618),.99);
- art('@hero',x,529-133*e(0,668)+14*sin(t*.005),588);
- if(fire)enemy(1096,449,409,hit,'#7dfbff',e(558,892));
- const count=extra.yinlihuaAfterCount||3;
- for(let i=0;i<count;i++){
-  let b=i*TAU/count+t*.0021,X=x+cos(b)*319,Y=429+sin(b)*214;
-  let a=e(311+i*92,720+i*73);
-  art('a:drone',X,Y,135+36*sin(b),a);
+ fill('#070b1e');
+
+ if(!fire){
+  // Deploy-only mode: serene eye-open, crystal wing unfurl & 4-butterfly drone launch (0..3.35s at 1.0x native).
+  video('yinlihua_seraph_ult',1,720,405,1444,1,0);
+  glow(720,400,340,'#a5f3fc',e(ms*.25,ms*.75)*.16);
+  return;
  }
- if(fire){
-  if(!extra.sceneMs||extra.isPreview){
-   for(let i=0;i<4;i++){
-     const z=822+127*i,r=i%2?230:580;
-     art('a:beam',811,r+(449-r)*.5,601,fade(z-42,z,z+41,z+124),Math.atan((449-r)/570))
-   }
-  }
-  let a=fade(hit-551,hit-128,hit+144,hit+552);
-  art('u:gate',1095,137,241,a,t*.002);
-  art('u:pillar',1094,400,392,fade(hit-86,hit,hit+174,hit+494));
-  strike(1093,510,hit,'#9af6ff',1.45);spray(1095,517,hit,'#98e1ff',75)
- }else glow(x,640,421,'#a6deff',.51,.08)
+
+ // Full salvo mode: 1.0x native 5s cutscene with orbital pillar landing at F=4180ms!
+ const sh=sin(t*.085)*5.2*(e(F,F+60)-e(F+60,F+230));
+ video('yinlihua_seraph_ult',1,720,405+sh*.45,1444,1,0);
+
+ // Video cuts to the white marble orbital sanctuary hall at 3.96s & fires pillar at 4.18s (F=4180ms).
+ const ex=720, ey=460;
+ const enemyA=fade(3940,4080,ms-360,ms-100);
+ if(enemyA>0.01){
+  enemy(ex,ey,388,F,'#7dfbff',enemyA,.48);
+  glow(ex,ey+18,380,'#80f5ff',fade(F-35,F+25,F+160,F+460)*.42);
+  strike(ex,ey+32,F,'#9af6ff',1.32);
+  spray(ex,ey+60,F,'#c4f1ff',44,.88);
+ }
 }

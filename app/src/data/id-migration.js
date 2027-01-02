@@ -93,7 +93,7 @@ export function ultVfxImg(id) {
 
 export function atkVfxImg(id) {
   const norm = normalizeCharId(id);
-  if (norm === 'songyingxing_toy_puppet' || norm === 'songyingxing_toy_puppet_broken') return `../图片/特效/大招/${norm}.webp`;
+  if (norm === 'shexiang_silk_spider' || norm === 'shexiang_silk_spider_grown' || norm === 'songyingxing_toy_puppet' || norm === 'songyingxing_toy_puppet_broken') return `../图片/特效/大招/${norm}.webp`;
   return `../图片/特效/普攻/${norm}.png`;
 }
 

@@ -1936,6 +1936,7 @@ export class BattleEngine {
       && kind !== 'self' && kind !== 'burn' && kind !== 'poison' && kind !== 'ledger' && !isFieldKind
       && psTaken && psTaken.hareSummon && (s.hare[target] || 0) > 0) {
       s.hare[target]--;
+      this.emit('hareBlock',{side:target});
       const blk = Math.min(dmg, psTaken.hareSummon.blockDmg || 8);
       dmg -= blk;
       result.blocked += blk;
