@@ -515,7 +515,58 @@ function getGoldWebp(name) {
 }
 
 const _goldVideoCache = new Map();
+const MAX_GOLD_VIDEO_POOL = 4;
 let _goldVideoMuted = false;
+let _goldVideoHost = null;
+let _goldVideoSeq = 0;
+
+function _ensureVideoHost() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  if (_goldVideoHost && _goldVideoHost.isConnected) return _goldVideoHost;
+  let el = document.getElementById('goldVideoPool');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'goldVideoPool';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;overflow:hidden;z-index:-1;';
+    document.body.appendChild(el);
+  }
+  _goldVideoHost = el;
+  return el;
+}
+
+function _disposeVideo(vid) {
+  if (!vid) return;
+  try {
+    vid._disposed = true;
+    if (!vid.paused) vid.pause();
+    vid.muted = true;
+    vid.removeAttribute('src');
+    vid.load();
+    if (vid.parentNode) vid.parentNode.removeChild(vid);
+  } catch {}
+}
+
+function _evictOldVideos(keepName = '') {
+  while (_goldVideoCache.size > MAX_GOLD_VIDEO_POOL) {
+    let evicted = false;
+    for (const [k, vid] of _goldVideoCache.entries()) {
+      if (k === keepName) continue;
+      if (!vid.paused && !vid.ended && vid._activeSession) continue;
+      _goldVideoCache.delete(k);
+      _disposeVideo(vid);
+      evicted = true;
+      break;
+    }
+    if (!evicted) {
+      const oldestKey = _goldVideoCache.keys().next().value;
+      if (!oldestKey || oldestKey === keepName) break;
+      const vid = _goldVideoCache.get(oldestKey);
+      _goldVideoCache.delete(oldestKey);
+      _disposeVideo(vid);
+    }
+  }
+}
 
 export function hasCinemaGoldVideo(goldKey) {
   return !!goldKey && ALL_CINEMA_GOLD_VIDEOS.includes(`${goldKey}_ult`);
@@ -527,40 +578,85 @@ export function setGoldVideoMuted(flag) {
     vid._goldMuted = _goldVideoMuted;
     if (_goldVideoMuted) {
       vid.muted = true;
-    } else if (!vid.paused && !vid.ended && vid.currentTime > 0) {
+    } else if (!vid.paused && !vid.ended && vid._activeSession) {
       vid.muted = false;
     }
   }
 }
 
 export function stopAllGoldVideos() {
+  _goldVideoSeq += 1;
   for (const vid of _goldVideoCache.values()) {
     try {
+      vid._activeSession = 0;
+      vid._lastSeekAt = 0;
       if (!vid.paused) vid.pause();
       vid.muted = true;
       vid.volume = 0.96;
-      if (vid.readyState >= 1 && vid.currentTime > 0) vid.currentTime = 0;
+      vid.playbackRate = 1;
+      if (vid.readyState >= 1 && !vid.seeking && vid.currentTime > 0.02) {
+        vid.currentTime = 0;
+      }
     } catch {}
   }
+}
+
+export function startGoldVideo(goldKey) {
+  if (!hasCinemaGoldVideo(goldKey)) return null;
+  const name = `${goldKey}_ult`;
+  const vid = getGoldVideo(name);
+  if (!vid) return null;
+  const seq = ++_goldVideoSeq;
+  vid._activeSession = seq;
+  vid._goldMuted = _goldVideoMuted;
+  vid._lastSeekAt = 0;
+  vid._lastHoldT = -999;
+  vid._hasFrame = false;
+  vid._holdKey = name;
+  try {
+    vid.playbackRate = 1;
+    vid.muted = _goldVideoMuted;
+    vid.volume = _goldVideoMuted ? 0 : 0.96;
+    if (vid.readyState >= 1 && !vid.seeking && (vid.currentTime > 0.05 || vid.ended)) {
+      vid.currentTime = 0;
+    }
+    const pr = vid.play();
+    if (pr && pr.catch) pr.catch(() => {});
+  } catch {}
+  return vid;
 }
 
 function getGoldVideo(name) {
   if (!name || typeof document === 'undefined') return null;
   let vid = _goldVideoCache.get(name);
-  if (!vid) {
-    vid = document.createElement('video');
-    vid.muted = true;
-    vid._goldMuted = _goldVideoMuted;
-    vid.volume = 0.96;
-    vid.playsInline = true;
-    vid.preload = 'auto';
-    vid.loop = false;
-    vid.src = `../图片/特效/大招/${name}.mp4`;
-    try { vid.load(); } catch {}
+  if (vid && !vid._disposed) {
+    // 刷新 LRU 顺序并确保仍挂载于活跃 DOM 池（防 Chromium 离屏视频轨节流黑屏）
+    _goldVideoCache.delete(name);
     _goldVideoCache.set(name, vid);
-  } else {
     vid._goldMuted = _goldVideoMuted;
+    const host = _ensureVideoHost();
+    if (host && !vid.isConnected) host.appendChild(vid);
+    return vid;
   }
+  vid = document.createElement('video');
+  vid.muted = true;
+  vid._goldMuted = _goldVideoMuted;
+  vid._activeSession = 0;
+  vid._lastSeekAt = 0;
+  vid._lastHoldT = -999;
+  vid._hasFrame = false;
+  vid.volume = 0.96;
+  vid.playsInline = true;
+  vid.preload = 'auto';
+  vid.loop = false;
+  vid.disablePictureInPicture = true;
+  vid.style.cssText = 'width:2px;height:2px;display:block;';
+  vid.src = `../图片/特效/大招/${name}.mp4`;
+  const host = _ensureVideoHost();
+  if (host) host.appendChild(vid);
+  try { vid.load(); } catch {}
+  _goldVideoCache.set(name, vid);
+  _evictOldVideos(name);
   return vid;
 }
 

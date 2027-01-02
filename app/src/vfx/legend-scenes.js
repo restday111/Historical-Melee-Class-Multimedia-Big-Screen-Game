@@ -37,6 +37,18 @@ export function goldScore(key, count) {
 const TAU=2*Math.PI,{sin,cos}=Math;
 const sat=x=>Math.max(0,Math.min(1,x)), ease=x=>x*x*(3-2*x), out=x=>1-(1-x)**3;
 const rng=i=>{const f=sin(i*413.13+4)*3817.99;return f-Math.floor(f)};
+let _holdCanvas=null,_holdCtx=null,_holdName='',_holdReady=false;
+function _ensureHoldCanvas(vw,vh){
+  if(typeof document==='undefined'||!vw||!vh)return null;
+  if(!_holdCanvas){
+    _holdCanvas=document.createElement('canvas');
+    _holdCtx=_holdCanvas.getContext('2d');
+  }
+  if(_holdCanvas.width!==vw||_holdCanvas.height!==vh){
+    _holdCanvas.width=vw;_holdCanvas.height=vh;
+  }
+  return _holdCtx;
+}
 export function playScene(c,key,p,dir,count,extra,fetchImage,low){
  const score=goldScore(key,count);if(!score)return false;
  const {first:F,last:L,n,step}=score;
@@ -69,24 +81,57 @@ export function playScene(c,key,p,dir,count,extra,fetchImage,low){
    const muted=!!vid._goldMuted;
    const fadeOut=t>=ms-260?sat((ms-t)/260):1;
    const vol=muted?0:Math.max(0,Math.min(0.96,0.96*fadeOut));
-   if(Math.abs((vid.playbackRate||1)-rate)>0.02){try{vid.playbackRate=rate}catch{}}
-   if((t<120&&vid.currentTime>0.20)||Math.abs(vid.currentTime-target)>0.35){
-     try{vid.currentTime=target}catch{}
-   }
-   if(t>=ms-45){
+   const now=typeof performance!=='undefined'?performance.now():t;
+
+   if(t>=ms-45||vid.ended){
      vid.muted=true;
      if(!vid.paused){try{vid.pause()}catch{}}
    }else{
      vid.muted=muted;
      if(!muted){try{vid.volume=vol}catch{}}
-     if(vid.paused&&!vid.ended&&target<dur-0.08){
+     // 仅在起播前尚未开始且不处于 seeking 时归零；绝不在播放中途因轻微抖动反复硬 seek 触发 GOP 重解黑屏！
+     if(t<150&&!vid.seeking&&vid.readyState>=1&&vid.currentTime>0.25&&now-(vid._lastSeekAt||0)>600){
+       vid._lastSeekAt=now;
+       try{vid.currentTime=startSec}catch{}
+     }else if(!vid.seeking&&vid.readyState>=2){
+       const diff=target-vid.currentTime;
+       if(Math.abs(diff)>1.5&&now-(vid._lastSeekAt||0)>1200){
+         vid._lastSeekAt=now;
+         try{vid.currentTime=target}catch{}
+       }else if(Math.abs(diff)>0.16){
+         // 温和微调播速追帧（0.92x~1.12x），零黑屏、不断音、零 GOP 重解卡顿
+         const adj=Math.max(0.92,Math.min(1.12,rate+diff*0.28));
+         if(Math.abs((vid.playbackRate||1)-adj)>0.02){try{vid.playbackRate=adj}catch{}}
+       }else if(Math.abs((vid.playbackRate||1)-rate)>0.02){
+         try{vid.playbackRate=rate}catch{}
+       }
+     }
+     if(vid.paused&&!vid.ended&&!vid.seeking&&target<dur-0.08){
        try{const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>{})}catch{}
      }
    }
-   if(vid.readyState<2||!vid.videoWidth||!vid.videoHeight)return false;
-   const h=vid.videoHeight/vid.videoWidth*w;
-   layer(()=>{c.drawImage(vid,-w/2,-h/2,w,h)},a,x,y,0);
-   return true;
+
+   const canDraw=!vid.seeking&&vid.readyState>=2&&vid.videoWidth>0&&vid.videoHeight>0;
+   if(canDraw){
+     const h=vid.videoHeight/vid.videoWidth*w;
+     layer(()=>{c.drawImage(vid,-w/2,-h/2,w,h)},a,x,y,0);
+     // 节流（~12fps）缓存最新有效帧：降低 80% 拷贝开销，且任意瞬间掉帧/seek/结尾定格都用上一帧无缝托底，绝不闪黑屏！
+     if(!vid._hasFrame||t-(vid._lastHoldT||-999)>=80){
+       const hctx=_ensureHoldCanvas(vid.videoWidth,vid.videoHeight);
+       if(hctx){
+         try{hctx.drawImage(vid,0,0,vid.videoWidth,vid.videoHeight);_holdName=name;_holdReady=true;vid._hasFrame=true;vid._lastHoldT=t}catch{}
+       }
+     }
+     return true;
+   }
+   if(vid._hasFrame&&_holdReady&&_holdName===name&&_holdCanvas&&_holdCanvas.width>0){
+     const h=_holdCanvas.height/_holdCanvas.width*w;
+     layer(()=>{c.drawImage(_holdCanvas,-w/2,-h/2,w,h)},a,x,y,0);
+     return true;
+   }
+   // 冷启动首帧未解出前用角色原版高清舞台底图温和托底，绝不露出死黑块
+   art(key+'_domain_bg',x,y,w,a*.82,0);
+   return false;
  }
  function glow(x,y,w,col,a=1,ratio=1,r=0){
    if(w<1||a<.01)return;

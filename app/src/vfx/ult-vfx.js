@@ -7,7 +7,7 @@
  */
 
 import { normalizeCharId, ultVfxImg, atkVfxImg } from '../data/id-migration.js';
-import { getGoldSkinKey, preloadGoldSkinSprites, renderGoldUlt, stopAllGoldVideos } from './gold-skin-vfx.js';
+import { getGoldSkinKey, preloadGoldSkinSprites, renderGoldUlt, stopAllGoldVideos, startGoldVideo, hasCinemaGoldVideo } from './gold-skin-vfx.js';
 
 const MAX_CACHED_SPRITES = 10;
 const MAX_ATK_SPRITES = 20;
@@ -4612,6 +4612,10 @@ export class UltVfxEngine {
     if (goldKey) preloadGoldSkinSprites(goldKey);
     const stolenGoldKey = getGoldSkinKey(this._extra.stolenFromId, this._extra.stolenSkinId);
     if (stolenGoldKey) preloadGoldSkinSprites(stolenGoldKey);
+    const activeVideoGoldKey = stolenGoldKey && hasCinemaGoldVideo(stolenGoldKey)
+      ? stolenGoldKey
+      : (goldKey && hasCinemaGoldVideo(goldKey) ? goldKey : '');
+    if (activeVideoGoldKey) startGoldVideo(activeVideoGoldKey);
     this._ensureSprite(this._charId);
     if (this._charId === 'mifei') {
       this._ensureSprite('mifei_mirror');
